@@ -45,7 +45,11 @@
         "settings_walker",
         "folder-suggest",
         "secrets",
-        "help-setting"
+        "help-setting",
+        {
+          "name": "status-indicator",
+          "ref": "0.76.0"
+        }
       ],
       "rewrite": [
         [

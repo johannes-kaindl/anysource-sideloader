@@ -33,10 +33,11 @@ import {
 } from "./flows";
 import { confirmAction } from "../vendor/kit-obsidian/confirm";
 import { ReleaseNotesModal } from "./release-notes-modal";
-import { Notice, setIcon } from "obsidian";
+import { Notice } from "obsidian";
 import { refreshSettingsTab, renderSettingDefinitions } from "../vendor/kit-obsidian/settings_walker";
 import { STRINGS } from "../i18n/strings";
 import { githubHelpUrls, helpSettingDefinition } from "../vendor/kit-obsidian/help-setting";
+import { buildStatus, paintStatus, type StatusPhase } from "../vendor/kit-obsidian/status-indicator";
 
 export interface SettingsHost extends Plugin {
   settings: SideloaderSettings;
@@ -173,13 +174,8 @@ export class SideloaderSettingTab extends PluginSettingTab {
    *  sondern genau einmal an die Pruef-Schaltflaeche: die Pruefung ist ein Vorgang ueber
    *  ALLE Plugins (`checkAllUpdates`), ein Spinner je Zeile behauptete ein Plugin-genaues
    *  „laeuft gerade", das es nicht gibt. */
-  private status(el: HTMLElement, state: "ok" | "warning" | "error" | "checking", label: string): void {
-    const icons = {
-      ok: "circle-check", warning: "alert-triangle", error: "circle-x", checking: "loader",
-    } as const;
-    const wrap = el.createSpan({ cls: `asl-status is-${state}`, attr: { "aria-label": label } });
-    setIcon(wrap.createSpan({ cls: "asl-status-icon" }), icons[state]);
-    wrap.createSpan({ cls: "asl-status-label", text: label });
+  private status(el: HTMLElement, state: Exclude<StatusPhase, "idle">, label: string): void {
+    paintStatus(buildStatus(el, "asl-status"), state, label);
   }
 
   /** Traeger des Lade-Zustands an der Pruef-Zeile und der Zustand selbst.

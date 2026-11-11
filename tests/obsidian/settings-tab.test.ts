@@ -168,7 +168,7 @@ describe("getSettingDefinitions — Struktur", () => {
       return setting;
     }
     /** Der Indikator ist der KANON-Baustein aus §8 (`.asl-status`, vom vorhandenen
-     *  `status()`-Helfer gezeichnet) — gesucht wird deshalb rekursiv, nicht als direktes
+     *  `status()`-Helfer ueber `buildStatus`/`paintStatus` des Kits gezeichnet) — gesucht wird deshalb rekursiv, nicht als direktes
      *  Kind: er sitzt in einem Traeger-Span, den die Zeile beim Umschalten leert. */
     const indikator = (s: Setting): any =>
       (s.controlEl as unknown as { querySelectorAll(q: string): any[] }).querySelectorAll(".asl-status")[0];
@@ -185,8 +185,8 @@ describe("getSettingDefinitions — Struktur", () => {
       const s = pruefZeile(tab);
       tab.setzePruefungLaeuft(true);
       expect(indikator(s)?.hasClass("is-checking")).toBe(true);
-      // Das Icon sitzt im Kind-Span, wie der Kanon-Helfer es baut (`.asl-status-icon`).
-      expect(indikator(s)?.querySelectorAll(".asl-status-icon")[0]?.dataset.icon).toBe("loader");
+      // Das Icon sitzt im Kind-Span, wie der Kanon-Helfer es baut (`.okit-status-icon`).
+      expect(indikator(s)?.querySelectorAll(".okit-status-icon")[0]?.dataset.icon).toBe("loader");
       expect(indikator(s)?.getAttribute("aria-label")).toBeTruthy();
     });
 

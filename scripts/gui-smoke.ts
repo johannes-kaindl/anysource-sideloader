@@ -587,7 +587,7 @@ function sektionZeilenAusdruck(heading: string): string {
         desc: i.querySelector(".setting-item-description")?.textContent?.trim() ?? "",
         knoepfe: [...i.querySelectorAll("button")].map((b) => b.textContent.trim()).filter(Boolean),
         status: [...(i.querySelector(".asl-status")?.classList ?? [])].filter((c) => c.startsWith("is-")).join(","),
-        statusText: i.querySelector(".asl-status-label")?.textContent?.trim() ?? "",
+        statusText: i.querySelector(".okit-status-label")?.textContent?.trim() ?? "",
         sichtbar: i.getClientRects().length > 0,
       });
     }
