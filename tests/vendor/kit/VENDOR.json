@@ -4,5 +4,5 @@
   "sha": "4dfbd4e",
   "modules": "obsidian-mock.ts",
   "note": "Verbatim snapshot. Never hand-edit. Re-vendor via tools/sync-kit.sh.",
-  "vendored": "obsidian-mock.ts, linear-probe.ts"
+  "vendored": "obsidian-mock.ts, linear-probe.ts, kit-css.ts (obsidian-kit@0.82.2, 920cf2f)"
 }

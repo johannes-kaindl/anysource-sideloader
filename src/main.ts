@@ -4,8 +4,7 @@ import { obsidianSecretStore, secretStorageAvailable } from "./vendor/kit-obsidi
 import { MemorySecretStore, type SecretStore } from "./vendor/kit/secrets";
 import { SideloaderSettingTab } from "./obsidian/settings-tab";
 import { obsidianHttp } from "./obsidian/http";
-import { checkAllUpdates, checkUpdatesWithNotices, installFromUrl, reportFlowError, type FlowContext } from "./obsidian/flows";
-import { InstallUrlModal } from "./obsidian/install-url-modal";
+import { askInstallUrl, checkAllUpdates, checkUpdatesWithNotices, installFromUrl, reportFlowError, type FlowContext } from "./obsidian/flows";
 import { STRINGS } from "./i18n/strings";
 import type { HttpPort } from "./core/forge/types";
 
@@ -44,7 +43,9 @@ export default class AnySourceSideloaderPlugin extends Plugin {
       id: "install-from-url",
       name: STRINGS.installUrl.commandName,
       callback: () => {
-        new InstallUrlModal(this.app, (url) => { void installFromUrl(this.flowContext(), url).catch(reportFlowError); }).open();
+        void askInstallUrl(this.app)
+          .then((url) => (url === null ? undefined : installFromUrl(this.flowContext(), url)))
+          .catch(reportFlowError);
       },
     });
 

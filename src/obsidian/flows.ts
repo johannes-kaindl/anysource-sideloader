@@ -3,6 +3,8 @@
 // duerfen UI anfassen, alles andere ist reine Ablauflogik ueber core/*.
 import { Notice, type App } from "obsidian";
 import { confirmAction } from "../vendor/kit-obsidian/confirm";
+import { promptText } from "../vendor/kit-obsidian/prompt-text";
+import { parseRepoUrl } from "../core/forge/detect";
 import { detectForge, fetchLatestRelease, fetchPluginFiles, fetchReleasesSince, type FetchedPlugin } from "../core/source";
 import { pluginDir, samePluginId } from "../core/install";
 import type { HttpPort, ReleaseInfo, RepoRef } from "../core/forge/types";
@@ -97,6 +99,20 @@ async function confirmChecksumAwareInstall(
     confirmLabel: opts.confirmLabel,
     cancelLabel: STRINGS.confirm.cancel,
     warning: false,
+  });
+}
+
+/** Fragt die Repository-Adresse für „Install plugin from URL“ ab (Kit-Baustein `promptText`; ersetzt das eigene `InstallUrlModal`).
+ *  Eine Adresse, aus der `parseRepoUrl` nichts macht (kein http(s), weniger als Besitzer und Repo), meldet der Dialog selbst und
+ *  bleibt offen; früher schloss das Modal und `installFromUrl` zeigte die Meldung als Notice. `null` ist Abbruch. */
+export function askInstallUrl(app: App): Promise<string | null> {
+  return promptText(app, {
+    title: STRINGS.installUrl.title,
+    message: STRINGS.installUrl.fieldDesc,
+    placeholder: STRINGS.installUrl.placeholder,
+    okLabel: STRINGS.confirm.install,
+    cancelLabel: STRINGS.confirm.cancel,
+    validate: (value) => (parseRepoUrl(value) ? null : STRINGS.notices.invalidSource),
   });
 }
 

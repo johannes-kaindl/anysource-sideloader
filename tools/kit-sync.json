@@ -25,7 +25,11 @@
       "from": "src/testing",
       "modules": [
         "obsidian-mock",
-        "linear-probe"
+        "linear-probe",
+        {
+          "name": "kit-css",
+          "ref": "0.82.2"
+        }
       ]
     },
     {
@@ -49,6 +53,10 @@
         {
           "name": "status-indicator",
           "ref": "0.76.0"
+        },
+        {
+          "name": "prompt-text",
+          "ref": "0.82.2"
         }
       ],
       "rewrite": [
