@@ -7,5 +7,6 @@
   "vendored": "secrets.ts",
   "obsidian_kit_version": "0.60.1",
   "obsidian_kit_sha": "4dfbd4e",
-  "obsidian_kit_vendored": "plugin-id.ts"
+  "obsidian_kit_vendored": "plugin-id.ts",
+  "license": "AGPL-3.0-or-later"
 }
