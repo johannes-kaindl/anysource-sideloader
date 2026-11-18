@@ -243,7 +243,6 @@ const SHOTS: Shot[] = [
     klasse: "detail",
     async run(ctx) {
       const cdp = ctx.workspace;
-      await cdp.send("Page.bringToFront");
       await cdp.evaluate(`
         app.commands.executeCommandById(${JSON.stringify(`${PLUGIN_ID}:install-from-url`)});
         await new Promise((r) => setTimeout(r, 600));
@@ -315,7 +314,6 @@ async function main(): Promise<void> {
   const plugin = await workspace.evaluate<boolean>(`return !!app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}];`);
   if (!plugin) throw new Error("Plugin nicht geladen (Restricted Mode? app.plugins.setEnable(true)).");
 
-  await workspace.send("Page.bringToFront");
   await setWindowSize(workspace, 1200, 800);
   // Helles Theme: der Fixture-Ordner setzt es nicht, Obsidian folgt sonst dem System.
   await workspace.evaluate(`
