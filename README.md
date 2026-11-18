@@ -74,7 +74,7 @@ Longer version with the folder layout and what to do if something does not load:
 
 ## Usage
 
-**Add a plugin.** Run the command **Install plugin from URL** and paste a repository URL — the front page of the repo, not a release or file link:
+**Add a plugin.** Run the command **Install plugin from URL…** and paste a repository URL — the front page of the repo, not a release or file link:
 
 ```
 https://github.com/user/repo

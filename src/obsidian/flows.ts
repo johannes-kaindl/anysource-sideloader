@@ -12,7 +12,7 @@ import type { ManagedPlugin, ReleasePin, SideloaderSettings } from "../core/sett
 import { fasseFehlerZusammen, planUpdates, type UpdateCheckResult } from "../core/plan";
 import { isNewer } from "../core/version";
 import { sha256Hex } from "../vendor/code-kit/sha256";
-import { STRINGS } from "../i18n/strings";
+import { t } from "../i18n/strings";
 import type { SecretStore } from "../vendor/kit/secrets";
 import { resolveHostToken } from "./tokens";
 import { adapterFilePort, enablePlugin, reloadIfEnabled, removePlugin, writePluginFiles } from "./installer";
@@ -20,7 +20,7 @@ import { adapterFilePort, enablePlugin, reloadIfEnabled, removePlugin, writePlug
 /** Zeigt einen Fehler eines Ablaufs als Notice. Die Aufrufer starten die Abläufe mit `void` aus einem Klick; ohne diesen
  *  Fang blieb ein HTTP-Fehler beim Installieren oder Aktualisieren unsichtbar (Funktions-Inventur 2026-10-07). */
 export function reportFlowError(e: unknown): void {
-  new Notice(STRINGS.notices.actionFailed(e instanceof Error ? e.message : String(e)));
+  new Notice(t("notices.actionFailed", e instanceof Error ? e.message : String(e)));
 }
 
 /** Alles, was ein Use-Case braucht — vom Host (`main.ts`/`store-view.ts`) einmal gebaut
@@ -59,10 +59,10 @@ async function confirmReleaseUnchanged(ctx: FlowContext, known: ManagedPlugin | 
   const now = pinOf(fetched);
   if (!known?.pin || !now || known.pin.version !== now.version || known.pin.mainSha256 === now.mainSha256) return true;
   return confirmAction(ctx.app, {
-    title: STRINGS.confirm.releaseChangedTitle(fetched.manifest.id, now.version),
-    message: [STRINGS.confirm.releaseChangedMessage],
+    title: t("confirm.releaseChangedTitle", fetched.manifest.id, now.version),
+    message: [t("confirm.releaseChangedMessage")],
     confirmLabel,
-    cancelLabel: STRINGS.confirm.cancel,
+    cancelLabel: t("confirm.cancel"),
     warning: true,
   });
 }
@@ -74,7 +74,7 @@ function upsertManagedPlugin(settings: SideloaderSettings, plugin: ManagedPlugin
 }
 
 function sourceLine(ref: RepoRef): string {
-  return STRINGS.confirm.sourceLine(`${ref.baseUrl}/${ref.owner}/${ref.repo}`);
+  return t("confirm.sourceLine", `${ref.baseUrl}/${ref.owner}/${ref.repo}`);
 }
 
 async function confirmChecksumAwareInstall(
@@ -89,15 +89,15 @@ async function confirmChecksumAwareInstall(
     checksums: FetchedPlugin["checksums"];
   },
 ): Promise<boolean> {
-  const message = [sourceLine(opts.ref), STRINGS.confirm.idLine(opts.id), STRINGS.confirm.versionLine(opts.version)];
+  const message = [sourceLine(opts.ref), t("confirm.idLine", opts.id), t("confirm.versionLine", opts.version)];
   const notes = excerpt(opts.notes);
   if (notes) message.push(notes);
-  if (opts.checksums === "absent") message.push(STRINGS.confirm.checksumAbsent);
+  if (opts.checksums === "absent") message.push(t("confirm.checksumAbsent"));
   return confirmAction(ctx.app, {
     title: opts.title,
     message,
     confirmLabel: opts.confirmLabel,
-    cancelLabel: STRINGS.confirm.cancel,
+    cancelLabel: t("confirm.cancel"),
     warning: false,
   });
 }
@@ -107,12 +107,12 @@ async function confirmChecksumAwareInstall(
  *  bleibt offen; früher schloss das Modal und `installFromUrl` zeigte die Meldung als Notice. `null` ist Abbruch. */
 export function askInstallUrl(app: App): Promise<string | null> {
   return promptText(app, {
-    title: STRINGS.installUrl.title,
-    message: STRINGS.installUrl.fieldDesc,
-    placeholder: STRINGS.installUrl.placeholder,
-    okLabel: STRINGS.confirm.install,
-    cancelLabel: STRINGS.confirm.cancel,
-    validate: (value) => (parseRepoUrl(value) ? null : STRINGS.notices.invalidSource),
+    title: t("installUrl.title"),
+    message: t("installUrl.fieldDesc"),
+    placeholder: t("installUrl.placeholder"),
+    okLabel: t("confirm.install"),
+    cancelLabel: t("confirm.cancel"),
+    validate: (value) => (parseRepoUrl(value) ? null : t("notices.invalidSource")),
   });
 }
 
@@ -129,15 +129,15 @@ export function askInstallUrl(app: App): Promise<string | null> {
 export async function installFromUrl(ctx: FlowContext, url: string, expectedId?: string): Promise<void> {
   const ref = await detectForge(ctx.http, url);
   if (!ref) {
-    new Notice(STRINGS.notices.invalidSource);
+    new Notice(t("notices.invalidSource"));
     return;
   }
 
   if (new URL(ref.baseUrl).protocol === "http:") {
     const proceed = await confirmAction(ctx.app, {
-      message: [STRINGS.confirm.httpSource],
-      confirmLabel: STRINGS.confirm.install,
-      cancelLabel: STRINGS.confirm.cancel,
+      message: [t("confirm.httpSource")],
+      confirmLabel: t("confirm.install"),
+      cancelLabel: t("confirm.cancel"),
       warning: false,
     });
     if (!proceed) return;
@@ -150,12 +150,12 @@ export async function installFromUrl(ctx: FlowContext, url: string, expectedId?:
   // Der Id-Wechsel-Guard vergleicht genau: ein Release, das die ID auch nur in der Schreibweise ändert, ist ein anderes Plugin für Obsidian
   // (Manifest-ID), auch wenn das Dateisystem denselben Ordner meint. Nur "bekannt / schon installiert" faltet (samePluginId).
   if (expectedId && fetched.manifest.id !== expectedId) {
-    new Notice(STRINGS.confirm.idChanged(expectedId, fetched.manifest.id));
+    new Notice(t("confirm.idChanged", expectedId, fetched.manifest.id));
     return;
   }
 
   if (fetched.checksums === "mismatch") {
-    new Notice(STRINGS.notices.checksumMismatch);
+    new Notice(t("notices.checksumMismatch"));
     return;
   }
 
@@ -170,20 +170,20 @@ export async function installFromUrl(ctx: FlowContext, url: string, expectedId?:
     // wuerde ihn stillschweigend ueberschreiben (Task C2); das verlangt ein eigenes,
     // destruktiv markiertes Confirm, das die id nennt.
     const proceedOverwrite = await confirmAction(ctx.app, {
-      title: STRINGS.confirm.overwriteTitle(fetched.manifest.id),
-      message: [STRINGS.confirm.overwriteWarning(fetched.manifest.id)],
-      confirmLabel: STRINGS.confirm.install,
-      cancelLabel: STRINGS.confirm.cancel,
+      title: t("confirm.overwriteTitle", fetched.manifest.id),
+      message: [t("confirm.overwriteWarning", fetched.manifest.id)],
+      confirmLabel: t("confirm.install"),
+      cancelLabel: t("confirm.cancel"),
       warning: true,
     });
     if (!proceedOverwrite) return;
   }
 
-  if (!(await confirmReleaseUnchanged(ctx, ctx.settings.plugins.find((p) => samePluginId(p.id, fetched.manifest.id)), fetched, STRINGS.confirm.install))) return;
+  if (!(await confirmReleaseUnchanged(ctx, ctx.settings.plugins.find((p) => samePluginId(p.id, fetched.manifest.id)), fetched, t("confirm.install")))) return;
 
   const confirmed = await confirmChecksumAwareInstall(ctx, {
-    title: STRINGS.confirm.installTitle(fetched.manifest.name),
-    confirmLabel: STRINGS.confirm.install,
+    title: t("confirm.installTitle", fetched.manifest.name),
+    confirmLabel: t("confirm.install"),
     id: fetched.manifest.id,
     ref,
     version: fetched.manifest.version,
@@ -205,12 +205,12 @@ export async function installFromUrl(ctx: FlowContext, url: string, expectedId?:
   });
   await ctx.saveSettings();
 
-  new Notice(STRINGS.notices.installed(fetched.manifest.name, fetched.manifest.version));
+  new Notice(t("notices.installed", fetched.manifest.name, fetched.manifest.version));
 
   const enableNow = await confirmAction(ctx.app, {
-    message: STRINGS.confirm.enableNow,
-    confirmLabel: STRINGS.confirm.enable,
-    cancelLabel: STRINGS.confirm.later,
+    message: t("confirm.enableNow"),
+    confirmLabel: t("confirm.enable"),
+    cancelLabel: t("confirm.later"),
     warning: false,
   });
   if (enableNow) await enablePlugin(ctx.app, fetched.manifest.id);
@@ -295,20 +295,20 @@ export async function applyUpdate(ctx: FlowContext, id: string): Promise<void> {
   const fetched = await fetchPluginFiles(ctx.http, plugin.ref, release, token);
 
   if (fetched.manifest.id !== id) {
-    new Notice(STRINGS.confirm.idChanged(id, fetched.manifest.id));
+    new Notice(t("confirm.idChanged", id, fetched.manifest.id));
     return;
   }
 
   if (fetched.checksums === "mismatch") {
-    new Notice(STRINGS.notices.checksumMismatch);
+    new Notice(t("notices.checksumMismatch"));
     return;
   }
 
-  if (!(await confirmReleaseUnchanged(ctx, plugin, fetched, STRINGS.confirm.update))) return;
+  if (!(await confirmReleaseUnchanged(ctx, plugin, fetched, t("confirm.update")))) return;
 
   const confirmed = await confirmChecksumAwareInstall(ctx, {
-    title: STRINGS.confirm.updateTitle(fetched.manifest.name, plugin.installedVersion, fetched.manifest.version),
-    confirmLabel: STRINGS.confirm.update,
+    title: t("confirm.updateTitle", fetched.manifest.name, plugin.installedVersion, fetched.manifest.version),
+    confirmLabel: t("confirm.update"),
     id: fetched.manifest.id,
     ref: plugin.ref,
     version: fetched.manifest.version,
@@ -326,7 +326,7 @@ export async function applyUpdate(ctx: FlowContext, id: string): Promise<void> {
   if (pin) plugin.pin = pin; else delete plugin.pin;
   await ctx.saveSettings();
 
-  new Notice(STRINGS.notices.updated(fetched.manifest.name, fetched.manifest.version));
+  new Notice(t("notices.updated", fetched.manifest.name, fetched.manifest.version));
   await reloadIfEnabled(ctx.app, id);
 }
 
@@ -337,10 +337,10 @@ export async function removeInstalled(ctx: FlowContext, id: string): Promise<voi
   if (!plugin) return;
 
   const confirmed = await confirmAction(ctx.app, {
-    title: STRINGS.confirm.removeTitle(id),
-    message: STRINGS.confirm.removeMessage,
-    confirmLabel: STRINGS.confirm.remove,
-    cancelLabel: STRINGS.confirm.cancel,
+    title: t("confirm.removeTitle", id),
+    message: t("confirm.removeMessage"),
+    confirmLabel: t("confirm.remove"),
+    cancelLabel: t("confirm.cancel"),
     warning: true,
   });
   if (!confirmed) return;
@@ -370,7 +370,7 @@ export async function adoptFromCatalog(
 ): Promise<boolean> {
   const ref = await detectForge(ctx.http, entry.repo);
   if (!ref) {
-    new Notice(STRINGS.notices.adoptFailed(entry.name, STRINGS.notices.invalidSource));
+    new Notice(t("notices.adoptFailed", entry.name, t("notices.invalidSource")));
     return false;
   }
   upsertManagedPlugin(ctx.settings, {
@@ -393,12 +393,12 @@ export async function checkUpdatesWithNotices(ctx: FlowContext): Promise<CheckAl
   if (ctx.settings.plugins.length === 0) {
     // Der haeufigste Fall beim Erstkontakt — und frueher der stillste: eine Pruefung ohne
     // Gegenstand meldete "alles aktuell", was wie ein Ergebnis aussieht und keines ist.
-    new Notice(STRINGS.notices.nothingTracked);
+    new Notice(t("notices.nothingTracked"));
     return { results: [], errors: [] };
   }
   const ergebnis = await checkAllUpdates(ctx);
-  if (ergebnis.results.length > 0) new Notice(STRINGS.notices.updatesAvailable(ergebnis.results.length));
-  else if (ergebnis.errors.length === 0) new Notice(STRINGS.notices.upToDate);
+  if (ergebnis.results.length > 0) new Notice(t(ergebnis.results.length === 1 ? "notices.updatesAvailable.one" : "notices.updatesAvailable.many", ergebnis.results.length));
+  else if (ergebnis.errors.length === 0) new Notice(t("notices.upToDate"));
   // Eine Zeile statt einer pro Fehler: bei einem Forge-Ausfall mit zwanzig verwalteten
   // Plugins stapelten sich sonst zwanzig identische Notices uebereinander und begruben die
   // eigentliche Meldung. Und „alles aktuell“ wird nicht mehr gemeldet, wenn Pruefungen

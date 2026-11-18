@@ -1,12 +1,18 @@
-import { Notice, Plugin } from "obsidian";
+import { Notice, Plugin, getLanguage } from "obsidian";
 import { DEFAULT_SETTINGS, loadSettings, type SideloaderSettings } from "./core/settings";
 import { obsidianSecretStore, secretStorageAvailable } from "./vendor/kit-obsidian/secrets";
 import { MemorySecretStore, type SecretStore } from "./vendor/kit/secrets";
 import { SideloaderSettingTab } from "./obsidian/settings-tab";
 import { obsidianHttp } from "./obsidian/http";
 import { askInstallUrl, checkAllUpdates, checkUpdatesWithNotices, installFromUrl, reportFlowError, type FlowContext } from "./obsidian/flows";
-import { STRINGS } from "./i18n/strings";
+import { t } from "./i18n/strings";
+import { pickLang, setLang } from "./vendor/code-kit/i18n";
 import type { HttpPort } from "./core/forge/types";
+
+/** Die Obsidian-Sprache; `null`, wenn die Abfrage fehlschlägt (dann gilt EN). */
+function rawLanguage(): string | null {
+  try { return getLanguage(); } catch { return null; }
+}
 
 export default class AnySourceSideloaderPlugin extends Plugin {
   settings: SideloaderSettings = DEFAULT_SETTINGS;
@@ -16,6 +22,8 @@ export default class AnySourceSideloaderPlugin extends Plugin {
   private settingsTab: SideloaderSettingTab | null = null;
 
   async onload(): Promise<void> {
+    // PROF-OBS-07: die Sprache zuerst, vor allen Befehlen, Einstellungen und Notices.
+    setLang(pickLang(rawLanguage()));
     this.settings = loadSettings(await this.loadData());
     // secretStorage gibt es ab 1.11.4 (minAppVersion) — Form pruefen statt Existenz annehmen:
     this.secretStore = secretStorageAvailable(this.app) ? obsidianSecretStore(this.app) : new MemorySecretStore();
@@ -29,19 +37,19 @@ export default class AnySourceSideloaderPlugin extends Plugin {
     // Sektionen ueber `setHeading()`, Zeilen ueber `Setting` — Typografie kommt vom Host).
     this.addCommand({
       id: "open-store",
-      name: STRINGS.store.openStoreCommand,
+      name: t("cmd.openStore"),
       callback: () => { this.openSettings(); },
     });
     this.addCommand({
       id: "check-updates",
-      name: STRINGS.store.checkUpdatesCommand,
+      name: t("cmd.checkUpdates"),
       callback: () => { void this.runCheckUpdatesCommand(); },
     });
     // Task C1: "Install from URL" war dokumentiert, hatte aber keine Bedienung — ein
     // Command als einziger Einstieg (es gibt kein Ribbon-Icon; die Store-View ist aufgeloest, die Texte leben im Settings-Tab).
     this.addCommand({
       id: "install-from-url",
-      name: STRINGS.installUrl.commandName,
+      name: t("cmd.installFromUrl"),
       callback: () => {
         void askInstallUrl(this.app)
           .then((url) => (url === null ? undefined : installFromUrl(this.flowContext(), url)))
@@ -109,7 +117,7 @@ export default class AnySourceSideloaderPlugin extends Plugin {
   private async runStartupCheck(): Promise<void> {
     const { results } = await checkAllUpdates(this.flowContext());
     this.settingsTab?.aktualisieren();
-    if (results.length > 0) new Notice(STRINGS.notices.updatesAvailable(results.length), 10000);
+    if (results.length > 0) new Notice(t(results.length === 1 ? "notices.updatesAvailable.one" : "notices.updatesAvailable.many", results.length), 10000);
     // n === 0: bewusst still, keine Notice bei jedem Start (Brief: "n > 0 ? Notice : stumm").
   }
 }

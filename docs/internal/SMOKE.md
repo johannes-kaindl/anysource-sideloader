@@ -145,7 +145,7 @@ geändert.
 
 | | Was gemessen wird |
 |---|---|
-| D1 | Der Befehl „Install plugin from URL“ öffnet ein Modal mit Eingabefeld |
+| D1 | Der Befehl „Install plugin from URL…“ (deutsch „Plugin von URL installieren…“) öffnet ein Modal mit Eingabefeld |
 | D2 | Unbrauchbare Adresse meldet „no supported source“, statt stumm zu schlucken |
 | D3 | Fremder Plugin-Ordner: destruktives Overwrite-Confirm, das die id nennt |
 | D4 | Abbruch am Overwrite-Confirm lässt das fremde Plugin unangetastet |

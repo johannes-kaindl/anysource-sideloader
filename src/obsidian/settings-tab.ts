@@ -35,9 +35,15 @@ import { confirmAction } from "../vendor/kit-obsidian/confirm";
 import { ReleaseNotesModal } from "./release-notes-modal";
 import { Notice } from "obsidian";
 import { refreshSettingsTab, renderSettingDefinitions } from "../vendor/kit-obsidian/settings_walker";
-import { STRINGS } from "../i18n/strings";
-import { githubHelpUrls, helpSettingDefinition } from "../vendor/kit-obsidian/help-setting";
+import { t } from "../i18n/strings";
+import { getLang } from "../vendor/code-kit/i18n";
+import { githubHelpUrls, helpSettingDefinition, HELP_SETTING_TEXTS_DE, HELP_SETTING_TEXTS_EN, type HelpSettingTexts } from "../vendor/kit-obsidian/help-setting";
 import { buildStatus, paintStatus, type StatusPhase } from "../vendor/kit-obsidian/status-indicator";
+
+/** Die Hilfe-Zeile in der Sprache des Plugins: Kit-Vorgabe, kein eigener Text (die Strings-Datei bleibt frei von obsidian-Importen). */
+function helpTexts(): HelpSettingTexts {
+  return getLang() === "de" ? HELP_SETTING_TEXTS_DE : HELP_SETTING_TEXTS_EN;
+}
 
 export interface SettingsHost extends Plugin {
   settings: SideloaderSettings;
@@ -203,7 +209,7 @@ export class SideloaderSettingTab extends PluginSettingTab {
     const el = this.pruefStatusEl;
     if (!el) return;
     el.empty();
-    if (this.pruefungLaeuft) this.status(el, "checking", STRINGS.settings.checkRunning);
+    if (this.pruefungLaeuft) this.status(el, "checking", t("settings.checkRunning"));
   }
 
   private issuesUrl(ref: RepoRef): string {
@@ -262,25 +268,25 @@ export class SideloaderSettingTab extends PluginSettingTab {
     void this.ladeInstallierte().catch(() => undefined);
     return [
       // UI-STANDARD §8: die Hilfe-Zeile steht vor jeder Gruppe und jeder Zeile.
-      helpSettingDefinition({ ...githubHelpUrls("anysource-sideloader"), texts: STRINGS.help }),
+      helpSettingDefinition({ ...githubHelpUrls("anysource-sideloader"), texts: helpTexts() }),
       {
-        name: STRINGS.settings.checkOnStartup.name,
-        desc: STRINGS.settings.checkOnStartup.desc,
+        name: t("settings.checkOnStartup.name"),
+        desc: t("settings.checkOnStartup.desc"),
         control: { type: "toggle", key: "checkOnStartup" },
       },
       {
         // Der Knopf, den Johannes gesucht hat. Er sitzt bewusst AUCH hier und nicht nur im
         // Hub: die Einstellungen sind der Ort, an dem man nach „wie loese ich das aus“
         // sucht. Beide Wege rufen denselben Flow — zwei Knoepfe, eine Wahrheit.
-        name: STRINGS.settings.checkUpdates.name,
-        desc: STRINGS.settings.checkUpdates.desc,
+        name: t("settings.checkUpdates.name"),
+        desc: t("settings.checkUpdates.desc"),
         render: (row: Setting) => {
           // Der Traeger wird bei JEDEM Zeichnen frisch gesetzt und sofort befuellt — so
           // ueberlebt ein laufender Zustand das Neuzeichnen der Zeile.
           this.pruefStatusEl = row.controlEl.createSpan({ cls: "asl-check-status" });
           this.zeichnePruefStatus();
           row.addButton((btn) =>
-            btn.setButtonText(STRINGS.settings.checkUpdatesButton).onClick(() => {
+            btn.setButtonText(t("settings.checkUpdatesButton")).onClick(() => {
               // ⚠️ Hier NICHT den Flow direkt aufrufen und NICHT `setDisabled` setzen.
               //
               // Gemessen 2026-09-01 (Obsidian 1.13.7): ein Klick auf diesen Knopf fror die
@@ -328,27 +334,27 @@ export class SideloaderSettingTab extends PluginSettingTab {
       },
       {
         type: "group",
-        heading: STRINGS.settings.sectionUpdates,
+        heading: t("settings.sectionUpdates"),
         items: this.updateItems(),
       },
       {
         type: "group",
-        heading: STRINGS.settings.sectionInstalled,
+        heading: t("settings.sectionInstalled"),
         items: this.installedItems(),
       },
       {
         type: "group",
-        heading: STRINGS.settings.sectionBrowse,
+        heading: t("settings.sectionBrowse"),
         items: this.browseItems(),
       },
       {
         type: "group",
-        heading: STRINGS.settings.catalogs.name,
+        heading: t("settings.catalogs.name"),
         items: this.catalogItems(),
       },
       {
         type: "group",
-        heading: STRINGS.settings.tokens.name,
+        heading: t("settings.tokens.name"),
         items: this.tokenItems(),
       },
     ];
@@ -465,26 +471,26 @@ export class SideloaderSettingTab extends PluginSettingTab {
 
     if (faellig.length === 0) {
       items.push(this.hinweisItem(
-        this.host.settings.plugins.length === 0 ? STRINGS.notices.nothingTracked : STRINGS.store.noUpdates,
+        this.host.settings.plugins.length === 0 ? t("notices.nothingTracked") : t("store.noUpdates"),
       ));
     }
 
     for (const plugin of faellig) {
       items.push({
         name: plugin.id,
-        desc: STRINGS.store.installedOutdated(plugin.installedVersion, plugin.availableVersion ?? ""),
+        desc: t("store.installedOutdated", plugin.installedVersion, plugin.availableVersion ?? ""),
         render: (row: Setting) => {
           row.setName(plugin.id).setDesc(
-            STRINGS.store.installedOutdated(plugin.installedVersion, plugin.availableVersion ?? ""),
+            t("store.installedOutdated", plugin.installedVersion, plugin.availableVersion ?? ""),
           );
           row.addButton((btn) =>
-            btn.setButtonText(STRINGS.store.releaseNotesAction).onClick(() => {
+            btn.setButtonText(t("store.releaseNotesAction")).onClick(() => {
               void this.releaseNotes(plugin, plugin.id);
             }),
           );
           row.addButton((btn) =>
             btn
-              .setButtonText(STRINGS.store.update)
+              .setButtonText(t("store.update"))
               .setCta()
               .onClick(() => {
                 void applyUpdate(this.host.flowContext(), plugin.id).catch(reportFlowError).finally(() => { this.refresh(); });
@@ -500,7 +506,7 @@ export class SideloaderSettingTab extends PluginSettingTab {
   private installedItems(): SettingGroupItem<keyof SideloaderSettings>[] {
     const plugins = this.host.settings.plugins;
     if (plugins.length === 0) {
-      return [this.hinweisItem(STRINGS.store.noInstalled)];
+      return [this.hinweisItem(t("store.noInstalled"))];
     }
     return plugins.map((plugin) => ({
       name: plugin.id,
@@ -534,38 +540,38 @@ export class SideloaderSettingTab extends PluginSettingTab {
           // zweiter Weg: gleicher Bestaetigungsdialog, gleiche Checksummen-Pruefung.
           row.addButton((btn) =>
             btn
-              .setButtonText(STRINGS.store.updateTo(faellig))
+              .setButtonText(t("store.updateTo", faellig))
               .setCta()
               .onClick(() => {
                 void applyUpdate(this.host.flowContext(), plugin.id).catch(reportFlowError).finally(() => { this.refresh(); });
               }),
           );
         } else {
-          this.status(row.controlEl, "ok", STRINGS.store.upToDateStatus);
+          this.status(row.controlEl, "ok", t("store.upToDateStatus"));
           row.addButton((btn) =>
-            btn.setButtonText(STRINGS.store.check).onClick(() => {
+            btn.setButtonText(t("store.check")).onClick(() => {
               void checkOneUpdate(this.host.flowContext(), plugin.id).then((fehler) => {
-                if (fehler) new Notice(STRINGS.notices.checkFailed(plugin.id, fehler));
+                if (fehler) new Notice(t("notices.checkFailed", plugin.id, fehler));
                 this.refresh();
               });
             }),
           );
         }
         row.addButton((btn) =>
-          btn.setButtonText(STRINGS.store.releaseNotesAction).onClick(() => {
+          btn.setButtonText(t("store.releaseNotesAction")).onClick(() => {
             void this.releaseNotes(plugin, plugin.id);
           }),
         );
         row.addExtraButton((btn) =>
           btn
             .setIcon("bug")
-            .setTooltip(STRINGS.store.reportIssue)
+            .setTooltip(t("store.reportIssue"))
             .onClick(() => { window.open(this.issuesUrl(plugin.ref), "_blank", "noopener,noreferrer"); }),
         );
         row.addExtraButton((btn) =>
           btn
             .setIcon("trash-2")
-            .setTooltip(STRINGS.store.remove)
+            .setTooltip(t("store.remove"))
             .onClick(() => {
               void removeInstalled(this.host.flowContext(), plugin.id).catch(reportFlowError).finally(() => { this.refresh(); });
             }),
@@ -577,7 +583,7 @@ export class SideloaderSettingTab extends PluginSettingTab {
   /** Katalog-Eintraege mit ihrem echten Zustand im Vault. */
   private browseItems(): SettingGroupItem<keyof SideloaderSettings>[] {
     if (this.host.settings.catalogs.length === 0) {
-      return [this.hinweisItem(STRINGS.store.noCatalogs)];
+      return [this.hinweisItem(t("store.noCatalogs"))];
     }
     // Der Cache gehoert zu einer bestimmten Abo-Liste. Aendert sie sich, ist er wertlos —
     // sonst zeigt die Sektion Eintraege aus einem Katalog, den es nicht mehr gibt.
@@ -586,10 +592,10 @@ export class SideloaderSettingTab extends PluginSettingTab {
     }
     if (this.katalog.stand !== "da") {
       if (this.katalog.stand === "kalt") void this.ladeKatalog();
-      return [this.hinweisItem(STRINGS.settings.catalogLoading)];
+      return [this.hinweisItem(t("settings.catalogLoading"))];
     }
     if (this.katalog.eintraege.length === 0) {
-      return [this.hinweisItem(STRINGS.store.noCatalogEntries(this.katalog.fehler || "empty"))];
+      return [this.hinweisItem(t("store.noCatalogEntries", this.katalog.fehler || "empty"))];
     }
 
     const items: SettingGroupItem<keyof SideloaderSettings>[] = [];
@@ -601,7 +607,7 @@ export class SideloaderSettingTab extends PluginSettingTab {
       render: (row: Setting) => {
         row.addSearch((c) =>
           c
-            .setPlaceholder(STRINGS.store.searchPlaceholder)
+            .setPlaceholder(t("store.searchPlaceholder"))
             .setValue(this.suche)
             .onChange((v) => {
               this.suche = v;
@@ -611,7 +617,7 @@ export class SideloaderSettingTab extends PluginSettingTab {
         if (uebernehmbar.length > 0) {
           row.addButton((btn) =>
             btn
-              .setButtonText(STRINGS.store.manageAll(uebernehmbar.length))
+              .setButtonText(t("store.manageAll", uebernehmbar.length))
               .setCta()
               .onClick(() => { void this.uebernimmAlle(uebernehmbar); }),
           );
@@ -619,7 +625,7 @@ export class SideloaderSettingTab extends PluginSettingTab {
         row.addExtraButton((btn) =>
           btn
             .setIcon("refresh-cw")
-            .setTooltip(STRINGS.settings.catalogReload)
+            .setTooltip(t("settings.catalogReload"))
             .onClick(() => { void this.ladeKatalog(); }),
         );
       },
@@ -627,7 +633,7 @@ export class SideloaderSettingTab extends PluginSettingTab {
 
     const gefiltert = filterCatalogEntries(this.katalog.eintraege, this.suche);
     if (gefiltert.length === 0) {
-      items.push(this.hinweisItem(STRINGS.store.noMatches));
+      items.push(this.hinweisItem(t("store.noMatches")));
       return items;
     }
 
@@ -637,11 +643,11 @@ export class SideloaderSettingTab extends PluginSettingTab {
         name: entry.name,
         desc: entry.description,
         render: (row: Setting) => {
-          row.setName(entry.name).setDesc(`${entry.description} · ${STRINGS.store.byAuthor(entry.author)}`);
+          row.setName(entry.name).setDesc(`${entry.description} · ${t("store.byAuthor", entry.author)}`);
           if (zustand.kind === "not-installed") {
             row.addButton((btn) =>
               btn
-                .setButtonText(STRINGS.store.install)
+                .setButtonText(t("store.install"))
                 .setCta()
                 .onClick(() => {
                   void installFromUrl(this.host.flowContext(), entry.repo, entry.id).catch(reportFlowError).finally(() => {
@@ -652,12 +658,12 @@ export class SideloaderSettingTab extends PluginSettingTab {
             return;
           }
           if (zustand.kind === "unmanaged") {
-            this.status(row.controlEl, "warning", STRINGS.store.installedUnmanaged(zustand.installedVersion));
+            this.status(row.controlEl, "warning", t("store.installedUnmanaged", zustand.installedVersion));
             row.addButton((btn) =>
-              btn.setButtonText(STRINGS.store.manage).onClick(() => {
+              btn.setButtonText(t("store.manage")).onClick(() => {
                 void adoptFromCatalog(this.host.flowContext(), entry, zustand.installedVersion)
                   .then((ok) => {
-                    if (ok) new Notice(STRINGS.notices.adopted(entry.name, zustand.installedVersion));
+                    if (ok) new Notice(t("notices.adopted", entry.name, zustand.installedVersion));
                   })
                   .finally(() => { this.refresh(); });
               }),
@@ -668,10 +674,10 @@ export class SideloaderSettingTab extends PluginSettingTab {
             this.status(
               row.controlEl,
               "warning",
-              STRINGS.store.installedOutdated(zustand.installedVersion, zustand.availableVersion),
+              t("store.installedOutdated", zustand.installedVersion, zustand.availableVersion),
             );
           } else {
-            this.status(row.controlEl, "ok", STRINGS.store.installedCurrent(zustand.installedVersion));
+            this.status(row.controlEl, "ok", t("store.installedCurrent", zustand.installedVersion));
           }
         },
       });
@@ -689,16 +695,16 @@ export class SideloaderSettingTab extends PluginSettingTab {
       try {
         if (await adoptFromCatalog(this.host.flowContext(), entry, zustand.installedVersion)) n++;
       } catch (err) {
-        new Notice(STRINGS.notices.adoptFailed(entry.name, err instanceof Error ? err.message : String(err)));
+        new Notice(t("notices.adoptFailed", entry.name, err instanceof Error ? err.message : String(err)));
       }
     }
-    if (n > 0) new Notice(STRINGS.notices.adoptedAll(n));
+    if (n > 0) new Notice(t(n === 1 ? "notices.adoptedAll.one" : "notices.adoptedAll.many", n));
     this.refresh();
   }
 
   private catalogItems(): SettingGroupItem<keyof SideloaderSettings>[] {
     const items: SettingGroupItem<keyof SideloaderSettings>[] = [
-      this.descItem(STRINGS.settings.catalogs.desc),
+      this.descItem(t("settings.catalogs.desc")),
     ];
 
     this.host.settings.catalogs.forEach((url, index) => {
@@ -715,11 +721,11 @@ export class SideloaderSettingTab extends PluginSettingTab {
           row.addExtraButton((btn) =>
             btn
               .setIcon("trash-2")
-              .setTooltip(STRINGS.settings.catalogRemove)
+              .setTooltip(t("settings.catalogRemove"))
               .onClick(() => {
                 void confirmAction(this.app, {
-                  title: STRINGS.confirm.removeCatalogTitle, message: STRINGS.confirm.removeCatalogMessage(url),
-                  confirmLabel: STRINGS.confirm.remove, cancelLabel: STRINGS.confirm.cancel, warning: true,
+                  title: t("confirm.removeCatalogTitle"), message: t("confirm.removeCatalogMessage", url),
+                  confirmLabel: t("confirm.remove"), cancelLabel: t("confirm.cancel"), warning: true,
                 }).then((ok) => {
                   if (!ok) return;
                   this.host.settings.catalogs.splice(index, 1);
@@ -738,14 +744,14 @@ export class SideloaderSettingTab extends PluginSettingTab {
         row.settingEl.addClass("anysource-sideloader-list-row");
         row.addText((text) =>
           text
-            .setPlaceholder(STRINGS.settings.catalogAdd)
+            .setPlaceholder(t("settings.catalogAdd"))
             .setValue(this.pendingCatalog)
             .onChange((value) => {
               this.pendingCatalog = value;
             }),
         );
         row.addButton((btn) =>
-          btn.setButtonText(STRINGS.settings.catalogAdd).onClick(() => {
+          btn.setButtonText(t("settings.catalogAdd")).onClick(() => {
             const trimmed = this.pendingCatalog.trim();
             if (!trimmed) return;
             this.host.settings.catalogs.push(trimmed);
@@ -762,7 +768,7 @@ export class SideloaderSettingTab extends PluginSettingTab {
 
   private tokenItems(): SettingGroupItem<keyof SideloaderSettings>[] {
     const items: SettingGroupItem<keyof SideloaderSettings>[] = [
-      this.descItem(STRINGS.settings.tokens.desc),
+      this.descItem(t("settings.tokens.desc")),
     ];
 
     for (const host of Object.keys(this.host.settings.hostSecrets)) {
@@ -775,11 +781,11 @@ export class SideloaderSettingTab extends PluginSettingTab {
           row.addExtraButton((btn) =>
             btn
               .setIcon("trash-2")
-              .setTooltip(STRINGS.settings.tokenRemove)
+              .setTooltip(t("settings.tokenRemove"))
               .onClick(() => {
                 void confirmAction(this.app, {
-                  title: STRINGS.confirm.removeHostTitle(host), message: STRINGS.confirm.removeHostMessage,
-                  confirmLabel: STRINGS.confirm.remove, cancelLabel: STRINGS.confirm.cancel, warning: true,
+                  title: t("confirm.removeHostTitle", host), message: t("confirm.removeHostMessage"),
+                  confirmLabel: t("confirm.remove"), cancelLabel: t("confirm.cancel"), warning: true,
                 }).then((ok) => {
                   if (!ok) return;
                   delete this.host.settings.hostSecrets[host];
@@ -798,14 +804,14 @@ export class SideloaderSettingTab extends PluginSettingTab {
         row.settingEl.addClass("anysource-sideloader-list-row");
         row.addText((text) =>
           text
-            .setPlaceholder(STRINGS.settings.tokenHost)
+            .setPlaceholder(t("settings.tokenHost"))
             .setValue(this.pendingHost)
             .onChange((value) => {
               this.pendingHost = value;
             }),
         );
         row.addButton((btn) =>
-          btn.setButtonText(STRINGS.settings.tokenAdd).onClick(() => {
+          btn.setButtonText(t("settings.tokenAdd")).onClick(() => {
             const host = normalizeHost(this.pendingHost);
             if (!host || host in this.host.settings.hostSecrets) return;
             this.host.settings.hostSecrets[host] = "";
@@ -853,7 +859,7 @@ export class SideloaderSettingTab extends PluginSettingTab {
     // secretStore, damit diese Nutzer nicht ganz ohne Token-Feld dastehen.
     row.addText((text) => {
       text.inputEl.type = "password";
-      text.setPlaceholder(STRINGS.settings.tokenFallbackPlaceholder);
+      text.setPlaceholder(t("settings.tokenFallbackPlaceholder"));
       text.setValue(this.host.secretStore.get(host) ?? "").onChange((value) => {
         this.host.secretStore.set(host, value);
         this.host.settings.hostSecrets[host] = host;

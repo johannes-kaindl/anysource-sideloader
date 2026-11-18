@@ -1,6 +1,6 @@
 import type { AssetRef, HttpRequest, ReleaseInfo, RepoRef } from "./types";
 import { normalizeVersion } from "../version";
-import { STRINGS } from "../../i18n/strings";
+import { t } from "../../i18n/strings";
 
 export function latestReleaseUrl(ref: RepoRef): string {
   return `https://api.github.com/repos/${ref.owner}/${ref.repo}/releases/latest`;
@@ -33,9 +33,9 @@ function toReleaseInfo(rel: unknown): ReleaseInfo | null {
 
 export function parseGithubRelease(jsonText: string): ReleaseInfo {
   let data: unknown;
-  try { data = JSON.parse(jsonText); } catch { throw new Error(STRINGS.errors.notJson); }
+  try { data = JSON.parse(jsonText); } catch { throw new Error(t("errors.notJson")); }
   const rel = toReleaseInfo(data);
-  if (!rel) throw new Error(STRINGS.errors.notARelease);
+  if (!rel) throw new Error(t("errors.notARelease"));
   return rel;
 }
 
@@ -43,8 +43,8 @@ export function parseGithubRelease(jsonText: string): ReleaseInfo {
  *  ein einzelner kaputter/Draft-Eintrag darf die Notes-Historie nicht leeren. */
 export function parseGithubReleaseList(jsonText: string): ReleaseInfo[] {
   let data: unknown;
-  try { data = JSON.parse(jsonText); } catch { throw new Error(STRINGS.errors.notJson); }
-  if (!Array.isArray(data)) throw new Error(STRINGS.errors.notAReleaseList);
+  try { data = JSON.parse(jsonText); } catch { throw new Error(t("errors.notJson")); }
+  if (!Array.isArray(data)) throw new Error(t("errors.notAReleaseList"));
   const out: ReleaseInfo[] = [];
   for (const item of data) {
     const rel = toReleaseInfo(item);

@@ -7,13 +7,13 @@ no sidebar view to open.
 
 ## Commands
 
-Available from the command palette; bind hotkeys as you like.
+Available from the command palette; bind hotkeys as you like. The names below are the English ones; with Obsidian set to German the palette shows German names (`Einstellungen öffnen`, `Auf Updates prüfen`, `Plugin von URL installieren…`). The ids stay the same, so hotkeys survive a language change. A trailing `…` marks a command that opens a dialog first.
 
 | Command id | Name in the palette | Does |
 |---|---|---|
 | `open-store` | Open settings | Opens the plugin's settings tab. |
 | `check-updates` | Check for updates | Runs an update check across all tracked plugins. |
-| `install-from-url` | Install plugin from URL | Prompts for a repository URL and installs from it. |
+| `install-from-url` | Install plugin from URL… | Prompts for a repository URL and installs from it. |
 
 ## Settings
 

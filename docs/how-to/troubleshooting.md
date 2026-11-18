@@ -1,6 +1,6 @@
 # Troubleshooting
 
-> **Diátaxis: How-to.** Task-oriented — you see a message or a symptom, this page tells you what it means and what to do. Messages are quoted exactly as the plugin shows them; some of them are in German, because that is how they are written in the code.
+> **Diátaxis: How-to.** Task-oriented — you see a message or a symptom, this page tells you what it means and what to do. Messages are quoted exactly as the plugin shows them with Obsidian set to English; with Obsidian set to German the plugin shows the same messages in German.
 
 ## The plugin itself
 
@@ -22,7 +22,7 @@
 
 **Cause:** the address is not the front page of a repository, or the forge could not be recognised. Links to a release, a tag or a single file do not work; neither does an address with a typo in the host.
 
-**Fix:** use the command **Install plugin from URL** (command palette) and paste the front page of the repository, for example `https://github.com/owner/repo`. Which forges are recognised is listed in [Forge support](../reference/forge-support.md).
+**Fix:** use the command **Install plugin from URL…** (command palette) and paste the front page of the repository, for example `https://github.com/owner/repo`. Which forges are recognised is listed in [Forge support](../reference/forge-support.md).
 
 ### "Download failed for manifest.json (…): HTTP 404"
 
@@ -120,7 +120,7 @@
 
 **Cause:** everything from the subscribed catalogs that is installed in your vault is already tracked. Adoption only sees plugins that appear in a subscribed catalog.
 
-**Fix:** for a plugin in no catalog, add its repository with **Install plugin from URL** instead.
+**Fix:** for a plugin in no catalog, add its repository with **Install plugin from URL…** instead.
 
 ### `Update check for "…" failed: …` or "N update checks failed (first: "…" — …)"
 

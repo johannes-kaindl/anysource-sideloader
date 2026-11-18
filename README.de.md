@@ -70,7 +70,7 @@ Ausführlich, mit Ordner-Aufbau und Fehlersuche:
 
 ## Bedienung
 
-**Ein Plugin hinzufügen.** Den Befehl **Install plugin from URL** ausführen und eine Repository-URL einfügen — die Startseite des Repos, nicht ein Link auf ein Release oder eine Datei:
+**Ein Plugin hinzufügen.** Den Befehl **Plugin von URL installieren…** (englische Oberfläche: *Install plugin from URL…*) ausführen und eine Repository-URL einfügen — die Startseite des Repos, nicht ein Link auf ein Release oder eine Datei:
 
 ```
 https://github.com/user/repo

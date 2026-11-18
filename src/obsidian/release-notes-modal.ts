@@ -1,5 +1,5 @@
 import { App, Component, MarkdownRenderer, Modal } from "obsidian";
-import { STRINGS } from "../i18n/strings";
+import { t } from "../i18n/strings";
 import { neutralizeModelMarkdown } from "../vendor/code-kit/safe-markdown";
 
 export interface ReleaseNoteEntry {
@@ -37,7 +37,7 @@ export class ReleaseNotesModal extends Modal {
     this.titleEl.setText(this.title);
     this.component.load();
     if (this.releases.length === 0) {
-      this.contentEl.createEl("p", { cls: "asl-release-notes-empty", text: STRINGS.releaseNotes.empty });
+      this.contentEl.createEl("p", { cls: "asl-release-notes-empty", text: t("releaseNotes.empty") });
       return;
     }
     // Release-Notes sind fremder Text aus dem Katalog: ein ```dataviewjs-Block wuerde im Modal

@@ -3,7 +3,8 @@ import { Setting } from "obsidian";
 import { SideloaderSettingTab, normalizeHost, type SettingsHost } from "../../src/obsidian/settings-tab";
 import { DEFAULT_SETTINGS, type SideloaderSettings } from "../../src/core/settings";
 import { MemorySecretStore } from "../../src/vendor/kit/secrets";
-import { STRINGS } from "../../src/i18n/strings";
+import { t } from "../../src/i18n/strings";
+import { HELP_SETTING_TEXTS_EN } from "../../src/vendor/kit-obsidian/help-setting";
 
 /**
  * Diese Datei sichert die **Struktur**, die der Fix vom 2026-09-01 hergestellt hat — und
@@ -247,7 +248,7 @@ describe("Eine laufende Eingabe überlebt ein Neuzeichnen", () => {
 
     feld(addZeile(tab, "Catalogs")).onChangeCB("https://forge.example/c.json");
     tab.aktualisieren(); // der Katalog ist fertig geladen — der Tab zeichnet neu
-    knopf(addZeile(tab, "Catalogs"), STRINGS.settings.catalogAdd).clickCB();
+    knopf(addZeile(tab, "Catalogs"), t("settings.catalogAdd")).clickCB();
 
     expect(h.settings.catalogs).toEqual(["https://forge.example/c.json"]);
   });
@@ -260,7 +261,7 @@ describe("Eine laufende Eingabe überlebt ein Neuzeichnen", () => {
 
     feld(addZeile(tab, "Access tokens")).onChangeCB("https://git.example.com/owner/repo");
     tab.aktualisieren();
-    knopf(addZeile(tab, "Access tokens"), STRINGS.settings.tokenAdd).clickCB();
+    knopf(addZeile(tab, "Access tokens"), t("settings.tokenAdd")).clickCB();
 
     expect(Object.keys(h.settings.hostSecrets)).toEqual(["git.example.com"]);
   });
@@ -280,7 +281,7 @@ describe("Eine laufende Eingabe überlebt ein Neuzeichnen", () => {
     const h = host();
     const tab = new SideloaderSettingTab({} as never, h);
     feld(addZeile(tab, "Catalogs")).onChangeCB("https://forge.example/c.json");
-    knopf(addZeile(tab, "Catalogs"), STRINGS.settings.catalogAdd).clickCB();
+    knopf(addZeile(tab, "Catalogs"), t("settings.catalogAdd")).clickCB();
     expect(feld(addZeile(tab, "Catalogs")).getValue()).toBe("");
   });
 });
@@ -371,7 +372,7 @@ describe("Hilfe-Zeile (UI-STANDARD §8)", () => {
   const erste = (): Hatch => tabFor().getSettingDefinitions()[0] as unknown as Hatch;
 
   it("ist das ERSTE Element von getSettingDefinitions, vor jeder Gruppe", () => {
-    expect(erste().name).toBe(STRINGS.help.name);
+    expect(erste().name).toBe(HELP_SETTING_TEXTS_EN.name);
     expect(typeof erste().render).toBe("function");
   });
 

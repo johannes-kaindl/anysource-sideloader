@@ -8,7 +8,7 @@ import { SideloaderSettingTab, type SettingsHost } from "../../src/obsidian/sett
 import { reportFlowError } from "../../src/obsidian/flows";
 import { DEFAULT_SETTINGS, type SideloaderSettings } from "../../src/core/settings";
 import { MemorySecretStore } from "../../src/vendor/kit/secrets";
-import { STRINGS } from "../../src/i18n/strings";
+import { t } from "../../src/i18n/strings";
 
 function tabFor(settings: Partial<SideloaderSettings>): { tab: SideloaderSettingTab; settings: SideloaderSettings; saved: ReturnType<typeof vi.fn> } {
   const merged: SideloaderSettings = { ...DEFAULT_SETTINGS, plugins: [], catalogs: [], hostSecrets: {}, ...settings };
@@ -37,7 +37,7 @@ describe("Entfernen von Katalog und Token-Host fragt nach", () => {
     await new Promise((r) => setTimeout(r, 5));
     expect(settings.catalogs).toEqual(["https://a/c.json"]);
     expect(saved).not.toHaveBeenCalled();
-    expect(confirmMock.mock.calls[0]?.[1]).toMatchObject({ title: STRINGS.confirm.removeCatalogTitle, warning: true });
+    expect(confirmMock.mock.calls[0]?.[1]).toMatchObject({ title: t("confirm.removeCatalogTitle"), warning: true });
 
     confirmMock.mockResolvedValueOnce(true);
     clickRemove(tab, "Catalogs", 1);
@@ -52,7 +52,7 @@ describe("Entfernen von Katalog und Token-Host fragt nach", () => {
     await vi.waitFor(() => { expect(confirmMock).toHaveBeenCalledTimes(1); });
     await new Promise((r) => setTimeout(r, 5));
     expect(settings.hostSecrets).toEqual({ "git.example.com": "id-1" });
-    expect(confirmMock.mock.calls[0]?.[1]).toMatchObject({ title: STRINGS.confirm.removeHostTitle("git.example.com") });
+    expect(confirmMock.mock.calls[0]?.[1]).toMatchObject({ title: t("confirm.removeHostTitle", "git.example.com") });
 
     confirmMock.mockResolvedValueOnce(true);
     clickRemove(tab, "Access tokens", 1);
@@ -66,6 +66,6 @@ describe("reportFlowError", () => {
     notices.length = 0;
     reportFlowError(new Error("Download fehlgeschlagen: HTTP 404"));
     reportFlowError("roh");
-    expect(notices.map((n) => n.message)).toEqual([STRINGS.notices.actionFailed("Download fehlgeschlagen: HTTP 404"), STRINGS.notices.actionFailed("roh")]);
+    expect(notices.map((n) => n.message)).toEqual([t("notices.actionFailed", "Download fehlgeschlagen: HTTP 404"), t("notices.actionFailed", "roh")]);
   });
 });

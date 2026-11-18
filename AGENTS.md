@@ -33,6 +33,10 @@ Ein zweiter DOM-Durchgang (`neutralizeRemoteResourcesInTree`, code-kit `web/remo
 
 Die Linearitätsprobe `tests/obsidian/release-notes-modal-render.test.ts` misst mit `pruefeLinear` den Quotienten statt einer absoluten Zeitgrenze, weil eine feste Grenze unter Last kippt (7 s bei Load 320). Ändert sich die Ausgabe der Neutralisierung oder ruft ein Aufrufer `neutralizeRemoteResources` auf, gehört die Messung wiederholt.
 
+## UI-Sprache
+
+EN/DE nach PROF-OBS-07: `src/i18n/strings.ts` ist rein (kein `obsidian`-Import) und hält beide Wörterbücher; EN ist kanonisch, jeder Schlüssel steht in beiden Sprachen mit denselben Platzhaltern (`tests/i18n/strings.test.ts`). Die Sprache setzt `main.ts` einmalig als erste Zeile in `onload` aus `getLanguage()`, eine Einstellung dafür gibt es nicht (wie docs-mirror); ein Wechsel der Obsidian-Sprache greift nach dem Neuladen des Plugins. Befehlsnamen sind `cmd.*`-Schlüssel nach UI-STANDARD §11 (Dialog-Befehl endet auf „…“), die Ids bleiben. Die Hilfe-Zeile nimmt die Kit-Texte `HELP_SETTING_TEXTS_EN/DE`. Neuer Nutzertext kommt als Schlüssel in beide Wörterbücher, nie als Literal an die Aufrufstelle.
+
 ## UI-Abweichungen
 
 Deklarationspflicht nach `../UI-STANDARD.md` §1a: abweichen ist erlaubt, stillschweigend

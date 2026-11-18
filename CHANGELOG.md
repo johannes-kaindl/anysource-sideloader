@@ -6,7 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **The plugin now speaks German.** All texts (settings, buttons, dialogs, notices, error messages and the three command names) follow the language of Obsidian: German when Obsidian is set to German, English otherwise. The language is read once when the plugin loads, so a change of Obsidian's language applies after reloading the plugin. The command ids are unchanged, so existing hotkeys keep working.
+
 ### Changed
+
+- **The command "Install plugin from URL" is now called "Install plugin from URL…"** (the dots mark a command that opens a dialog first, like the other plugins). Its id `install-from-url` is unchanged.
 
 - **"Install plugin from URL" is now the kit's text dialog (`promptText`, `obsidian-kit` 0.82.2).** What you notice: the dialog has a Cancel button (Escape and a click outside also cancel); an address the plugin cannot read (no http(s), or without owner and repository) is explained inside the dialog under the field and the dialog stays open, instead of closing and showing a notice; the explanation of the address sits under the title instead of beside the field name. Enter still confirms.
 - **The status marks in the settings tab ("Up to date", "Installed … — not tracked", the "Checking …" next to the update check) are now the kit's status indicator** (`obsidian-kit` 0.76.0, `status-indicator` only; the kit pin of the other modules stays). Same icons and states; what you notice: only the icon is coloured now (green, amber, red), the text beside it stays in the muted text colour instead of taking the colour of the state, and the text is set in the small UI size. The spinner of the update check turns a little slower (1.2 s per turn instead of 1 s) and stands still under "reduce motion".

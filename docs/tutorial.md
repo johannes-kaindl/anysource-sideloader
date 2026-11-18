@@ -53,7 +53,7 @@ land in your vault. Obsidian picks it up.
 
 Catalogs are convenience, not a gate. Any repository works.
 
-Open the command palette and run **Install plugin from URL**. A dialog asks for the address; paste
+Open the command palette and run **Install plugin from URL…**. A dialog asks for the address; paste
 a repository URL — the front page of the repo, not a link to a file. For example:
 
 ```

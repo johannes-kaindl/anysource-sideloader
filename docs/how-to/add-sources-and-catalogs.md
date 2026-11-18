@@ -7,7 +7,7 @@ a catalog that lists many.
 
 ## Add a single repository
 
-Run the command **Install plugin from URL** from the command palette and paste the repository
+Run the command **Install plugin from URL…** from the command palette and paste the repository
 URL into the dialog. Use the front page of the repository — not a link to a release, a tag or
 a file:
 

@@ -10,7 +10,7 @@ import { applyUpdate, installFromUrl, type FlowContext } from "../../src/obsidia
 import { loadSettings, type ManagedPlugin, type SideloaderSettings } from "../../src/core/settings";
 import { MemorySecretStore } from "../../src/vendor/kit/secrets";
 import { sha256Hex } from "../../src/vendor/code-kit/sha256";
-import { STRINGS } from "../../src/i18n/strings";
+import { t } from "../../src/i18n/strings";
 import type { FetchedPlugin } from "../../src/core/source";
 import type { RepoRef } from "../../src/core/forge/types";
 
@@ -56,7 +56,7 @@ describe("installFromUrl — Quellen-Härtung", () => {
     sourceMock.fetchPluginFiles.mockResolvedValue(fetched("1.0.0", "a", "mismatch"));
     const { ctx, written, settings } = ctxWith();
     await installFromUrl(ctx, "https://git.example.com/o/demo");
-    expect(notices().map((n) => n.message)).toContain(STRINGS.notices.checksumMismatch);
+    expect(notices().map((n) => n.message)).toContain(t("notices.checksumMismatch"));
     expect(written.size).toBe(0);
     expect(settings.plugins).toHaveLength(0);
     expect(confirmMock).not.toHaveBeenCalled();
@@ -68,7 +68,7 @@ describe("installFromUrl — Quellen-Härtung", () => {
     const { ctx, written, settings } = ctxWith();
     await installFromUrl(ctx, "https://git.example.com/o/demo");
     expect(confirmMock).toHaveBeenCalledTimes(1);
-    expect(JSON.stringify(confirmMock.mock.calls[0]?.[1].message)).toContain(STRINGS.confirm.checksumAbsent);
+    expect(JSON.stringify(confirmMock.mock.calls[0]?.[1].message)).toContain(t("confirm.checksumAbsent"));
     expect(written.size).toBe(0);
     expect(settings.plugins).toHaveLength(0);
   });
@@ -78,7 +78,7 @@ describe("installFromUrl — Quellen-Härtung", () => {
     confirmMock.mockResolvedValueOnce(false);
     const { ctx, written } = ctxWith();
     await installFromUrl(ctx, "http://git.example.com/o/demo");
-    expect(JSON.stringify(confirmMock.mock.calls[0]?.[1].message)).toContain(STRINGS.confirm.httpSource);
+    expect(JSON.stringify(confirmMock.mock.calls[0]?.[1].message)).toContain(t("confirm.httpSource"));
     expect(sourceMock.fetchPluginFiles).not.toHaveBeenCalled();
     expect(written.size).toBe(0);
   });
@@ -98,7 +98,7 @@ describe("installFromUrl — Quellen-Härtung", () => {
     confirmMock.mockResolvedValueOnce(false);
     const { ctx, written, settings } = ctxWith([known]);
     await installFromUrl(ctx, "https://git.example.com/o/demo");
-    expect(confirmMock.mock.calls[0]?.[1]).toMatchObject({ title: STRINGS.confirm.releaseChangedTitle("demo", "1.0.0"), warning: true });
+    expect(confirmMock.mock.calls[0]?.[1]).toMatchObject({ title: t("confirm.releaseChangedTitle", "demo", "1.0.0"), warning: true });
     expect(written.size).toBe(0);
     expect(settings.plugins[0]?.pin).toEqual(pin);
   });
@@ -112,7 +112,7 @@ describe("installFromUrl — Quellen-Härtung", () => {
     confirmMock.mockResolvedValueOnce(false);
     const { ctx, settings } = ctxWith([known]);
     await installFromUrl(ctx, "https://git.example.com/o/demo");
-    expect(confirmMock.mock.calls[0]?.[1].title).toBe(STRINGS.confirm.releaseChangedTitle("Demo", "1.0.0"));
+    expect(confirmMock.mock.calls[0]?.[1].title).toBe(t("confirm.releaseChangedTitle", "Demo", "1.0.0"));
     expect(settings.plugins).toHaveLength(1);
   });
 
@@ -124,7 +124,7 @@ describe("installFromUrl — Quellen-Härtung", () => {
     const { ctx } = ctxWith([known]);
     await installFromUrl(ctx, "https://git.example.com/o/demo");
     const titles = confirmMock.mock.calls.map((c) => c[1].title);
-    expect(titles).not.toContain(STRINGS.confirm.releaseChangedTitle("demo", "1.0.0"));
+    expect(titles).not.toContain(t("confirm.releaseChangedTitle", "demo", "1.0.0"));
   });
 });
 
@@ -136,7 +136,7 @@ describe("applyUpdate — Pin", () => {
     confirmMock.mockResolvedValue(true);
     const { ctx, settings } = ctxWith([known]);
     await applyUpdate(ctx, "demo");
-    expect(confirmMock.mock.calls.map((c) => c[1].title)).not.toContain(STRINGS.confirm.releaseChangedTitle("demo", "1.1.0"));
+    expect(confirmMock.mock.calls.map((c) => c[1].title)).not.toContain(t("confirm.releaseChangedTitle", "demo", "1.1.0"));
     expect(settings.plugins[0]?.pin).toEqual({ version: "1.1.0", mainSha256: sha256Hex(new TextEncoder().encode("code-2")) });
     expect(settings.plugins[0]?.installedVersion).toBe("1.1.0");
   });
@@ -148,7 +148,7 @@ describe("applyUpdate — Pin", () => {
     sourceMock.fetchPluginFiles.mockResolvedValue(f);
     const { ctx, written, settings } = ctxWith([known]);
     await applyUpdate(ctx, "demo");
-    expect(notices().map((n) => n.message)).toContain(STRINGS.confirm.idChanged("demo", "Demo"));
+    expect(notices().map((n) => n.message)).toContain(t("confirm.idChanged", "demo", "Demo"));
     expect(written.size).toBe(0);
     expect(settings.plugins[0]?.installedVersion).toBe("1.0.0");
   });
@@ -161,6 +161,6 @@ describe("applyUpdate — Pin", () => {
     confirmMock.mockResolvedValueOnce(false);
     const { ctx } = ctxWith([known]);
     await applyUpdate(ctx, "demo");
-    expect(confirmMock.mock.calls[0]?.[1]).toMatchObject({ confirmLabel: STRINGS.confirm.update, warning: true });
+    expect(confirmMock.mock.calls[0]?.[1]).toMatchObject({ confirmLabel: t("confirm.update"), warning: true });
   });
 });
