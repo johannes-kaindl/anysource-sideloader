@@ -24,20 +24,15 @@
  * hängen; ein `quit` oder `Page.reload` dort zerstört deren Zustand. Gefahren wird gegen eine
  * Zweitinstanz mit eigenem Profil und eigenem Port (Dach-AGENTS § Staging-Vaults):
  *
- * ```bash
- * UD=/tmp/obs-test-anysource-sideloader; PORT=<freier Port>
- * lsof -nP -iTCP:$PORT -sTCP:LISTEN; pgrep -f "user-data-dir=$UD"      # beides leer, sonst ausweichen
- * npm run build && npm run smoke:gui -- --setup                        # Staging-Vault aus fixtures/vault/
- * mkdir -p $UD && cp ~/Library/Application\ Support/obsidian/obsidian-*.asar $UD/
- * # $UD/obsidian.json: den Vault unter $STAGING_VAULTS_DIR eintragen, "language":"en"
- * /Applications/Obsidian.app/Contents/MacOS/Obsidian --user-data-dir=$UD --remote-debugging-port=$PORT &
- * python3 ~/.claude/hooks/obsidian-cdp-lock.py acquire --label anysource-sideloader \
- *   --intent "GUI-Smoke" --exclusive focus --port $PORT --ttl 300
- * npm run smoke:gui -- --port $PORT
- * npm run smoke:gui -- --port $PORT --section transport --keep
- * npm run smoke:gui -- --port $PORT --ohne-netz                        # Abschnitt L bewusst abwählen
- * python3 ~/.claude/hooks/obsidian-cdp-lock.py release --port $PORT
- * ```
+ * Lauf: `tools/obsidian-cdp/messlauf.sh` (Dach, README § Messlauf in einem Aufruf) startet die Zweitinstanz, hält den Lock (`--exclusive focus`, davor, mit `export`)
+ * und räumt auf; das Rezept steht nur dort. Für diesen Treiber: `REPO=anysource-sideloader`.
+ *
+ * Weitere Läufe (als `SMOKE_ARGS`):
+ *   --section transport --keep
+ *   --ohne-netz   # Abschnitt L bewusst abwählen
+ *
+ * Besonderheiten dieses Treibers (aus dem früheren Rezept übernommen):
+ *   Setup (`--setup`): Staging-Vault aus fixtures/vault/
  *
  * Vertrauensdialog und Restricted Mode des frischen Profils erledigt `bereiteInstanzVor`.
  * `STAGING_VAULTS_DIR` muss gesetzt sein — der Ort steht in der Umgebung, nie hier im Code.
