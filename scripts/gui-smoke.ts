@@ -68,6 +68,7 @@ import {
   requireVisible,
   schliesseEinstellungen,
 } from "../../tools/obsidian-cdp/cdp.js";
+import { istZerstoerendJs } from "../../tools/obsidian-cdp/knoepfe.js";
 import { buildVault, requireEigenerBuild, stagingVaultDir } from "../../tools/obsidian-cdp/vault.js";
 import {
   OWNER,
@@ -269,15 +270,8 @@ interface ModalInfo {
   buttonClasses: string[];
 }
 
-/** Wie eine destruktive Markierung im DOM aussieht — beide zulässigen Ausgänge.
- *
- * Das Kit (`vendor/kit-obsidian/confirm.ts`, `applyDestructive`) ruft ab Obsidian 1.13
- * `ButtonComponent.setDestructive()` und fällt darunter auf die Klasse `mod-warning`
- * zurück, die `setWarning()` intern setzt. Welche Klasse `setDestructive()` schreibt,
- * ist nicht vertraglich zugesichert — gemessen an 1.13.7 ist es `mod-destructive`.
- * Der Prüfpunkt akzeptiert deshalb die MENGE der richtigen Ergebnisse statt eines
- * erwarteten Werts; falsch ist nur ein Knopf ohne jede Markierung. */
-const DESTRUKTIV_KLASSEN = ["mod-destructive", "mod-warning"];
+/** Welche Klasse ein zerstörender Knopf trägt, hängt von Obsidian-Version und Aufrufer ab (Kit `applyDestructive`: ab 1.13 `setDestructive()`, darunter `mod-warning`);
+ *  die Menge der richtigen Ausgänge steht zentral in `tools/obsidian-cdp/knoepfe.ts` (`istZerstoerendJs`). Falsch ist nur ein Knopf ohne jede Markierung. */
 
 /** Das oberste offene Modal. Obsidian-Modals sind global (`.modal-container`) — das ist
  *  eine fremde Klasse, also wird vor jeder auslösenden Aktion `closeModals()` gefahren
@@ -289,12 +283,11 @@ async function currentModal(cdp: Cdp): Promise<ModalInfo | null> {
     const modal = last?.querySelector(".modal");
     if (!modal) return null;
     const btns = [...modal.querySelectorAll("button")];
-    const destruktiv = ${JSON.stringify(DESTRUKTIV_KLASSEN)};
     return {
       title: modal.querySelector(".modal-title")?.textContent?.trim() ?? "",
       text: modal.querySelector(".modal-content")?.textContent?.trim() ?? modal.textContent.trim(),
       buttons: btns.map((b) => b.textContent.trim()),
-      destructive: btns.filter((b) => destruktiv.some((c) => b.classList.contains(c))).map((b) => b.textContent.trim()),
+      destructive: btns.filter((b) => ${istZerstoerendJs("b")}).map((b) => b.textContent.trim()),
       buttonClasses: btns.map((b) => b.textContent.trim() + ": " + ([...b.classList].join(" ") || "(keine Klasse)")),
     };
   `);
@@ -314,12 +307,11 @@ async function waitForModal(cdp: Cdp, button: string, timeoutMs = 20_000): Promi
       const btns = [...modal.querySelectorAll("button")];
       const labels = btns.map((b) => b.textContent.trim());
       if (!labels.includes(${JSON.stringify(button)})) return null;
-      const destruktiv = ${JSON.stringify(DESTRUKTIV_KLASSEN)};
-      return {
+        return {
         title: modal.querySelector(".modal-title")?.textContent?.trim() ?? "",
         text: modal.querySelector(".modal-content")?.textContent?.trim() ?? modal.textContent.trim(),
         buttons: labels,
-        destructive: btns.filter((b) => destruktiv.some((c) => b.classList.contains(c))).map((b) => b.textContent.trim()),
+        destructive: btns.filter((b) => ${istZerstoerendJs("b")}).map((b) => b.textContent.trim()),
         buttonClasses: btns.map((b) => b.textContent.trim() + ": " + ([...b.classList].join(" ") || "(keine Klasse)")),
       };
     `,
