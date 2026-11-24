@@ -447,19 +447,28 @@ async function configDirOf(cdp: Cdp): Promise<string> {
 
 /** Den vom Smoke installierten Plugin-Ordner restlos entfernen. Defensiv: der Pfad muss
  *  auf die Smoke-id enden, sonst passiert nichts — ein Fehlgriff hier löschte ein echtes
- *  Plugin des Vaults. */
+ *  Plugin des Vaults.
+ *
+ *  Frist 90 s statt 30 s: Obsidians Adapter-Warteschlange ist seriell, und ihr eigener Watchdog bricht einen
+ *  steckengebliebenen Aufruf erst nach 60 s mit „File system operation timed out“ ab (gemessen 2026-11-14,
+ *  Obsidian 1.15.1, 6 Hänger in 190 Läufen: Plugin nicht aktiviert, Ordner leer, kein Dateihalter). Bei 30 s
+ *  brach die Brücke vorher mit „Zeitüberschreitung: Runtime.evaluate“ ab. Eine Wiederholung hilft nicht, sie steht
+ *  hinter derselben Schlange; darum kein `wiederhole`. Scheitert nur das Entfernen des leeren Ordners, bleibt es eine
+ *  Warnzeile im Log, kein stilles Verschlucken. */
 async function removeTargetPlugin(cdp: Cdp, configDir: string): Promise<void> {
   const dir = targetDir(configDir);
-  await cdp.evaluate(`
+  const ergebnis = await cdp.evaluate<{ ok: boolean; warnung: string }>(`
     const dir = ${JSON.stringify(dir)};
-    if (!dir.endsWith(${JSON.stringify("/plugins/" + TARGET_PLUGIN_ID)})) return false;
+    if (!dir.endsWith(${JSON.stringify("/plugins/" + TARGET_PLUGIN_ID)})) return { ok: false, warnung: "" };
     const a = app.vault.adapter;
     for (const name of ["main.js", "manifest.json", "styles.css", "data.json"]) {
       if (await a.exists(dir + "/" + name)) await a.remove(dir + "/" + name);
     }
-    if (await a.exists(dir)) { try { await a.rmdir(dir, true); } catch (e) { /* leerer Ordner reicht */ } }
-    return true;
-  `);
+    let warnung = "";
+    if (await a.exists(dir)) { try { await a.rmdir(dir, true); } catch (e) { warnung = "rmdir " + dir + ": " + String(e && e.message ? e.message : e); } }
+    return { ok: true, warnung };
+  `, { timeoutMs: 90_000 });
+  if (ergebnis.warnung !== "") console.log(`  [warnung] removeTargetPlugin: ${ergebnis.warnung} (Ordner bleibt stehen, der Lauf geht weiter)`);
 }
 
 // --- Einstellungen: Modal oder eigenes Fenster -------------------------------
