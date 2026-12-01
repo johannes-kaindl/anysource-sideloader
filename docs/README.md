@@ -1,8 +1,6 @@
 # AnySource Sideloader — documentation
 
-Organised after [Diátaxis](https://diataxis.fr/): four kinds of documentation, because
-learning something, doing something, looking something up and understanding something are
-four different needs.
+Organised after [Diátaxis](https://diataxis.fr/): four kinds of documentation, because learning something, doing something, looking something up and understanding something are four different needs.
 
 **New here?** → [Getting started](tutorial.md) — from nothing to your first sideloaded plugin.
 
@@ -17,9 +15,7 @@ four different needs.
 | **[Reference](reference/index.md)** | Information-oriented. Catalog schema, forge support, settings, commands. |
 | **[Explanation](explanation/index.md)** | Understanding-oriented. Why one channel, what checksums prove, what is unsolved. |
 
-Before installing anything you did not write yourself, read
-[the security model](explanation/security-model.md) — it is short, and it is about what this
-plugin does *not* protect you from.
+Before installing anything you did not write yourself, read [the security model](explanation/security-model.md) — it is short, and it is about what this plugin does *not* protect you from.
 
 ---
 

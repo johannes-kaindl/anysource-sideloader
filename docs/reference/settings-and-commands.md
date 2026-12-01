@@ -2,8 +2,7 @@
 
 > **Diátaxis: Reference.** Information-oriented.
 
-Everything lives in the plugin's own tab under **Settings → AnySource Sideloader**. There is
-no sidebar view to open.
+Everything lives in the plugin's own tab under **Settings → AnySource Sideloader**. There is no sidebar view to open.
 
 ## Commands
 
@@ -36,9 +35,7 @@ Available from the command palette; bind hotkeys as you like. The names below ar
 
 ### Entries are validated on load
 
-A tracked-plugin entry that does not validate completely is **dropped silently** when settings
-load. This matters if you ever hand-edit `data.json`: an entry missing `repoUrl` or `addedFrom`
-disappears, which looks exactly like data loss.
+A tracked-plugin entry that does not validate completely is **dropped silently** when settings load. This matters if you ever hand-edit `data.json`: an entry missing `repoUrl` or `addedFrom` disappears, which looks exactly like data loss.
 
 ## Plugin ids
 
@@ -46,5 +43,4 @@ An id must be safe as a folder name: ASCII letters and digits, with `-`, `_` and
 
 Ids are compared the way the file system sees them, without regard to case: `Vault-Rag` and `vault-rag` are the same folder on macOS and Windows, so they count as the same plugin when the sideloader checks whether one is already installed. The id guard below is exact: a release that changes the id, even only its case, is refused.
 
-An install is bound to the id it was made with: a release that changes the id is refused rather
-than silently swapping out what you installed.
+An install is bound to the id it was made with: a release that changes the id is refused rather than silently swapping out what you installed.

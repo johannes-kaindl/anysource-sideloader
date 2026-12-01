@@ -42,21 +42,14 @@ A catalog is a single JSON document served over HTTP(S). Its URL is what people 
 
 ## Validation behaviour
 
-Validation is **per entry, and silent for the entry**: an entry that fails any of the rules
-above is dropped, and the rest of the catalog loads normally. There is no partial entry and no
-warning per dropped entry.
+Validation is **per entry, and silent for the entry**: an entry that fails any of the rules above is dropped, and the rest of the catalog loads normally. There is no partial entry and no warning per dropped entry.
 
-Only two things reject the whole document: an unsupported `catalogVersion` and a missing or
-non-string `name`.
+Only two things reject the whole document: an unsupported `catalogVersion` and a missing or non-string `name`.
 
 ## What a catalog does not do
 
-A catalog carries **no version information**, by design. Versions are read live from each
-plugin's own forge at check time. A catalog states what exists; it can never hand out a stale
-version, and it cannot be used to pin one.
+A catalog carries **no version information**, by design. Versions are read live from each plugin's own forge at check time. A catalog states what exists; it can never hand out a stale version, and it cannot be used to pin one.
 
 ## Where catalogs come from
 
-One catalog is subscribed by default so that a fresh install has a non-empty browse list. It
-is removable like any other subscription. Its URL is named in the project
-[README](../../README.md).
+One catalog is subscribed by default so that a fresh install has a non-empty browse list. It is removable like any other subscription. Its URL is named in the project [README](../../README.md).
