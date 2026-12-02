@@ -1,6 +1,6 @@
 import type { RepoRef } from "./forge/types";
 import { isValidPluginId } from "./install";
-import { mergeSettings } from "../vendor/code-kit/settings";
+import { arrayOf, validateSettings } from "../vendor/code-kit/settings_schema";
 import { isRecord } from "../vendor/code-kit/is-record";
 
 export interface ManagedPlugin {
@@ -67,25 +67,14 @@ function isManagedPlugin(v: unknown): v is ManagedPlugin {
 }
 
 export function loadSettings(raw: unknown): SideloaderSettings {
-  const merged = mergeSettings(DEFAULT_SETTINGS, raw);
-
-  // Ein kaputter Pin verwirft nur den Pin, nicht das Plugin: ohne Pin greift die Prüfung "Release ausgetauscht" einfach nicht.
-  const plugins = Array.isArray(merged.plugins)
-    ? merged.plugins.filter(isManagedPlugin).map(({ pin, ...rest }) => (isReleasePin(pin) ? { ...rest, pin } : rest))
-    : DEFAULT_SETTINGS.plugins.slice();
-
-  const checkOnStartup = typeof merged.checkOnStartup === "boolean" ? merged.checkOnStartup : true;
-
-  const hostSecrets: Record<string, string> = {};
-  if (isRecord(merged.hostSecrets)) {
-    for (const [key, value] of Object.entries(merged.hostSecrets)) {
-      if (typeof value === "string") hostSecrets[key] = value;
-    }
-  }
-
-  const catalogs = Array.isArray(merged.catalogs)
-    ? merged.catalogs.filter((c): c is string => typeof c === "string")
-    : DEFAULT_SETTINGS.catalogs.slice();
-
-  return { plugins, catalogs, hostSecrets, checkOnStartup };
+  return validateSettings(DEFAULT_SETTINGS, raw, {
+    // Ein kaputter Pin verwirft nur den Pin, nicht das Plugin: ohne Pin greift die Prüfung "Release ausgetauscht" einfach nicht.
+    plugins: (value, fallback) =>
+      Array.isArray(value)
+        ? value.filter(isManagedPlugin).map(({ pin, ...rest }) => (isReleasePin(pin) ? { ...rest, pin } : rest))
+        : fallback,
+    catalogs: arrayOf<string>((c) => typeof c === "string"),
+    hostSecrets: (value, fallback) =>
+      isRecord(value) ? Object.fromEntries(Object.entries(value).filter((e): e is [string, string] => typeof e[1] === "string")) : fallback,
+  });
 }

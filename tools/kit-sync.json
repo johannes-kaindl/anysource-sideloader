@@ -13,7 +13,8 @@
       "source": "code-kit",
       "from": "src/ts/pure",
       "modules": [
-        "settings",
+        "settings_schema",
+        "num",
         "sha256",
         "i18n",
         "safe-markdown",
