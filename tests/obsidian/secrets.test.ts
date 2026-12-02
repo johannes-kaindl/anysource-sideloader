@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { obsidianSecretStore, secretStorageAvailable } from "../../src/vendor/kit-obsidian/secrets";
-import { MemorySecretStore } from "../../src/vendor/kit/secrets";
+import { MemorySecretStore } from "../../src/vendor/code-kit/secrets";
 import type { App } from "obsidian";
 
 function fakeApp(opts?: { setSecret?: (id: string, v: string) => void }): App {

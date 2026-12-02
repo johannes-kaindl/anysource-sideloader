@@ -13,7 +13,7 @@ describe("parseRepoUrl", () => {
     });
   });
   it("akzeptiert http (lokale Forge)", () => {
-    expect(parseRepoUrl("http://192.168.1.10:3000/org/plugin")?.baseUrl).toBe("http://192.168.1.10:3000");
+    expect(parseRepoUrl("http://192.0.2.10:3000/org/plugin")?.baseUrl).toBe("http://192.0.2.10:3000");
   });
   it("lehnt Nicht-URLs und URLs ohne owner/repo ab", () => {
     expect(parseRepoUrl("nicht-eine-url")).toBeNull();

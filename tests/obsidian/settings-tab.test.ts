@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { Setting } from "obsidian";
 import { SideloaderSettingTab, normalizeHost, type SettingsHost } from "../../src/obsidian/settings-tab";
 import { DEFAULT_SETTINGS, type SideloaderSettings } from "../../src/core/settings";
-import { MemorySecretStore } from "../../src/vendor/kit/secrets";
+import { MemorySecretStore } from "../../src/vendor/code-kit/secrets";
 import { t } from "../../src/i18n/strings";
 import { HELP_SETTING_TEXTS_EN } from "../../src/vendor/kit-obsidian/help-setting";
 

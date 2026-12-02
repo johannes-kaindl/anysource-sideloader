@@ -6,7 +6,7 @@ By the end of this you will have AnySource Sideloader running and one plugin ins
 
 ## Before you start
 
-You need Obsidian **1.11.4** or newer and a vault you do not mind experimenting in. If you would rather not experiment in your main vault, make a new one — everything here is per-vault and leaves no trace elsewhere.
+You need Obsidian **1.15.1** or newer and a vault you do not mind experimenting in. If you would rather not experiment in your main vault, make a new one — everything here is per-vault and leaves no trace elsewhere.
 
 ## Step 1 — Install the Sideloader itself
 

@@ -17,15 +17,13 @@ Kit-Module kommen ausschließlich über `tools/sync-kit.sh`, nie von Hand kopier
 
 ## Release-Notes: fremder Text im Modal
 
-Das Modal `ReleaseNotesModal` rendert Release-Notes aus dem Katalog, also fremden Text, mit `MarkdownRenderer.render`. Davor läuft ausschließlich `neutralizeModelMarkdown` (code-kit `safe-markdown`): Es entfernt Code-Elemente, macht `<` zu `&lt;` und Bilder zu Text.
+Das Modal `ReleaseNotesModal` rendert Release-Notes aus dem Katalog, also fremden Text, in zwei Schichten: davor `neutralizeModelMarkdown` (code-kit `safe-markdown`: entfernt Code-Elemente, macht `<` zu `&lt;` und Bilder zu Text), danach läuft das Rendern über `renderMarkdownGuarded` (obsidian-kit `dom-guard`), das am DOM Fernquellen entfernt und gefährliche Link-Ziele (`javascript:`, `data:`, `file:`, `app:`, `obsidian:`) kappt. `allowObsidianLinks` bleibt aus. Gemessen im echten Obsidian (Zweitinstanz, 1.15.1, 2026-12-02): ohne den Wächter bleibt ein `obsidian://`-Link im Modal anklickbar, mit ihm hat er kein `href`; Bericht im Dach-Cockpit (Welle 40, Besuch). Ein gekappter Link verliert nur das `href`, `styles.css` nimmt ihm Farbe und Unterstrich.
 
-Ein zweiter DOM-Durchgang (`neutralizeRemoteResourcesInTree`, code-kit `web/remote-resources`) ist hier nicht nötig und nicht eingebaut. Gemessen am 2026-10-12 in einer Zweitinstanz (Obsidian 1.14.4) gegen einen lokalen HTTP-Server, der jeden Abruf zählt: Der neutralisierte Text lädt in sieben Schreibweisen (Markdown-Bild, `<img>`, Referenz-Definition, Referenz über Zeilenumbruch, `style="…url(…)"`, `<picture><source srcset>`, `//`-Adresse) null Fernbilder, der rohe Text lädt in fünf davon (Gegenprobe, die Messung kann also finden). Dieselben Eingaben ergeben in `neutralizeModelMarkdown` vor und nach der Hebung auf code-kit 0.24.0 bytegleiche Ausgaben, das Plugin ruft `neutralizeRemoteResources` (die Funktion mit den Fernbild-Fixes 0.20.0) nicht auf.
-
-Die Linearitätsprobe `tests/obsidian/release-notes-modal-render.test.ts` misst mit `pruefeLinear` den Quotienten statt einer absoluten Zeitgrenze, weil eine feste Grenze unter Last kippt (7 s bei Load 320). Ändert sich die Ausgabe der Neutralisierung oder ruft ein Aufrufer `neutralizeRemoteResources` auf, gehört die Messung wiederholt.
+Die Linearitätsprobe `tests/obsidian/release-notes-modal-render.test.ts` misst mit `pruefeLinear` den Quotienten statt einer absoluten Zeitgrenze, weil eine feste Grenze unter Last kippt (7 s bei Load 320).
 
 ## UI-Sprache
 
-EN/DE nach PROF-OBS-07: `src/i18n/strings.ts` ist rein (kein `obsidian`-Import) und hält beide Wörterbücher; EN ist kanonisch, jeder Schlüssel steht in beiden Sprachen mit denselben Platzhaltern (`tests/i18n/strings.test.ts`). Die Sprache setzt `main.ts` einmalig als erste Zeile in `onload` aus `getLanguage()`, eine Einstellung dafür gibt es nicht (wie docs-mirror); ein Wechsel der Obsidian-Sprache greift nach dem Neuladen des Plugins. Befehlsnamen sind `cmd.*`-Schlüssel nach UI-STANDARD §11 (Dialog-Befehl endet auf „…“), die Ids bleiben. Die Hilfe-Zeile nimmt die Kit-Texte `HELP_SETTING_TEXTS_EN/DE`. Neuer Nutzertext kommt als Schlüssel in beide Wörterbücher, nie als Literal an die Aufrufstelle.
+EN/DE nach PROF-OBS-07: `src/i18n/strings.ts` ist rein (kein `obsidian`-Import) und hält beide Wörterbücher; EN ist kanonisch, jeder Schlüssel steht in beiden Sprachen mit denselben Platzhaltern (`tests/i18n/strings.test.ts`). Die Sprache setzt `main.ts` einmalig als erste Zeile in `onload` (`initPluginLanguage`), eine Einstellung dafür gibt es nicht (wie docs-mirror); ein Wechsel der Obsidian-Sprache greift nach dem Neuladen des Plugins. Befehlsnamen sind `cmd.*`-Schlüssel nach UI-STANDARD §11 (Dialog-Befehl endet auf „…“), die Ids bleiben. Die Hilfe-Zeile kommt mit Kit-Texten aus `helpSettingDefinitionFor`. Neuer Nutzertext kommt als Schlüssel in beide Wörterbücher, nie als Literal an die Aufrufstelle.
 
 ## UI-Abweichungen
 
@@ -33,11 +31,9 @@ Deklarationspflicht nach `../UI-STANDARD.md` §1a: abweichen ist erlaubt, stills
 
 ### Listen im Settings-Tab als Gruppe statt über `settingBodyHost`
 
-**Abweichung:** Kataloge und Token-Hosts werden als `type: "group"` mit **je einer Definition pro Zeile** gezeichnet (`catalogItems()`/`tokenItems()`), nicht über `settingBodyHost(setting)` aus dem Kit-Walker — den nutzen die fünf Nachbar-Repos mit demselben Walker (`paperless-storage`, `calendar-notes`, `koda-agent`, `llm-lab`, `mailstone`), und er ist hier sogar schon vendored.
+**Abweichung:** Kataloge und Token-Hosts werden als `type: "group"` mit **je einer Definition pro Zeile** gezeichnet (`catalogItems()`/`tokenItems()`), nicht über `settingBodyHost(setting)` aus dem Kit — den nutzen Nachbar-Repos, und er ist hier sogar schon vendored.
 
 **Grund:** Eine Liste aus echten Setting-Zeilen ist das, wofür Obsidian 1.13 `SettingDefinitionGroup.items` eingeführt hat — sie erbt natives Styling und wird von der Settings-Suche gefunden. `settingBodyHost` leert die Zeile und nimmt ihr die `setting-item`-Klasse; für die Suche ist der Inhalt danach ein blinder Fleck.
-
-**Was NICHT der Grund ist:** die ursprüngliche Bauart (mehrere Zeilen aus einer einzigen `render`-Hatch an `settingEl.parentElement`) war schlicht kaputt — sie zeichnete in Obsidian 1.13 lautlos nichts. Beide Alternativen hier beheben das; die Wahl zwischen ihnen ist die Abweichung, nicht der Fix.
 
 `gilt-solange:` Obsidian `SettingDefinitionGroup.items` unterstützt **und** die Settings-Suche Gruppen-Items indiziert. Fällt eines davon weg, ist `settingBodyHost(setting)` der Rückweg; der Umbau ist auf die beiden `*Items()`-Methoden begrenzt.
 

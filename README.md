@@ -1,6 +1,6 @@
 # AnySource Sideloader
 
-[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](https://github.com/johannes-kaindl/anysource-sideloader/blob/main/LICENSE) [![Release](https://img.shields.io/github/v/release/johannes-kaindl/anysource-sideloader)](https://github.com/johannes-kaindl/anysource-sideloader/releases/latest) ![Obsidian](https://img.shields.io/badge/obsidian-1.11.4%2B%20%C2%B7%20desktop%20%26%20mobile-7c3aed)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](https://github.com/johannes-kaindl/anysource-sideloader/blob/main/LICENSE) [![Release](https://img.shields.io/github/v/release/johannes-kaindl/anysource-sideloader)](https://github.com/johannes-kaindl/anysource-sideloader/releases/latest) ![Obsidian](https://img.shields.io/badge/obsidian-1.15.1%2B%20%C2%B7%20desktop%20%26%20mobile-7c3aed)
 
 <p align="center"><img src="https://raw.githubusercontent.com/johannes-kaindl/anysource-sideloader/main/docs/images/hero.png" width="820" alt="The plugin's settings tab: two pending updates with Update and Release notes buttons, and a list of installed plugins with their versions and forge hosts"></p>
 
@@ -28,7 +28,7 @@ The full trade-off, including what a single self-hosted channel costs, is in [Wh
 
 ## Requirements
 
-- Obsidian **1.11.4** or newer (the version that introduced the keychain API used for access tokens).
+- Obsidian **1.15.1** or newer.
 - Works on **desktop and mobile**; no Node, no runtime dependencies, no external binaries.
 - A network connection to whichever forge hosts the plugins you install. Nothing is sent anywhere else.
 

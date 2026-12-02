@@ -1,6 +1,6 @@
 # AnySource Sideloader
 
-[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](https://github.com/johannes-kaindl/anysource-sideloader/blob/main/LICENSE) [![Release](https://img.shields.io/github/v/release/johannes-kaindl/anysource-sideloader)](https://github.com/johannes-kaindl/anysource-sideloader/releases/latest) ![Obsidian](https://img.shields.io/badge/obsidian-1.11.4%2B%20%C2%B7%20desktop%20%26%20mobile-7c3aed)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](https://github.com/johannes-kaindl/anysource-sideloader/blob/main/LICENSE) [![Release](https://img.shields.io/github/v/release/johannes-kaindl/anysource-sideloader)](https://github.com/johannes-kaindl/anysource-sideloader/releases/latest) ![Obsidian](https://img.shields.io/badge/obsidian-1.15.1%2B%20%C2%B7%20desktop%20%26%20mobile-7c3aed)
 
 <p align="center"><img src="https://raw.githubusercontent.com/johannes-kaindl/anysource-sideloader/main/docs/images/hero.png" width="820" alt="The plugin's settings tab: two pending updates with Update and Release notes buttons, and a list of installed plugins with their versions and forge hosts"></p>
 
@@ -28,7 +28,7 @@ Die vollständige Abwägung, samt dem Preis eines einzigen selbst gehosteten Kan
 
 ## Voraussetzungen
 
-- Obsidian **1.11.4** oder neuer (die Version, die die Schlüsselbund-API für Zugriffstokens eingeführt hat).
+- Obsidian **1.15.1** oder neuer.
 - Läuft auf **Desktop und Mobile**; kein Node, keine Laufzeit-Abhängigkeiten, keine externen Binaries.
 - Eine Netzwerkverbindung zu der Forge, die die Plugins hostet. Sonst wird nirgendwohin etwas gesendet.
 

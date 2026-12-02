@@ -1,8 +1,4 @@
-// Zweigleisige Settings — eine Wahrheit fuer beide Renderpfade (REGISTRY „Zweigleisige
-// deklarative Settings — eine-Wahrheit-Walker"). `getSettingDefinitions()` ist die
-// Struktur (Store-Pflicht, `prefer-setting-definitions`); `display()` zeichnet dieselbe
-// Struktur mit der klassischen Setting-API fuer Obsidian <1.13 nach. Form-Referenz:
-// paperless-storage/src/obsidian/settings-tab.ts.
+// Einstellungs-Tab: `getSettingDefinitions()` ist die einzige Struktur, der Host zeichnet daraus (Floor 1.15.1, kein `display()`).
 import {
   App,
   PluginSettingTab,
@@ -20,7 +16,7 @@ import * as gh from "../core/forge/github";
 import type { RepoRef } from "../core/forge/types";
 import { adapterFilePort, readInstalledManifest } from "./installer";
 import { resolveHostToken } from "./tokens";
-import type { SecretStore } from "../vendor/kit/secrets";
+import type { SecretStore } from "../vendor/code-kit/secrets";
 import {
   adoptFromCatalog,
   applyUpdate,
@@ -34,16 +30,11 @@ import {
 import { confirmAction } from "../vendor/kit-obsidian/confirm";
 import { ReleaseNotesModal } from "./release-notes-modal";
 import { Notice } from "obsidian";
-import { refreshSettingsTab, renderSettingDefinitions } from "../vendor/kit-obsidian/settings_walker";
 import { t } from "../i18n/strings";
 import { getLang } from "../vendor/code-kit/i18n";
-import { githubHelpUrls, helpSettingDefinition, HELP_SETTING_TEXTS_DE, HELP_SETTING_TEXTS_EN, type HelpSettingTexts } from "../vendor/kit-obsidian/help-setting";
+import { errorMessage } from "../vendor/code-kit/error-message";
+import { helpSettingDefinitionFor } from "../vendor/kit-obsidian/help-setting";
 import { buildStatus, paintStatus, type StatusPhase } from "../vendor/kit-obsidian/status-indicator";
-
-/** Die Hilfe-Zeile in der Sprache des Plugins: Kit-Vorgabe, kein eigener Text (die Strings-Datei bleibt frei von obsidian-Importen). */
-function helpTexts(): HelpSettingTexts {
-  return getLang() === "de" ? HELP_SETTING_TEXTS_DE : HELP_SETTING_TEXTS_EN;
-}
 
 export interface SettingsHost extends Plugin {
   settings: SideloaderSettings;
@@ -125,7 +116,7 @@ export class SideloaderSettingTab extends PluginSettingTab {
         if (res.status !== 200) throw new Error(`HTTP ${res.status}`);
         eintraege.push(...parseCatalog(res.text).plugins);
       } catch (err) {
-        fehler.push(err instanceof Error ? err.message : String(err));
+        fehler.push(errorMessage(err));
       }
     }
 
@@ -228,47 +219,33 @@ export class SideloaderSettingTab extends PluginSettingTab {
   // ── Die eine Wahrheit ────────────────────────────────────────────────────
   //
   // ⚠️ **Eine `render`-Hatch darf genau IHRE EINE Zeile befuellen.** Was sie daneben
-  // baut, ueberlebt im nativen 1.13-Pfad nicht: weder ueber `settingEl.parentElement`
-  // (das Element haengt beim Aufruf noch nicht im Dokument) noch ueber
-  // `group.addSetting()`. Beides an Obsidian 1.13.7 gemessen (2026-09-01, A/B im selben
-  // Build: direkt befuellte Zeile erscheint, Zusatzzeile nicht) — und beides **lautlos**,
-  // ohne Exception. Vorher standen "Catalogs" und "Access tokens" deshalb als leere
-  // Zeilen da und waren nicht bedienbar; gefunden hat es der GUI-Smoke (E2/E3), nicht die
-  // Unit-Tests: der Defekt lebt ausschliesslich in der Naht zum Host.
+  // baut, ueberlebt nicht: weder ueber `settingEl.parentElement` (das Element haengt beim
+  // Aufruf noch nicht im Dokument) noch ueber `group.addSetting()`. Beides an Obsidian
+  // 1.13.7 gemessen (2026-09-01, A/B im selben Build) — und beides **lautlos**, ohne
+  // Exception. Vorher standen "Catalogs" und "Access tokens" deshalb als leere Zeilen da;
+  // gefunden hat es der GUI-Smoke (E2/E3), nicht die Unit-Tests.
   //
   // ── Abweichung, ausdruecklich statt stillschweigend (UI-STANDARD §1a) ──
-  // Die fuenf Nachbarn mit demselben Walker (paperless-storage, calendar-notes,
-  // koda-agent, llm-lab, mailstone) loesen das ueber `settingBodyHost(setting)` aus dem
-  // Kit-Walker: es leert die Zeile, nimmt ihr die `setting-item`-Klasse und gibt sie als
-  // nackten Container zurueck, in den die ganze Liste gebaut wird. Das funktioniert (alles
-  // haengt IN der Zeile) und waere die Kit-first-Antwort — die Funktion ist hier sogar
-  // schon vendored.
-  //
-  // Hier trotzdem anders, aus einem Grund, der die Abweichung tragen muss: eine Liste aus
-  // ECHTEN Setting-Zeilen ist das, wofuer Obsidian 1.13 `type: "group"` eingefuehrt hat.
-  // Sie erbt natives Styling und wird von der Settings-Suche gefunden; ein geleerter
-  // Container ist fuer die Suche ein blinder Fleck. `settingBodyHost` ist der Weg aus dem
-  // Fallback-Pfad (<1.13), der nativ zufaellig auch traegt.
+  // Nachbar-Repos loesen das ueber `settingBodyHost(setting)` aus dem Kit (die Zeile leeren
+  // und die ganze Liste hineinbauen). Hier trotzdem anders: eine Liste aus ECHTEN
+  // Setting-Zeilen ist das, wofuer Obsidian `type: "group"` eingefuehrt hat — sie erbt
+  // natives Styling und wird von der Settings-Suche gefunden; ein geleerter Container ist
+  // fuer die Suche ein blinder Fleck.
   // `gilt-solange:` Obsidian `SettingDefinitionGroup.items` unterstuetzt und die
   // Settings-Suche Gruppen-Items indiziert. Faellt eines davon weg, ist
   // `settingBodyHost(setting)` der Rueckweg — der Umbau ist auf die beiden
   // `*Items()`-Methoden begrenzt.
   //
   // Mehrzeilige Listen entstehen deshalb als **Gruppe mit je einer Definition pro Zeile**.
-  // Das traegt in BEIDEN Pfaden: der Kit-Walker iteriert `items` genauso und ruft je Item
-  // `render(setting)` auf. Die nativen Listen-Affordanzen (`type: "list"` mit
-  // `onDelete`/`addItem`) bleiben bewusst ungenutzt — der Fallback-Walker zeichnet sie
-  // nicht nach (i2m-Befund), und eine Zeile, die ihren Loeschknopf selbst traegt, ist in
-  // beiden Pfaden dieselbe.
+  // Die nativen Listen-Affordanzen (`type: "list"` mit `onDelete`/`addItem`) bleiben
+  // ungenutzt: eine Zeile, die ihren Loeschknopf selbst traegt, braucht sie nicht.
   getSettingDefinitions(): SettingDefinitionItem<keyof SideloaderSettings>[] {
-    // Der Platten-Zustand wird bei JEDEM Aufbau frisch gelesen — hier und nicht in
-    // `rebuild()`, weil das nur den Fallback-Pfad (<1.13) trifft; `getSettingDefinitions()`
-    // ist der gemeinsame Punkt beider Renderpfade. Async, und `ladeInstallierte` loest nur
-    // bei ECHTER Aenderung ein `refresh()` aus — sonst baute der Aufbau sich selbst neu.
+    // Der Platten-Zustand wird bei JEDEM Aufbau frisch gelesen. Async, und `ladeInstallierte`
+    // loest nur bei ECHTER Aenderung ein `refresh()` aus — sonst baute der Aufbau sich selbst neu.
     void this.ladeInstallierte().catch(() => undefined);
     return [
       // UI-STANDARD §8: die Hilfe-Zeile steht vor jeder Gruppe und jeder Zeile.
-      helpSettingDefinition({ ...githubHelpUrls("anysource-sideloader"), texts: helpTexts() }),
+      helpSettingDefinitionFor({ repo: "anysource-sideloader", lang: getLang() }),
       {
         name: t("settings.checkOnStartup.name"),
         desc: t("settings.checkOnStartup.desc"),
@@ -369,12 +346,10 @@ export class SideloaderSettingTab extends PluginSettingTab {
     await this.host.saveSettings();
   }
 
-  /** Native 1.13-`update()` wenn vorhanden, sonst voller Rebuild. Ruft bewusst `rebuild()`
-   *  statt `display()` — ein interner `display()`-Aufruf loest sonst die 1.13-Deprecation
-   *  aus (`paperless-storage`-Befund). */
+  /** Neu zeichnen und dabei die Cursorposition im Textfeld halten. */
   private refresh(): void {
     const cursor = this.cursorImAktivenFeld();
-    refreshSettingsTab(this, () => this.rebuild());
+    this.update();
     this.stelleCursorHer(cursor);
   }
 
@@ -435,7 +410,7 @@ export class SideloaderSettingTab extends PluginSettingTab {
     this.refresh();
   }
 
-  // ── Listen als Definitionen (ein Code, beide Pfade) ──────────────────────
+  // ── Listen als Definitionen ──────────────────────────────────────────────
 
   /** Hinweiszeile (Empty-State, Fehler, Erklaertext) als SICHTBARE Zeile.
    *
@@ -695,7 +670,7 @@ export class SideloaderSettingTab extends PluginSettingTab {
       try {
         if (await adoptFromCatalog(this.host.flowContext(), entry, zustand.installedVersion)) n++;
       } catch (err) {
-        new Notice(t("notices.adoptFailed", entry.name, err instanceof Error ? err.message : String(err)));
+        new Notice(t("notices.adoptFailed", entry.name, errorMessage(err)));
       }
     }
     if (n > 0) new Notice(t(n === 1 ? "notices.adoptedAll.one" : "notices.adoptedAll.many", n));
@@ -830,54 +805,20 @@ export class SideloaderSettingTab extends PluginSettingTab {
    *  2026-08-30, `.modal.mod-secret`) die ID des verknuepften Schluesselbund-Eintrags
    *  (oder null bei Entkopplung) — NIE den Geheimwert. Wir schreiben deshalb nur die ID
    *  nach `settings.hostSecrets[host]`, nie `secretStore.set`. Obsidian typisiert
-   *  `Setting` ohne `addSecret`-Bruecke (Stand `node_modules/obsidian/obsidian.d.ts`,
-   *  keine Treffer fuer `addSecret`) — `SecretComponent` daher direkt instanziiert und
-   *  strukturell weiter gefasst (Callback-Param `string | null` statt der engeren
-   *  Deklaration). Der `typeof`-Check faengt eine Obsidian-Version < 1.11.1 ab, in der
-   *  die Klasse zur Laufzeit fehlen kann, obwohl die Typen sie unbedingt deklarieren. */
+   *  `Setting` ohne `addSecret`-Bruecke (Stand `node_modules/obsidian/obsidian.d.ts`) —
+   *  `SecretComponent` daher direkt instanziiert und strukturell weiter gefasst
+   *  (Callback-Param `string | null` statt der engeren Deklaration). */
   private renderSecretControl(row: Setting, host: string): void {
-    const SecretCtor = SecretComponent as unknown as
-      | (new (
-          app: App,
-          el: HTMLElement,
-        ) => { setValue(v: string): unknown; onChange(cb: (v: string | null) => unknown): unknown })
-      | undefined;
-    const currentId = this.host.settings.hostSecrets[host] ?? "";
-
-    if (typeof SecretCtor === "function") {
-      const secret = new SecretCtor(this.app, row.controlEl);
-      secret.setValue(currentId);
-      secret.onChange((id) => {
-        if (id) this.host.settings.hostSecrets[host] = id;
-        else delete this.host.settings.hostSecrets[host];
-        void this.host.saveSettings();
-      });
-      return;
-    }
-
-    // < 1.11.1: keine SecretComponent. Maskiertes Textfeld ueber den (dann in-memory-only)
-    // secretStore, damit diese Nutzer nicht ganz ohne Token-Feld dastehen.
-    row.addText((text) => {
-      text.inputEl.type = "password";
-      text.setPlaceholder(t("settings.tokenFallbackPlaceholder"));
-      text.setValue(this.host.secretStore.get(host) ?? "").onChange((value) => {
-        this.host.secretStore.set(host, value);
-        this.host.settings.hostSecrets[host] = host;
-        void this.host.saveSettings();
-      });
+    const SecretCtor = SecretComponent as unknown as new (
+      app: App,
+      el: HTMLElement,
+    ) => { setValue(v: string): unknown; onChange(cb: (v: string | null) => unknown): unknown };
+    const secret = new SecretCtor(this.app, row.controlEl);
+    secret.setValue(this.host.settings.hostSecrets[host] ?? "");
+    secret.onChange((id) => {
+      if (id) this.host.settings.hostSecrets[host] = id;
+      else delete this.host.settings.hostSecrets[host];
+      void this.host.saveSettings();
     });
-  }
-
-  // ── Imperativer Fallback (Obsidian < 1.13) ───────────────────────────────
-  private cleanupPrevious: () => void = () => {};
-
-  private rebuild(): void {
-    this.cleanupPrevious();
-    this.containerEl.empty();
-    this.cleanupPrevious = renderSettingDefinitions(this.containerEl, this.getSettingDefinitions(), this, this.app);
-  }
-
-  display(): void {
-    this.rebuild();
   }
 }

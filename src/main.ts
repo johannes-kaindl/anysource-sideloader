@@ -1,18 +1,15 @@
-import { Notice, Plugin, getLanguage } from "obsidian";
+import { Notice, Plugin } from "obsidian";
 import { DEFAULT_SETTINGS, loadSettings, type SideloaderSettings } from "./core/settings";
 import { obsidianSecretStore, secretStorageAvailable } from "./vendor/kit-obsidian/secrets";
-import { MemorySecretStore, type SecretStore } from "./vendor/kit/secrets";
+import { MemorySecretStore, type SecretStore } from "./vendor/code-kit/secrets";
 import { SideloaderSettingTab } from "./obsidian/settings-tab";
 import { obsidianHttp } from "./obsidian/http";
 import { askInstallUrl, checkAllUpdates, checkUpdatesWithNotices, installFromUrl, reportFlowError, type FlowContext } from "./obsidian/flows";
 import { t } from "./i18n/strings";
-import { pickLang, setLang } from "./vendor/code-kit/i18n";
+import { initPluginLanguage } from "./vendor/kit-obsidian/plugin-language";
+import { openPluginSettings } from "./vendor/kit-obsidian/plugin-settings";
+import { installUpdateOnShow } from "./vendor/kit-obsidian/settings_walker";
 import type { HttpPort } from "./core/forge/types";
-
-/** Die Obsidian-Sprache; `null`, wenn die Abfrage fehlschlägt (dann gilt EN). */
-function rawLanguage(): string | null {
-  try { return getLanguage(); } catch { return null; }
-}
 
 export default class AnySourceSideloaderPlugin extends Plugin {
   settings: SideloaderSettings = DEFAULT_SETTINGS;
@@ -23,13 +20,16 @@ export default class AnySourceSideloaderPlugin extends Plugin {
 
   async onload(): Promise<void> {
     // PROF-OBS-07: die Sprache zuerst, vor allen Befehlen, Einstellungen und Notices.
-    setLang(pickLang(rawLanguage()));
+    initPluginLanguage();
     this.settings = loadSettings(await this.loadData());
-    // secretStorage gibt es ab 1.11.4 (minAppVersion) — Form pruefen statt Existenz annehmen:
+    // Form pruefen statt Existenz annehmen:
     this.secretStore = secretStorageAvailable(this.app) ? obsidianSecretStore(this.app) : new MemorySecretStore();
     this.http = obsidianHttp();
     this.settingsTab = new SideloaderSettingTab(this.app, this);
     this.addSettingTab(this.settingsTab);
+    // Der Tab zeigt den Stand der Platte (installierte Plugins). Beim erneuten Zeigen liest Obsidian die Zeilenliste nicht von
+    // selbst neu (Floor 1.15.1, ohne `display()`); ohne den Haken stuende dort nach einer Aenderung am Plugin-Ordner der alte Stand.
+    this.register(installUpdateOnShow(this.settingsTab));
 
     // Kein eigener View mehr: Installation und Updates leben im Einstellungs-Tab — dem
     // Ort, an dem Obsidian Plugins ohnehin verwaltet. Das spart nicht nur eine Ansicht,
@@ -38,7 +38,7 @@ export default class AnySourceSideloaderPlugin extends Plugin {
     this.addCommand({
       id: "open-store",
       name: t("cmd.openStore"),
-      callback: () => { this.openSettings(); },
+      callback: () => { openPluginSettings(this.app, this.manifest.id); },
     });
     this.addCommand({
       id: "check-updates",
@@ -81,17 +81,6 @@ export default class AnySourceSideloaderPlugin extends Plugin {
       saveSettings: () => this.saveSettings(),
       secretStore: this.secretStore,
     };
-  }
-
-  /** Den eigenen Einstellungs-Tab oeffnen. `app.setting` ist wie `app.plugins` nicht in
-   *  `obsidian.d.ts` deklariert — schmales lokales Interface plus Form-Pruefung statt `any`. */
-  private openSettings(): void {
-    const setting = (this.app as unknown as {
-      setting?: { open?: () => void; openTabById?: (id: string) => void };
-    }).setting;
-    if (typeof setting?.open !== "function" || typeof setting.openTabById !== "function") return;
-    setting.open();
-    setting.openTabById(this.manifest.id);
   }
 
   private async runCheckUpdatesCommand(): Promise<void> {

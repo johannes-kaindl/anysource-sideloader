@@ -1,11 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+// Der Link-Waechter braucht ein echtes DOM (MutationObserver); sein Verhalten ist im Kit und am laufenden Obsidian gemessen.
+// Hier zaehlt, WAS an ihn geht: der neutralisierte Text, mit der Vorgabe (ohne `allowObsidianLinks`).
 const { render } = vi.hoisted(() => ({ render: vi.fn(async () => {}) }));
+vi.mock("../../src/vendor/kit-obsidian/dom-guard", () => ({ renderMarkdownGuarded: render }));
 vi.mock("obsidian", async (orig) => {
   const m = await orig<typeof import("obsidian")>();
   return {
     ...m,
-    MarkdownRenderer: { render },
     Component: class {
       load(): void {}
       unload(): void {}
@@ -34,6 +36,8 @@ describe("ReleaseNotesModal — fremder Text wird neutralisiert", () => {
     expect(text).not.toContain("<");
     // Die eigene Struktur bleibt: Versions-Ueberschrift.
     expect(text).toMatch(/^## 1\.0\.0/);
+    // Keine Lockerung des Waechters: `obsidian://`-Links aus dem Katalog bleiben gekappt.
+    expect((render.mock.calls[0] as unknown[])[5]).toBeUndefined();
   });
 
   it("bleibt bei wachsendem '![' linear (ReDoS)", () => {

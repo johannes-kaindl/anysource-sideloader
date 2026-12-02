@@ -1,6 +1,7 @@
 import type { RepoRef } from "./forge/types";
 import { isValidPluginId } from "./install";
 import { mergeSettings } from "../vendor/code-kit/settings";
+import { isRecord } from "../vendor/code-kit/is-record";
 
 export interface ManagedPlugin {
   id: string;
@@ -19,7 +20,7 @@ export interface ReleasePin { version: string; mainSha256: string }
 const SHA256_HEX_RE = /^[0-9a-f]{64}$/;
 
 export function isReleasePin(v: unknown): v is ReleasePin {
-  return isPlainObject(v) && typeof v.version === "string" && typeof v.mainSha256 === "string" && SHA256_HEX_RE.test(v.mainSha256);
+  return isRecord(v) && typeof v.version === "string" && typeof v.mainSha256 === "string" && SHA256_HEX_RE.test(v.mainSha256);
 }
 
 export interface SideloaderSettings {
@@ -42,12 +43,8 @@ export const DEFAULT_SETTINGS: SideloaderSettings = {
   checkOnStartup: true,
 };
 
-function isPlainObject(v: unknown): v is Record<string, unknown> {
-  return v !== null && typeof v === "object" && !Array.isArray(v);
-}
-
 function isRepoRef(v: unknown): v is RepoRef {
-  if (!isPlainObject(v)) return false;
+  if (!isRecord(v)) return false;
   return (
     (v.kind === "github" || v.kind === "gitea" || v.kind === "raw") &&
     typeof v.baseUrl === "string" &&
@@ -57,7 +54,7 @@ function isRepoRef(v: unknown): v is RepoRef {
 }
 
 function isManagedPlugin(v: unknown): v is ManagedPlugin {
-  if (!isPlainObject(v)) return false;
+  if (!isRecord(v)) return false;
   return (
     typeof v.id === "string" &&
     isValidPluginId(v.id) &&
@@ -80,7 +77,7 @@ export function loadSettings(raw: unknown): SideloaderSettings {
   const checkOnStartup = typeof merged.checkOnStartup === "boolean" ? merged.checkOnStartup : true;
 
   const hostSecrets: Record<string, string> = {};
-  if (isPlainObject(merged.hostSecrets)) {
+  if (isRecord(merged.hostSecrets)) {
     for (const [key, value] of Object.entries(merged.hostSecrets)) {
       if (typeof value === "string") hostSecrets[key] = value;
     }

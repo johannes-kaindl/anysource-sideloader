@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { readInstalledManifest, removePlugin, writePluginFiles } from "../../src/obsidian/installer";
+import { adapterFilePort, readInstalledManifest, removePlugin, writePluginFiles } from "../../src/obsidian/installer";
+import type { App } from "obsidian";
 import type { VaultFilePort } from "../../src/obsidian/installer";
 
 function memPort(): VaultFilePort & { files: Map<string, ArrayBuffer>; dirs: Set<string> } {
@@ -69,5 +70,21 @@ describe("installer", () => {
       files: [...FETCHED.files, { name: "../../evil.js", data: new TextEncoder().encode("x").buffer as ArrayBuffer }],
     };
     await expect(writePluginFiles(port, ".obsidian", smuggled)).rejects.toThrow(/evil\.js/);
+  });
+});
+
+describe("adapterFilePort.mkdir", () => {
+  it("legt fehlende Eltern mit an, obwohl der Adapter nur eine Ebene anlegt", async () => {
+    const dirs = new Set<string>();
+    const adapter = {
+      exists: async (p: string) => dirs.has(p),
+      mkdir: async (p: string) => {
+        const parent = p.includes("/") ? p.slice(0, p.lastIndexOf("/")) : "";
+        if (parent !== "" && !dirs.has(parent)) throw new Error(`ENOENT ${p}`);
+        dirs.add(p);
+      },
+    };
+    await adapterFilePort({ vault: { adapter } } as unknown as App).mkdir(".obsidian/plugins/demo");
+    expect([...dirs]).toEqual([".obsidian", ".obsidian/plugins", ".obsidian/plugins/demo"]);
   });
 });

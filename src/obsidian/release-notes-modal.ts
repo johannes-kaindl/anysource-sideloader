@@ -1,6 +1,8 @@
-import { App, Component, MarkdownRenderer, Modal } from "obsidian";
+import { App, Component, Modal } from "obsidian";
 import { t } from "../i18n/strings";
 import { neutralizeModelMarkdown } from "../vendor/code-kit/safe-markdown";
+import { renderMarkdownGuarded } from "../vendor/kit-obsidian/dom-guard";
+import { reportFlowError } from "./flows";
 
 export interface ReleaseNoteEntry {
   version: string;
@@ -44,7 +46,10 @@ export class ReleaseNotesModal extends Modal {
     // ausgefuehrt. `buildReleaseNotesMarkdown` fuegt selbst nur `##` und `---` ein, das Neutralisieren
     // der ganzen Zeichenkette ist daher gefahrlos (Code-Spans und Fences fallen weg).
     const markdown = neutralizeModelMarkdown(buildReleaseNotesMarkdown(this.releases));
-    void MarkdownRenderer.render(this.app, markdown, this.contentEl, "", this.component);
+    // Zweite Schicht hinter der Neutralisierung: der Waechter des Kits schneidet am gerenderten DOM gefaehrliche
+    // Link-Ziele ab (`javascript:`, `data:`, `file:`, `app:`, `obsidian:`) und nimmt aktive Tags heraus.
+    const body = this.contentEl.createDiv({ cls: "asl-release-notes" });
+    void renderMarkdownGuarded(this.app, markdown, body, "", this.component).catch(reportFlowError);
   }
 
   onClose(): void {

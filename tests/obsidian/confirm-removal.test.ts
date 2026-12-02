@@ -7,7 +7,7 @@ vi.mock("../../src/vendor/kit-obsidian/confirm", () => ({ confirmAction: confirm
 import { SideloaderSettingTab, type SettingsHost } from "../../src/obsidian/settings-tab";
 import { reportFlowError } from "../../src/obsidian/flows";
 import { DEFAULT_SETTINGS, type SideloaderSettings } from "../../src/core/settings";
-import { MemorySecretStore } from "../../src/vendor/kit/secrets";
+import { MemorySecretStore } from "../../src/vendor/code-kit/secrets";
 import { t } from "../../src/i18n/strings";
 
 function tabFor(settings: Partial<SideloaderSettings>): { tab: SideloaderSettingTab; settings: SideloaderSettings; saved: ReturnType<typeof vi.fn> } {

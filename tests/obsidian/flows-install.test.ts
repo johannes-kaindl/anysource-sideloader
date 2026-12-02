@@ -8,7 +8,7 @@ vi.mock("../../src/core/source", async (orig) => ({ ...(await orig<typeof import
 import { Notice } from "obsidian";
 import { applyUpdate, installFromUrl, type FlowContext } from "../../src/obsidian/flows";
 import { loadSettings, type ManagedPlugin, type SideloaderSettings } from "../../src/core/settings";
-import { MemorySecretStore } from "../../src/vendor/kit/secrets";
+import { MemorySecretStore } from "../../src/vendor/code-kit/secrets";
 import { sha256Hex } from "../../src/vendor/code-kit/sha256";
 import { t } from "../../src/i18n/strings";
 import type { FetchedPlugin } from "../../src/core/source";

@@ -1,4 +1,5 @@
 import type { App } from "obsidian";
+import { ensureDir } from "../vendor/code-kit/ensure-dir";
 import { parsePluginManifest, pluginDir, type PluginManifestData } from "../core/install";
 import type { FetchedPlugin } from "../core/source";
 import { t } from "../i18n/strings";
@@ -17,7 +18,10 @@ export interface VaultFilePort {
 export function adapterFilePort(app: App): VaultFilePort {
   const adapter = app.vault.adapter;
   return {
-    mkdir: (dir) => adapter.mkdir(dir),
+    // Kit-`ensureDir`: legt fehlende Eltern mit an. Nicht `ensureVaultFolder`: das gliche Groß-/Kleinschreibung an einen vorhandenen
+    // Ordner an, der Überschreib-Guard in `installFromUrl` hat aber nach genau diesem Pfad gefragt (auf einem Dateisystem, das
+    // Schreibungen unterscheidet, schriebe das Plugin sonst ungefragt in einen anderen Ordner).
+    mkdir: (dir) => ensureDir({ exists: (p) => adapter.exists(p), mkdir: (p) => adapter.mkdir(p) }, dir),
     writeBinary: (path, data) => adapter.writeBinary(path, data),
     exists: (path) => adapter.exists(path),
     remove: (path) => adapter.remove(path),

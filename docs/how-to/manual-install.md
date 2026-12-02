@@ -8,7 +8,7 @@ The steps below are **identical on macOS, Linux and Windows**. You never need to
 
 ## What you need
 
-- Obsidian **1.11.4** or newer (this is the version that introduced the keychain API the plugin uses for access tokens).
+- Obsidian **1.15.1** or newer.
 - Nothing else. No Node, no package manager, no terminal.
 
 ## Steps

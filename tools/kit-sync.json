@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.60.1"
+      "ref": "0.116.0"
     },
     "code-kit": {
-      "ref": "0.27.1"
+      "ref": "0.97.0"
     }
   },
   "targets": [
@@ -16,7 +16,27 @@
         "settings",
         "sha256",
         "i18n",
-        "safe-markdown"
+        "safe-markdown",
+        "secrets",
+        "is-record",
+        "error-message",
+        "ensure-dir"
+      ]
+    },
+    {
+      "dir": "src/vendor/code-kit",
+      "source": "code-kit",
+      "from": "src/ts/web",
+      "modules": [
+        "remote-resources",
+        "link-guard",
+        "leave-tree"
+      ],
+      "rewrite": [
+        [
+          "../pure/",
+          "./"
+        ]
       ]
     },
     {
@@ -26,18 +46,7 @@
       "modules": [
         "obsidian-mock",
         "linear-probe",
-        {
-          "name": "kit-css",
-          "ref": "0.82.2"
-        }
-      ]
-    },
-    {
-      "dir": "src/vendor/kit",
-      "source": "code-kit",
-      "from": "src/ts/pure",
-      "modules": [
-        "secrets"
+        "kit-css"
       ]
     },
     {
@@ -47,22 +56,25 @@
       "modules": [
         "confirm",
         "settings_walker",
+        "setting-body-host",
         "folder-suggest",
         "secrets",
         "help-setting",
-        {
-          "name": "status-indicator",
-          "ref": "0.76.0"
-        },
-        {
-          "name": "prompt-text",
-          "ref": "0.82.2"
-        }
+        "status-indicator",
+        "prompt-text",
+        "plugin-settings",
+        "plugin-language",
+        "dom-guard",
+        "clock"
       ],
       "rewrite": [
         [
           "../vendor/code-kit/pure/",
-          "../kit/"
+          "../code-kit/"
+        ],
+        [
+          "../vendor/code-kit/web/",
+          "../code-kit/"
         ]
       ]
     },

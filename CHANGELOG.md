@@ -4,11 +4,18 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+
+- **Links in release notes can no longer trigger anything in Obsidian.** Release notes come from the catalog's repositories, so they are foreign text. A link in them with a `javascript:`, `data:`, `file:`, `app:` or `obsidian:` target is now cut: it looks like plain text and does nothing on click. `http`, `https` and `mailto` links keep working.
+- **The settings tab shows the current state of your plugin folder each time you open it**, not only the state from the first time Obsidian built the page (a plugin installed or removed outside the sideloader was shown wrongly until a restart).
+
 ### Added
 
 - **The plugin now speaks German.** All texts (settings, buttons, dialogs, notices, error messages and the three command names) follow the language of Obsidian: German when Obsidian is set to German, English otherwise. The language is read once when the plugin loads, so a change of Obsidian's language applies after reloading the plugin. The command ids are unchanged, so existing hotkeys keep working.
 
 ### Changed
+
+- **Obsidian 1.15.1 or newer is now required.** Older versions no longer get updates of this plugin.
 
 - **The command "Install plugin from URL" is now called "Install plugin from URL…"** (the dots mark a command that opens a dialog first, like the other plugins). Its id `install-from-url` is unchanged.
 

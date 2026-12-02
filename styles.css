@@ -23,6 +23,8 @@
 .asl-check-status:not(:empty) { margin-right: var(--size-4-2); }
 
 .asl-release-notes-empty { color: var(--text-muted); }
+/* Der Link-Waechter nimmt nur das Ziel: was kein `href` mehr hat, sieht aus wie Text (Regel wie `.okit-stream-body` im Kit). */
+.asl-release-notes a:not([href]) { color: inherit; text-decoration: none; cursor: inherit; }
 
 /* Empty-State / Hinweiszeile (UI-STANDARD §8, verbindlich). In den Einstellungen ist das
    eine Setting-Zeile ohne Namen — ohne diese Regel bliebe sie unsichtbar. */

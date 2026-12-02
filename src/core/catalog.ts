@@ -1,6 +1,7 @@
 import { isValidPluginId } from "./install";
 import { parseRepoUrl } from "./forge/detect";
 import { t } from "../i18n/strings";
+import { isRecord } from "../vendor/code-kit/is-record";
 
 export interface CatalogEntry {
   id: string;
@@ -17,12 +18,8 @@ export interface Catalog {
   plugins: CatalogEntry[];
 }
 
-function isPlainObject(v: unknown): v is Record<string, unknown> {
-  return v !== null && typeof v === "object" && !Array.isArray(v);
-}
-
 function parseEntry(v: unknown): CatalogEntry | null {
-  if (!isPlainObject(v)) return null;
+  if (!isRecord(v)) return null;
   const { id, name, description, repo, author, tags } = v;
   if (typeof id !== "string" || !isValidPluginId(id)) return null;
   if (typeof name !== "string" || typeof description !== "string") return null;
@@ -34,7 +31,7 @@ function parseEntry(v: unknown): CatalogEntry | null {
 
 export function parseCatalog(jsonText: string): Catalog {
   const data: unknown = JSON.parse(jsonText);
-  if (!isPlainObject(data)) throw new Error(t("errors.catalogNotObject"));
+  if (!isRecord(data)) throw new Error(t("errors.catalogNotObject"));
   if (data.catalogVersion !== 1) {
     throw new Error(t("errors.catalogVersionUnsupported", String(data.catalogVersion)));
   }

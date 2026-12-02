@@ -12,15 +12,16 @@ import type { ManagedPlugin, ReleasePin, SideloaderSettings } from "../core/sett
 import { fasseFehlerZusammen, planUpdates, type UpdateCheckResult } from "../core/plan";
 import { isNewer } from "../core/version";
 import { sha256Hex } from "../vendor/code-kit/sha256";
+import { errorMessage } from "../vendor/code-kit/error-message";
 import { t } from "../i18n/strings";
-import type { SecretStore } from "../vendor/kit/secrets";
+import type { SecretStore } from "../vendor/code-kit/secrets";
 import { resolveHostToken } from "./tokens";
 import { adapterFilePort, enablePlugin, reloadIfEnabled, removePlugin, writePluginFiles } from "./installer";
 
 /** Zeigt einen Fehler eines Ablaufs als Notice. Die Aufrufer starten die Abläufe mit `void` aus einem Klick; ohne diesen
  *  Fang blieb ein HTTP-Fehler beim Installieren oder Aktualisieren unsichtbar (Funktions-Inventur 2026-10-07). */
 export function reportFlowError(e: unknown): void {
-  new Notice(t("notices.actionFailed", e instanceof Error ? e.message : String(e)));
+  new Notice(t("notices.actionFailed", errorMessage(e)));
 }
 
 /** Alles, was ein Use-Case braucht — vom Host (`main.ts`/`store-view.ts`) einmal gebaut
@@ -235,7 +236,7 @@ export async function checkAllUpdates(ctx: FlowContext): Promise<CheckAllUpdates
       const release = await fetchLatestRelease(ctx.http, plugin.ref, token);
       latest.set(plugin.id, release);
     } catch (err) {
-      errors.push({ id: plugin.id, message: err instanceof Error ? err.message : String(err) });
+      errors.push({ id: plugin.id, message: errorMessage(err) });
     }
   }
 
@@ -262,7 +263,7 @@ export async function checkOneUpdate(ctx: FlowContext, id: string): Promise<stri
     await ctx.saveSettings();
     return null;
   } catch (err) {
-    return err instanceof Error ? err.message : String(err);
+    return errorMessage(err);
   }
 }
 
