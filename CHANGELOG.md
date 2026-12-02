@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- **On phones, the buttons in the plugin lists no longer run off the screen.** In "Browse catalogs", "Installed plugins" and "Updates" the status text and the buttons now get their own line and wrap ("Track updates" was cut off), and the search field uses the full width.
 - **Links in release notes can no longer trigger anything in Obsidian.** Release notes come from the catalog's repositories, so they are foreign text. A link in them with a `javascript:`, `data:`, `file:`, `app:` or `obsidian:` target is now cut: it looks like plain text and does nothing on click. `http`, `https` and `mailto` links keep working.
 - **The settings tab shows the current state of your plugin folder each time you open it**, not only the state from the first time Obsidian built the page (a plugin installed or removed outside the sideloader was shown wrongly until a restart).
 

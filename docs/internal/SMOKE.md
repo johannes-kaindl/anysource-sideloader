@@ -106,7 +106,7 @@ C12 prüft den Vertrag aus `installer.ts` (`removePlugin`) auf der Platte — ge
 | | Was gemessen wird |
 |---|---|
 | D1 | Der Befehl „Install plugin from URL…“ (deutsch „Plugin von URL installieren…“) öffnet ein Modal mit Eingabefeld |
-| D2 | Unbrauchbare Adresse meldet „no supported source“, statt stumm zu schlucken |
+| D2 | Unbrauchbare Adresse meldet „no supported source“ im Dialog (der bleibt offen), ohne etwas zu schreiben, statt stumm zu schlucken |
 | D3 | Fremder Plugin-Ordner: destruktives Overwrite-Confirm, das die id nennt |
 | D4 | Abbruch am Overwrite-Confirm lässt das fremde Plugin unangetastet |
 | D5 | Falsche Prüfsumme bricht ab, **bevor** irgendetwas geschrieben wird |

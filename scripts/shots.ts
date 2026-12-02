@@ -117,10 +117,7 @@ async function einstellungenOeffnen(ctx: Kontext): Promise<Cdp | null> {
     // Einstellungen wurden seitdem geschrieben — ohne das zeigt das Bild den Stand davor
     // (im ersten Lauf: Standard-Katalog und leere Listen, obwohl data.json stimmte).
     const tab = (app.setting.pluginTabs ?? []).find((t) => t.id === ${JSON.stringify(PLUGIN_ID)});
-    if (tab) {
-      if (typeof tab.update === "function") tab.update();
-      else if (typeof tab.display === "function") tab.display();
-    }
+    if (tab) tab.update();
     await new Promise((r) => setTimeout(r, 600));
     return true;
   `);

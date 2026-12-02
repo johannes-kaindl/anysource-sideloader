@@ -420,10 +420,7 @@ async function writeSettings(cdp: Cdp, patch: Record<string, unknown>): Promise<
     Object.assign(plugin.settings, ${JSON.stringify(patch)});
     await plugin.saveSettings();
     const tab = (app.setting.pluginTabs ?? []).find((t) => t.id === ${JSON.stringify(PLUGIN_ID)});
-    if (tab) {
-      if (typeof tab.update === "function") tab.update();
-      else if (typeof tab.display === "function") tab.display();
-    }
+    if (tab) tab.update();
     await new Promise((r) => setTimeout(r, 400));
     return true;
   `);
@@ -1107,8 +1104,8 @@ const SECTIONS: Section[] = [
         modal ? `Titel: „${modal.title}“ · Feld: ${hatFeld} · Knöpfe: ${modal.buttons.join("/")}` : "kein Modal",
       );
 
-      // Ungültige Quelle: die Notice ist die einzige Antwort, die der Nutzer bekommt —
-      // bleibt sie aus, wirkt der Install wie stumm geschluckt.
+      // Ungültige Quelle: seit dem Kit-Dialog `promptText` erklärt der Dialog selbst unter dem Feld und bleibt offen (keine Notice,
+      // 0.6.x). Gemessen wird die Meldung, dass das Fenster noch steht und dass nichts geschrieben wurde.
       await cdp.evaluate(`
         const c = [...document.querySelectorAll(".modal-container")].pop();
         const input = c?.querySelector(".modal input");
@@ -1118,11 +1115,21 @@ const SECTIONS: Section[] = [
         return true;
       `);
       await clickModalButton(cdp, "Install");
-      const invalid = await waitForNotice(cdp, "Could not detect a supported source", 15_000);
+      const invalid = await pollUntil<{ meldung: string; offen: boolean; ordner: boolean }>(
+        cdp,
+        `
+          const c = [...document.querySelectorAll(".modal-container")].pop();
+          const meldung = c?.querySelector(".okit-prompt-error")?.textContent?.trim() ?? "";
+          if (!meldung.includes("Could not detect a supported source")) return null;
+          return { meldung, offen: Boolean(c.querySelector(".modal input")), ordner: await app.vault.adapter.exists(${JSON.stringify(targetDir(cfg))}) };
+        `,
+        10_000,
+        200,
+      );
       check(
         "D2 unbrauchbare Adresse meldet „no supported source“, ohne etwas zu schreiben",
-        invalid.includes("Could not detect a supported source"),
-        `Notice: „${invalid.slice(0, 110)}“`,
+        invalid !== null && invalid.offen && !invalid.ordner,
+        invalid ? `Meldung im Dialog: „${invalid.meldung.slice(0, 90)}“ · Dialog offen: ${invalid.offen} · Ordner angelegt: ${invalid.ordner}` : "keine Meldung im Dialog",
       );
 
       // Overwrite-Guard (Task C2): ein Ordner mit dieser id existiert, gehört aber keinem

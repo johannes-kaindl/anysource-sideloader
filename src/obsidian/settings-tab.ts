@@ -455,6 +455,7 @@ export class SideloaderSettingTab extends PluginSettingTab {
         name: plugin.id,
         desc: t("store.installedOutdated", plugin.installedVersion, plugin.availableVersion ?? ""),
         render: (row: Setting) => {
+          row.settingEl.addClass("asl-row");
           row.setName(plugin.id).setDesc(
             t("store.installedOutdated", plugin.installedVersion, plugin.availableVersion ?? ""),
           );
@@ -507,6 +508,7 @@ export class SideloaderSettingTab extends PluginSettingTab {
         // ⚠️ Bewusst in Kauf genommen: solange ein Update aussteht, hat die Zeile kein
         // eigenes „Check" mehr. Global bleibt „Check now", und nach dem Installieren kippt
         // der Knopf von selbst zurueck.
+        row.settingEl.addClass("asl-row");
         row.setName(plugin.id).setDesc(
           faellig ? `${aufPlatte} → ${faellig} · ${forgeHost}` : `${aufPlatte} · ${forgeHost}`,
         );
@@ -580,6 +582,7 @@ export class SideloaderSettingTab extends PluginSettingTab {
     items.push({
       name: "",
       render: (row: Setting) => {
+        row.settingEl.addClass("asl-row");
         row.addSearch((c) =>
           c
             .setPlaceholder(t("store.searchPlaceholder"))
@@ -618,6 +621,7 @@ export class SideloaderSettingTab extends PluginSettingTab {
         name: entry.name,
         desc: entry.description,
         render: (row: Setting) => {
+          row.settingEl.addClass("asl-row");
           row.setName(entry.name).setDesc(`${entry.description} · ${t("store.byAuthor", entry.author)}`);
           if (zustand.kind === "not-installed") {
             row.addButton((btn) =>

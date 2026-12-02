@@ -22,6 +22,14 @@
 /* Traeger an der Pruef-Zeile: haelt die Breite nicht, wenn er leer ist. */
 .asl-check-status:not(:empty) { margin-right: var(--size-4-2); }
 
+/* Zeilen mit Status und Knöpfen (Updates, Installierte, Katalog, Suche) am Telefon: die Bedienung bekommt eine eigene Reihe und bricht um,
+   statt über den Rand zu ragen (Vorbild `.okit-model-row` im Kit; ohne dies bei 402 px Breite 421 px rechter Knopfrand). */
+.is-mobile .asl-row.setting-item { flex-wrap: wrap; }
+.is-mobile .asl-row.setting-item .setting-item-info { flex: 1 1 100%; }
+.is-mobile .asl-row.setting-item .setting-item-control { flex: 1 1 100%; flex-wrap: wrap; justify-content: flex-end; gap: var(--size-4-2); }
+.is-mobile .asl-row .okit-status-label { white-space: normal; }
+.is-mobile .asl-row .search-input-container { flex: 1 1 100%; }
+
 .asl-release-notes-empty { color: var(--text-muted); }
 /* Der Link-Waechter nimmt nur das Ziel: was kein `href` mehr hat, sieht aus wie Text (Regel wie `.okit-stream-body` im Kit). */
 .asl-release-notes a:not([href]) { color: inherit; text-decoration: none; cursor: inherit; }
