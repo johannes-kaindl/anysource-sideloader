@@ -276,7 +276,8 @@ function flag(name: string): string | undefined {
 
 async function main(): Promise<void> {
   const repoRoot = cwd();
-  const outDir = join(repoRoot, OUT_DIR);
+  // `--out <ordner>` und `--dark` für Abnahme-Bilder neben den README-Bildern.
+  const outDir = flag("--out") ?? join(repoRoot, OUT_DIR);
   const fixtureDir = join(repoRoot, "docs/images/fixture");
 
   if (argv.includes("--list")) {
@@ -321,7 +322,7 @@ async function main(): Promise<void> {
   await setWindowSize(workspace, 1200, 800);
   // Helles Theme: der Fixture-Ordner setzt es nicht, Obsidian folgt sonst dem System.
   await workspace.evaluate(`
-    app.vault.setConfig("theme", "moonstone");
+    app.vault.setConfig("theme", ${JSON.stringify(process.argv.includes("--dark") ? "obsidian" : "moonstone")});
     app.workspace.trigger("css-change");
     return true;
   `);
