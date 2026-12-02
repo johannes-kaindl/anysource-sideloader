@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.7.0] — 2026-12-02
+
 ### Fixed
 
 - **On phones, the buttons in the plugin lists no longer run off the screen.** In "Browse catalogs", "Installed plugins" and "Updates" the status text and the buttons now get their own line and wrap ("Track updates" was cut off), and the search field uses the full width.
