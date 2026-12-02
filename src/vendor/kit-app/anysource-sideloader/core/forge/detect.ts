@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.116.0, src/apps/anysource-sideloader/core/forge/detect.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.117.0, src/apps/anysource-sideloader/core/forge/detect.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 export function parseRepoUrl(input: string): { baseUrl: string; owner: string; repo: string } | null {
   const trimmed = input.trim().replace(/\/+$/, "");
   let url: URL;

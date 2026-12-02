@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.116.0, src/apps/anysource-sideloader/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.117.0, src/apps/anysource-sideloader/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { RepoRef } from "./forge/types";
 import { isValidPluginId } from "./install";
 import { arrayOf, validateSettings } from "../../../code-kit/settings_schema";

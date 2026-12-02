@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.116.0, src/apps/anysource-sideloader/index.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.117.0, src/apps/anysource-sideloader/index.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** AnySource Sideloader als App im Kit: Plugins aus beliebigen Git-Forges (GitHub, Forgejo, Gitea, rohe URLs) installieren und aktuell halten, samt abonnierbaren Katalogen.
  *  Das Plugin im Repo trägt nur Manifest, `main.ts` (Klasse `extends Plugin`, ruft `mountAnysourceSideloader`) und `styles.css` (Kopie von `ANYSOURCE_SIDELOADER_CSS` aus `css.ts`; der Index re-exportiert sie nicht, sonst läge das CSS auch in `main.js`).
  *  Kein Export über das Haupt-Barrel; vendort wird `src/apps/anysource-sideloader/` über `tools/kit-sync` nach `src/vendor/kit-app/anysource-sideloader/`. */

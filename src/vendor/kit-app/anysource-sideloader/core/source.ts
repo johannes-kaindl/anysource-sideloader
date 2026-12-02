@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.116.0, src/apps/anysource-sideloader/core/source.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.117.0, src/apps/anysource-sideloader/core/source.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { parseRepoUrl, giteaProbeUrl } from "./forge/detect";
 import type { AssetRef, HttpPort, HttpRequest, ReleaseInfo, RepoRef } from "./forge/types";
 import * as gh from "./forge/github";

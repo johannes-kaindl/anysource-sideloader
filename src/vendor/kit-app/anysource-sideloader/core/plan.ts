@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.116.0, src/apps/anysource-sideloader/core/plan.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.117.0, src/apps/anysource-sideloader/core/plan.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { ManagedPlugin } from "./settings";
 import type { ReleaseInfo } from "./forge/types";
 import { compareVersions, isNewer } from "./version";

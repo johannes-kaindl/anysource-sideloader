@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.116.0, src/apps/anysource-sideloader/core/forge/github.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.117.0, src/apps/anysource-sideloader/core/forge/github.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { AssetRef, HttpRequest, ReleaseInfo, RepoRef } from "./types";
 import { normalizeVersion } from "../version";
 import { t } from "../../strings";
