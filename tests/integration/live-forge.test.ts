@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { detectForge, fetchLatestRelease, fetchPluginFiles } from "../../src/core/source";
-import type { HttpPort } from "../../src/core/forge/types";
+import { detectForge, fetchLatestRelease, fetchPluginFiles } from "../../src/vendor/kit-app/anysource-sideloader/core/source";
+import type { HttpPort } from "../../src/vendor/kit-app/anysource-sideloader/core/forge/types";
 
 const nodeHttp: HttpPort = async (req) => {
   const res = await fetch(req.url, { method: req.method ?? "GET", headers: req.headers });

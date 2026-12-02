@@ -4,6 +4,6 @@
   "sha": "d472452",
   "modules": "settings.ts, settings_schema.ts, sha256.ts, i18n.ts, num.ts",
   "note": "Verbatim snapshot. Never hand-edit. Re-vendor via tools/sync-kit.sh.",
-  "vendored": "settings_schema.ts, num.ts, sha256.ts, i18n.ts, safe-markdown.ts, secrets.ts, is-record.ts, error-message.ts, ensure-dir.ts, remote-resources.ts, link-guard.ts, leave-tree.ts",
+  "vendored": "settings_schema.ts, num.ts, sha256.ts, i18n.ts, safe-markdown.ts, secrets.ts, is-record.ts, error-message.ts, ensure-dir.ts, timeout.ts, redact.ts, regexp-escape.ts, remote-resources.ts, link-guard.ts, leave-tree.ts",
   "license": "AGPL-3.0-or-later"
 }

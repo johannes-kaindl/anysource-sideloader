@@ -111,4 +111,4 @@ The complete list, with what is measured and what is not, is in [Known limitatio
 ## License
 
 - **Code:** AGPL-3.0-or-later ([`LICENSE`](https://github.com/johannes-kaindl/anysource-sideloader/blob/main/LICENSE)).
-- **No runtime dependencies.** Vendored build/test helpers from the author's own `obsidian-kit`/`code-kit` carry their provenance headers in `src/vendor/`.
+- **No runtime dependencies.** The plugin's code lives in the author's own `obsidian-kit` (with `code-kit`) and is vendored into `src/vendor/`; every file carries its provenance header.

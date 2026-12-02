@@ -229,7 +229,7 @@ Die Gegenprobe traf eine vorher aufgeschriebene Vorhersage: D3 rot, D4 **grün**
 | Zusatzzeile über `group.addSetting(…)` | nein |
 | Zusatzzeile an `settingEl.parentElement` | nein |
 
-**Der Fix:** jede Zeile ist eine eigene Definition in einer `type: "group"`. Das trägt in beiden Renderpfaden — der Kit-Walker iteriert `items` genauso. Gegen den Rückweg in den Defekt steht seit 0.1.1 `tests/obsidian/settings-tab.test.ts` (im Defektzustand 5 von 7 rot gemessen); dass Obsidian die Definitionen auch *zeichnet*, kann nur dieser Smoke sagen.
+**Der Fix:** jede Zeile ist eine eigene Definition in einer `type: "group"`. Das trägt in beiden Renderpfaden — der Kit-Walker iteriert `items` genauso. Gegen den Rückweg in den Defekt steht seit 0.1.1 `tests/obsidian/settings-tab.test.ts` (seit Welle 41 im Kit: `tests/apps/anysource-sideloader/settings-tab.test.ts`) (im Defektzustand 5 von 7 rot gemessen); dass Obsidian die Definitionen auch *zeichnet*, kann nur dieser Smoke sagen.
 
 ⚠️ **Der Irrweg, den die Instrumentierung selbst erzeugt hat, ist die eigentliche Lehre:** Obsidian ruft `getSettingDefinitions()` **einmal bei der Registrierung** und cacht das Ergebnis. Ein nachträglich gesetzter Wrapper greift deshalb nie — die erste Messung meldete `renderRufe: []` und legte „Obsidian ruft `render` gar nicht" nahe. Das war ein Artefakt der Messung, nicht der Befund: mit einer Instrumentierung **im Plugin selbst** zeigte sich, dass `render` sehr wohl gerufen wird. Eine Messung, deren Nullresultat auch von ihrem eigenen Aufbau kommen kann, ist kein Nullresultat.
 

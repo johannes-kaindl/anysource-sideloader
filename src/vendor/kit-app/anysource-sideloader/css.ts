@@ -1,0 +1,39 @@
+// vendored from obsidian-kit@0.116.0, src/apps/anysource-sideloader/css.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+/** Das Stylesheet des Sideloaders (Präfix `asl-`, nur Theme-Variablen). Das Plugin kopiert `ANYSOURCE_SIDELOADER_CSS` in seine `styles.css`; die eigenen Regeln stehen als Literal, die Kit-Blöcke werden zusammengesetzt statt abgeschrieben. */
+import { PROMPT_TEXT_CSS } from "../../kit-obsidian/prompt-text";
+import { STATUS_INDICATOR_CSS } from "../../kit-obsidian/status-indicator";
+
+export const SIDELOADER_OWN_CSS = `/* Installation und Updates leben im Einstellungs-Tab; Layout und Typografie liefert Obsidians Setting-API. */
+/* Der Text bricht nicht um: sonst steht das Symbol abgesetzt neben einem zweizeiligen Text (Katalog-Zeile „Installed … — not tracked“). */
+.asl-status .okit-status-label { white-space: nowrap; }
+/* Traeger an der Pruef-Zeile: haelt die Breite nicht, wenn er leer ist. */
+.asl-check-status:not(:empty) { margin-right: var(--size-4-2); }
+
+/* Zeilen mit Status und Knöpfen (Updates, Installierte, Katalog, Suche) am Telefon: die Bedienung bekommt eine eigene Reihe und bricht um,
+   statt über den Rand zu ragen (Vorbild .okit-model-row im Kit; ohne dies bei 402 px Breite 421 px rechter Knopfrand). */
+.is-mobile .asl-row.setting-item { flex-wrap: wrap; }
+.is-mobile .asl-row.setting-item .setting-item-info { flex: 1 1 100%; }
+.is-mobile .asl-row.setting-item .setting-item-control { flex: 1 1 100%; flex-wrap: wrap; justify-content: flex-end; gap: var(--size-4-2); }
+.is-mobile .asl-row .okit-status-label { white-space: normal; }
+.is-mobile .asl-row .search-input-container { flex: 1 1 100%; }
+
+.asl-release-notes-empty { color: var(--text-muted); }
+/* Der Link-Waechter nimmt nur das Ziel: was kein href mehr hat, sieht aus wie Text (Regel wie .okit-stream-body im Kit). */
+.asl-release-notes a:not([href]) { color: inherit; text-decoration: none; cursor: inherit; }
+
+/* Empty-State / Hinweiszeile (UI-STANDARD §8): in den Einstellungen eine Setting-Zeile ohne Namen, ohne diese Regel unsichtbar. */
+.setting-item.asl-empty { border-top: none; padding-top: 0; }
+.setting-item.asl-empty .setting-item-description { color: var(--text-muted); }`;
+
+function composeCss(): string {
+  return [
+    "/* Status-Indikator (Kit: STATUS_INDICATOR_CSS). */",
+    STATUS_INDICATOR_CSS.trim(),
+    SIDELOADER_OWN_CSS.trim(),
+    "/* Dialog „Install plugin from URL“ (Kit: PROMPT_TEXT_CSS). */",
+    PROMPT_TEXT_CSS.trim(),
+  ].join("\n") + "\n";
+}
+
+/** Als `PURE` markiert, damit das Bundle des Plugins die Kit-CSS-Texte nicht mitschleppt (gebraucht nur von `npm run styles` und dem Verdrahtungstest). */
+export const ANYSOURCE_SIDELOADER_CSS: string = /* @__PURE__ */ composeCss();

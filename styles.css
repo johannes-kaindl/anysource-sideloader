@@ -1,13 +1,5 @@
-/* ---------------------------------------------------------------------------
-   AnySource Sideloader — eigenes CSS, Praefix asl-, nur Theme-Variablen.
-
-   Seit 0.3.0 sehr wenig: Installation und Updates leben im Einstellungs-Tab, und dort
-   liefert Obsidians `Setting`-API Layout und Typografie. Was hier steht, ist der
-   Status-Indikator aus UI-STANDARD §8 — der hat kein natives Gegenstueck.
---------------------------------------------------------------------------- */
-
-/* Status-Indikator (§8, verbindlich): der Baustein des Kits, STATUS_INDICATOR_CSS wortgleich kopiert (Kit-Vertrag).
-   Form UND Farbe UND State-Klasse UND aria-label. */
+/* Erzeugt aus ANYSOURCE_SIDELOADER_CSS (obsidian-kit src/apps/anysource-sideloader/css.ts) mit `npm run styles`. Nicht von Hand ändern. Eigene Klassen tragen das Präfix asl-. */
+/* Status-Indikator (Kit: STATUS_INDICATOR_CSS). */
 .okit-status { display: flex; gap: var(--size-2-2); align-items: center; font-size: var(--font-ui-small); color: var(--text-muted); }
 .okit-status-icon { display: inline-flex; align-items: center; }
 .okit-status-icon svg { width: 14px; height: 14px; }
@@ -17,13 +9,14 @@
 .okit-status.is-checking .okit-status-icon svg { animation: okit-status-spin 1.2s linear infinite; }
 @keyframes okit-status-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .okit-status.is-checking .okit-status-icon svg { animation: none; } }
+/* Installation und Updates leben im Einstellungs-Tab; Layout und Typografie liefert Obsidians Setting-API. */
 /* Der Text bricht nicht um: sonst steht das Symbol abgesetzt neben einem zweizeiligen Text (Katalog-Zeile „Installed … — not tracked“). */
 .asl-status .okit-status-label { white-space: nowrap; }
 /* Traeger an der Pruef-Zeile: haelt die Breite nicht, wenn er leer ist. */
 .asl-check-status:not(:empty) { margin-right: var(--size-4-2); }
 
 /* Zeilen mit Status und Knöpfen (Updates, Installierte, Katalog, Suche) am Telefon: die Bedienung bekommt eine eigene Reihe und bricht um,
-   statt über den Rand zu ragen (Vorbild `.okit-model-row` im Kit; ohne dies bei 402 px Breite 421 px rechter Knopfrand). */
+   statt über den Rand zu ragen (Vorbild .okit-model-row im Kit; ohne dies bei 402 px Breite 421 px rechter Knopfrand). */
 .is-mobile .asl-row.setting-item { flex-wrap: wrap; }
 .is-mobile .asl-row.setting-item .setting-item-info { flex: 1 1 100%; }
 .is-mobile .asl-row.setting-item .setting-item-control { flex: 1 1 100%; flex-wrap: wrap; justify-content: flex-end; gap: var(--size-4-2); }
@@ -31,15 +24,13 @@
 .is-mobile .asl-row .search-input-container { flex: 1 1 100%; }
 
 .asl-release-notes-empty { color: var(--text-muted); }
-/* Der Link-Waechter nimmt nur das Ziel: was kein `href` mehr hat, sieht aus wie Text (Regel wie `.okit-stream-body` im Kit). */
+/* Der Link-Waechter nimmt nur das Ziel: was kein href mehr hat, sieht aus wie Text (Regel wie .okit-stream-body im Kit). */
 .asl-release-notes a:not([href]) { color: inherit; text-decoration: none; cursor: inherit; }
 
-/* Empty-State / Hinweiszeile (UI-STANDARD §8, verbindlich). In den Einstellungen ist das
-   eine Setting-Zeile ohne Namen — ohne diese Regel bliebe sie unsichtbar. */
+/* Empty-State / Hinweiszeile (UI-STANDARD §8): in den Einstellungen eine Setting-Zeile ohne Namen, ohne diese Regel unsichtbar. */
 .setting-item.asl-empty { border-top: none; padding-top: 0; }
 .setting-item.asl-empty .setting-item-description { color: var(--text-muted); }
-
-/* „Install plugin from URL“: Dialog des Kit-Bausteins promptText (PROMPT_TEXT_CSS, wortgleich aus obsidian-kit src/obsidian/prompt-text.ts). */
+/* Dialog „Install plugin from URL“ (Kit: PROMPT_TEXT_CSS). */
 /* Ein Feld füllt die Zeile: eine Adresse oder ein Kommentar ist lang, und ein Feld von Standardbreite schnitt den Platzhalter ab (anysource-sideloader, asl-url-field). */
 .okit-prompt-field { display: block; width: 100%; box-sizing: border-box; }
 textarea.okit-prompt-field { resize: vertical; min-height: calc(var(--size-4-12) * 2); }

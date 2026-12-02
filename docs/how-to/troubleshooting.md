@@ -128,6 +128,12 @@
 
 **Fix:** read the reason after the plugin id and follow the matching entry above (HTTP status, token, network). Check the rest again with **Check now**.
 
+### "no answer within 60000 ms"
+
+**Cause:** the forge or catalog host did not answer a request within 60 seconds. The request is given up instead of hanging.
+
+**Fix:** check that the host is reachable from this device (network, VPN, DNS), then run the action again.
+
 ### The settings page goes blank after "Update"
 
 **Cause:** this happens when the Sideloader updates itself. The plugin that draws the page unloads for a moment.

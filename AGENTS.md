@@ -8,22 +8,24 @@ Dieses Plugin **besitzt** Beschaffung & Update von Plugin-Artefakten — Erkennu
 
 ## Architektur
 
-- `src/core/**` ist obsidian-/DOM-/node-frei; Netzwerk läuft ausschließlich über einen injizierten `HttpPort`, Forge-Adapter (`src/core/forge/`) sind pure URL-Bau-/ Parse-Funktionen.
-- `src/obsidian/**` ist die dünne Schale: `requestUrl`-Transport, `SecretComponent` für Tokens im Schlüsselbund (`secrets.ts`, übernommen aus `calendar-notes`), Settings-Tab, Hub-UI.
+Der ganze Code liegt als App im Kit: `obsidian-kit` `src/apps/anysource-sideloader/`, hier vendort unter `src/vendor/kit-app/anysource-sideloader/`. Eigen sind nur `src/main.ts` (Klasse `extends Plugin`, ruft `mountAnysourceSideloader`), Manifest, `styles.css`, Doku, GUI-Smoke und der Verdrahtungstest `tests/obsidian/wiring.test.ts`. Eigener Plugin-Code trägt die Beweislast (Dach-`AGENTS.md`).
+
+- App `core/` ist obsidian-/DOM-/node-frei; Netzwerk läuft ausschließlich über einen injizierten `HttpPort`, Forge-Adapter (`core/forge/`) sind pure URL-Bau-/Parse-Funktionen (`npm run check:pure` prüft die vendorte Kopie).
+- App `obsidian/` ist die dünne Schale: `controller.ts` (Zustand, Befehle, Startprüfung), `http.ts` (`requestWithTimeout`, Frist 60 s), `SecretComponent` für Tokens im Schlüsselbund, Settings-Tab, Flows. GUI-Smoke und Aufnahmen greifen über `app.plugins.plugins["anysource-sideloader"].controller` zu.
 
 ## Kit-Vendoring
 
-Kit-Module kommen ausschließlich über `tools/sync-kit.sh`, nie von Hand kopiert oder editiert.
+Kit-Module kommen ausschließlich über `tools/sync-kit.sh`, nie von Hand kopiert oder editiert. Eine Fachänderung heißt: im Kit ändern (`src/apps/anysource-sideloader/`, Tests unter `tests/apps/anysource-sideloader/`), Kit-Tag abwarten, hier den Pin in `tools/kit-sync.json` heben, `sh tools/sync-kit.sh`, `npm run styles`, Gate. `styles.css` ist die erzeugte Kopie von `ANYSOURCE_SIDELOADER_CSS`.
 
 ## Release-Notes: fremder Text im Modal
 
 Das Modal `ReleaseNotesModal` rendert Release-Notes aus dem Katalog, also fremden Text, in zwei Schichten: davor `neutralizeModelMarkdown` (code-kit `safe-markdown`: entfernt Code-Elemente, macht `<` zu `&lt;` und Bilder zu Text), danach läuft das Rendern über `renderMarkdownGuarded` (obsidian-kit `dom-guard`), das am DOM Fernquellen entfernt und gefährliche Link-Ziele (`javascript:`, `data:`, `file:`, `app:`, `obsidian:`) kappt. `allowObsidianLinks` bleibt aus. Gemessen im echten Obsidian (Zweitinstanz, 1.15.1, 2026-12-02): ohne den Wächter bleiben `obsidian://`-, `file://`- und `app://`-Links im Modal anklickbar, mit ihm haben sie kein `href`, `https` bleibt. Ein gekappter Link verliert nur das `href`, `styles.css` nimmt ihm Farbe und Unterstrich.
 
-Die Linearitätsprobe `tests/obsidian/release-notes-modal-render.test.ts` misst mit `pruefeLinear` den Quotienten statt einer absoluten Zeitgrenze, weil eine feste Grenze unter Last kippt (7 s bei Load 320).
+Die Linearitätsprobe im Kit (`tests/apps/anysource-sideloader/release-notes-modal-render.test.ts`) misst mit `pruefeLinear` den Quotienten statt einer absoluten Zeitgrenze, weil eine feste Grenze unter Last kippt (7 s bei Load 320).
 
 ## UI-Sprache
 
-EN/DE nach PROF-OBS-07: `src/i18n/strings.ts` ist rein (kein `obsidian`-Import) und hält beide Wörterbücher; EN ist kanonisch, jeder Schlüssel steht in beiden Sprachen mit denselben Platzhaltern (`tests/i18n/strings.test.ts`). Die Sprache setzt `main.ts` einmalig als erste Zeile in `onload` (`initPluginLanguage`), eine Einstellung dafür gibt es nicht (wie docs-mirror); ein Wechsel der Obsidian-Sprache greift nach dem Neuladen des Plugins. Befehlsnamen sind `cmd.*`-Schlüssel nach UI-STANDARD §11 (Dialog-Befehl endet auf „…“), die Ids bleiben. Die Hilfe-Zeile kommt mit Kit-Texten aus `helpSettingDefinitionFor`. Neuer Nutzertext kommt als Schlüssel in beide Wörterbücher, nie als Literal an die Aufrufstelle.
+EN/DE nach PROF-OBS-07: die App-Texte stehen in `strings.ts` der App (`ANYSOURCE_SIDELOADER_STRINGS_EN/DE`, kein `obsidian`-Import); EN ist kanonisch, jeder Schlüssel steht in beiden Sprachen mit denselben Platzhaltern (Kit-Test `tests/apps/anysource-sideloader/strings.test.ts`). Die Sprache setzt `mountAnysourceSideloader` als Erstes (`initPluginLanguage`), eine Einstellung dafür gibt es nicht (wie docs-mirror); ein Wechsel der Obsidian-Sprache greift nach dem Neuladen des Plugins. Befehlsnamen sind `cmd.*`-Schlüssel nach UI-STANDARD §11 (Dialog-Befehl endet auf „…“), die Ids bleiben. Die Hilfe-Zeile kommt mit Kit-Texten aus `helpSettingDefinitionFor`. Neuer Nutzertext kommt als Schlüssel in beide Wörterbücher, nie als Literal an die Aufrufstelle.
 
 ## UI-Abweichungen
 

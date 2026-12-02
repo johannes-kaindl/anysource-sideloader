@@ -1,0 +1,20 @@
+// vendored from obsidian-kit@0.116.0, src/apps/anysource-sideloader/index.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+/** AnySource Sideloader als App im Kit: Plugins aus beliebigen Git-Forges (GitHub, Forgejo, Gitea, rohe URLs) installieren und aktuell halten, samt abonnierbaren Katalogen.
+ *  Das Plugin im Repo trägt nur Manifest, `main.ts` (Klasse `extends Plugin`, ruft `mountAnysourceSideloader`) und `styles.css` (Kopie von `ANYSOURCE_SIDELOADER_CSS`).
+ *  Kein Export über das Haupt-Barrel; vendort wird `src/apps/anysource-sideloader/` über `tools/kit-sync` nach `src/vendor/kit-app/anysource-sideloader/`. */
+import type { Plugin } from "obsidian";
+import { initPluginLanguage } from "../../kit-obsidian/plugin-language";
+import { SideloaderController } from "./obsidian/controller";
+
+export { ANYSOURCE_SIDELOADER_CSS } from "./css";
+export { ANYSOURCE_SIDELOADER_STRINGS, ANYSOURCE_SIDELOADER_STRINGS_EN, ANYSOURCE_SIDELOADER_STRINGS_DE } from "./strings";
+export { SideloaderController } from "./obsidian/controller";
+
+/** Setzt die Sprache (PROF-OBS-07, vor allen Befehlen), lädt Einstellungen, registriert Befehle, Einstellungs-Tab und die Startprüfung.
+ *  Rückgabe ist der Controller (Zustand und Abläufe) für Verdrahtungstest und GUI-Smoke. Aufrufort: `onload`. */
+export async function mountAnysourceSideloader(plugin: Plugin): Promise<SideloaderController> {
+  initPluginLanguage();
+  const controller = new SideloaderController(plugin);
+  await controller.load();
+  return controller;
+}

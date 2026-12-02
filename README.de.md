@@ -111,4 +111,4 @@ Die vollständige Liste — mit dem, was gemessen ist, und dem, was nicht — st
 ## Lizenz
 
 - **Code:** AGPL-3.0-or-later ([`LICENSE`](https://github.com/johannes-kaindl/anysource-sideloader/blob/main/LICENSE)).
-- **Keine Laufzeit-Abhängigkeiten.** Vendorierte Build-/Test-Helfer aus dem eigenen `obsidian-kit`/`code-kit` tragen ihre Herkunftsangaben in `src/vendor/`.
+- **Keine Laufzeit-Abhängigkeiten.** Der Code des Plugins liegt im eigenen `obsidian-kit` (mit `code-kit`) und ist nach `src/vendor/` kopiert; jede Datei trägt ihre Herkunftsangabe.

@@ -391,7 +391,7 @@ interface SettingsSnapshot {
 
 async function readSettings(cdp: Cdp): Promise<SettingsSnapshot> {
   return cdp.evaluate<SettingsSnapshot>(`
-    const s = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].settings;
+    const s = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].controller.settings;
     return {
       catalogs: s.catalogs.slice(),
       plugins: s.plugins.map((p) => ({ id: p.id, installedVersion: p.installedVersion, availableVersion: p.availableVersion })),
@@ -416,7 +416,7 @@ async function readSettings(cdp: Cdp): Promise<SettingsSnapshot> {
  */
 async function writeSettings(cdp: Cdp, patch: Record<string, unknown>): Promise<void> {
   await cdp.evaluate(`
-    const plugin = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}];
+    const plugin = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].controller;
     Object.assign(plugin.settings, ${JSON.stringify(patch)});
     await plugin.saveSettings();
     const tab = (app.setting.pluginTabs ?? []).find((t) => t.id === ${JSON.stringify(PLUGIN_ID)});
@@ -1018,7 +1018,7 @@ const SECTIONS: Section[] = [
         const verwaltet = await pollUntil<{ id: string; installedVersion: string }>(
           cdp,
           `
-            const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].settings.plugins[0];
+            const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].controller.settings.plugins[0];
             return p ? { id: p.id, installedVersion: p.installedVersion } : null;
           `,
           15_000,
@@ -1045,7 +1045,7 @@ const SECTIONS: Section[] = [
         const gefunden = await pollUntil<string>(
           cdp,
           `
-            const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].settings.plugins[0];
+            const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].controller.settings.plugins[0];
             return p && p.availableVersion ? p.availableVersion : null;
           `,
           25_000,
@@ -1343,7 +1343,7 @@ const SECTIONS: Section[] = [
           const nachAdd = await pollUntil<string[]>(
             cdp,
             `
-              const c = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].settings.catalogs;
+              const c = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].controller.settings.catalogs;
               return c.length > 0 ? c.slice() : null;
             `,
             8000,
@@ -1439,7 +1439,7 @@ const SECTIONS: Section[] = [
           const hosts = await pollUntil<string[]>(
             cdp,
             `
-              const h = Object.keys(app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].settings.hostSecrets);
+              const h = Object.keys(app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].controller.settings.hostSecrets);
               return h.length > 0 ? h : null;
             `,
             8000,
@@ -1527,7 +1527,7 @@ const SECTIONS: Section[] = [
         const nachher = await zustand();
         const imSpeicher = await pollUntil<boolean>(
           cdp,
-          `return app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].settings.checkOnStartup === false ? true : null;`,
+          `return app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].controller.settings.checkOnStartup === false ? true : null;`,
           5000,
           250,
         );
@@ -1846,7 +1846,7 @@ const SECTIONS: Section[] = [
       // (Skill-Falle); der SecretStore ist ein injizierter Port, genau dafür gebaut.
       const giteaHost = new URL(forge.giteaBaseUrl).host;
       await cdp.evaluate(`
-        const plugin = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}];
+        const plugin = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].controller;
         plugin.__smokeSecretStore = plugin.secretStore;
         plugin.secretStore = {
           get: (id) => (id === "smoke-secret" ? "smoke-token-value" : null),
@@ -1932,7 +1932,7 @@ const SECTIONS: Section[] = [
       // SecretStore zurück — sofort, nicht erst im finally: der Rest des Laufs soll wieder
       // gegen den echten Port messen.
       await cdp.evaluate(`
-        const plugin = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}];
+        const plugin = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].controller;
         if (plugin.__smokeSecretStore) { plugin.secretStore = plugin.__smokeSecretStore; delete plugin.__smokeSecretStore; }
         plugin.settings.hostSecrets = {};
         await plugin.saveSettings();
@@ -2087,7 +2087,7 @@ async function main(): Promise<void> {
     if (previousSettings !== null) {
       const endstand = await cdp
         .evaluate<string>(`
-          const plugin = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}];
+          const plugin = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].controller;
           if (!plugin) return "(Plugin weg)";
           for (const key of Object.keys(plugin.settings)) delete plugin.settings[key];
           Object.assign(plugin.settings, JSON.parse(${JSON.stringify(previousSettings)}));
@@ -2215,7 +2215,7 @@ async function main(): Promise<void> {
 
     await closeExtraLeaves(cdp).catch(() => undefined);
     previousSettings = await cdp.evaluate<string>(
-      `return JSON.stringify(app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].settings ?? {});`,
+      `return JSON.stringify(app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].controller.settings ?? {});`,
     );
 
     for (const section of sections) {

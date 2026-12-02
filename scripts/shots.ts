@@ -96,7 +96,7 @@ async function zustandHerstellen(cdp: Cdp, katalogUrl: string, state: DemoState)
         description: "Demo", author: "Demo",
       }));
     }
-    const plugin = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}];
+    const plugin = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].controller;
     plugin.settings.catalogs = [${JSON.stringify(katalogUrl)}];
     plugin.settings.plugins = ${JSON.stringify(state.plugins)};
     plugin.settings.hostSecrets = {};
@@ -212,7 +212,7 @@ const SHOTS: Shot[] = [
     klasse: "feature",
     async run(ctx) {
       await ctx.workspace.evaluate(`
-        const plugin = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}];
+        const plugin = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].controller;
         plugin.settings.hostSecrets = { "forge.example.com": "anysource-sideloader-demo-forge-example-com" };
         await plugin.saveSettings();
         return true;
