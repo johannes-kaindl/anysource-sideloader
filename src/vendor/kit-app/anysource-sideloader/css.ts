@@ -25,15 +25,10 @@ export const SIDELOADER_OWN_CSS = `/* Installation und Updates leben im Einstell
 .setting-item.asl-empty { border-top: none; padding-top: 0; }
 .setting-item.asl-empty .setting-item-description { color: var(--text-muted); }`;
 
-function composeCss(): string {
-  return [
-    "/* Status-Indikator (Kit: STATUS_INDICATOR_CSS). */",
-    STATUS_INDICATOR_CSS.trim(),
-    SIDELOADER_OWN_CSS.trim(),
-    "/* Dialog „Install plugin from URL“ (Kit: PROMPT_TEXT_CSS). */",
-    PROMPT_TEXT_CSS.trim(),
-  ].join("\n") + "\n";
-}
-
-/** Als `PURE` markiert, damit das Bundle des Plugins die Kit-CSS-Texte nicht mitschleppt (gebraucht nur von `npm run styles` und dem Verdrahtungstest). */
-export const ANYSOURCE_SIDELOADER_CSS: string = /* @__PURE__ */ composeCss();
+export const ANYSOURCE_SIDELOADER_CSS: string = [
+  "/* Status-Indikator (Kit: STATUS_INDICATOR_CSS). */",
+  STATUS_INDICATOR_CSS.trim(),
+  SIDELOADER_OWN_CSS.trim(),
+  "/* Dialog „Install plugin from URL“ (Kit: PROMPT_TEXT_CSS). */",
+  PROMPT_TEXT_CSS.trim(),
+].join("\n") + "\n";

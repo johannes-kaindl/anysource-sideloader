@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { Plugin } from "obsidian";
 import AnySourceSideloaderPlugin from "../../src/main";
-import { ANYSOURCE_SIDELOADER_CSS } from "../../src/vendor/kit-app/anysource-sideloader";
+import { ANYSOURCE_SIDELOADER_CSS } from "../../src/vendor/kit-app/anysource-sideloader/css";
 import { DEFAULT_CATALOG_URL } from "../../src/vendor/kit-app/anysource-sideloader/core/settings";
 
 // Die Fachtests laufen im Kit (`tests/apps/anysource-sideloader/`). Hier steht nur, was das Plugin selbst verdrahtet und zusagt.
