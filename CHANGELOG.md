@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.8.0] — 2026-12-03
+
 ### Changed
 
 - **A request that gets no answer is given up after 60 seconds** (installing, updating, update checks and loading catalogs). Before, an unanswered request could hang without any message; now the action fails with "no answer within 60000 ms". Error texts of failed requests no longer contain your access token.
