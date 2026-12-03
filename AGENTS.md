@@ -15,7 +15,7 @@ Der ganze Code liegt als App im Kit: `obsidian-kit` `src/apps/anysource-sideload
 
 ## Kit-Vendoring
 
-Kit-Module kommen ausschließlich über `tools/sync-kit.sh`, nie von Hand kopiert oder editiert. Eine Fachänderung heißt: im Kit ändern (`src/apps/anysource-sideloader/`, Tests unter `tests/apps/anysource-sideloader/`), Kit-Tag abwarten, hier den Pin in `tools/kit-sync.json` heben, `sh tools/sync-kit.sh`, `npm run styles`, Gate. `styles.css` ist die erzeugte Kopie von `ANYSOURCE_SIDELOADER_CSS`.
+Kit-Module kommen ausschließlich über `tools/sync-kit.sh`, nie von Hand kopiert oder editiert. Eine Fachänderung heißt: im Kit ändern (`src/apps/anysource-sideloader/`, Tests unter `tests/apps/anysource-sideloader/`), Kit-Tag abwarten, hier den Pin in `tools/kit-sync.json` heben, `sh tools/sync-kit.sh`, `npm run styles`, Gate. `styles.css` ist die erzeugte Kopie von `ANYSOURCE_SIDELOADER_CSS` plus `SETTING_BODY_HOST_CSS` (kommt mit dem `settings_walker` herein und wird vom Kit-Vertrag verlangt, obwohl die App `settingBodyHost` nicht ruft).
 
 ## Release-Notes: fremder Text im Modal
 
