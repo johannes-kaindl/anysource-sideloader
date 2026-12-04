@@ -79,6 +79,67 @@ It lives in its own repository rather than in this one: a catalog lists what exi
 
 <img src="https://raw.githubusercontent.com/johannes-kaindl/anysource-sideloader/main/docs/images/tokens.png" width="820" alt="The Access tokens section: one forge host with a Link button for its keychain token, a trash button to remove it, and a field to add another host">
 
+## Command line
+
+The plugin adds commands to Obsidian's command line interface (it has to be switched on in Obsidian's general settings; the interface exists since Obsidian 1.12.2, and this plugin needs 1.15.1 anyway). They run as `obsidian <command>`, work against the running desktop app and answer in English. For a vault that is not the default one, put `vault=<name>` **in front of** the command, otherwise the answer is `Error: Command … not found`. The exit code of the command line tool is 0 even when a command fails: an error is a line that starts with `Error: `, or with `format=json` an answer with `ok: false`.
+
+**All of these commands only read.** Installing, updating and removing plugins stay in the app, where every one of them is confirmed. Recording the result of an update check stays there too.
+
+| Command | Parameters | What it does |
+|---|---|---|
+| `anysource-sideloader:status` | | Lists the commands, counts of tracked plugins, known updates and catalogs, and whether the check on startup is on |
+| `anysource-sideloader:list` | `id=`, `limit=` (default 50) | The tracked plugins: version on disk, recorded version, update known from the last check, source. Local, no request |
+| `anysource-sideloader:outdated` | `id=` | Asks the source of every tracked plugin (or of one) for its latest release and names those that are newer |
+| `anysource-sideloader:release-notes` | `id=` (required), `limit=` (default 10) | The notes of every release newer than the recorded version |
+| `anysource-sideloader:preview-update` | `id=` (required) | What an update would bring: release version, checksum verdict, a changed plugin id, a release exchanged under the same version |
+
+The examples come from a test run with invented plugins and a stand-in forge on the same machine.
+
+```text
+$ obsidian anysource-sideloader:list
+5 tracked plugins; 1 with an update known from the last check.
+alpha: 1.0.0 (recorded 1.0.0), update to 1.1.0 known, http://127.0.0.1:59568/invented/alpha
+beta: not on disk (recorded 2.0.0), http://127.0.0.1:59568/invented/beta
+gamma: manifest unreadable (recorded 1.0.0), http://127.0.0.1:59568/invented/gamma
+…
+
+$ obsidian anysource-sideloader:outdated id=alpha
+Checked 1 plugin, newer releases found: 1. Nothing was recorded.
+alpha: 1.0.0 -> 1.2.0
+
+$ obsidian anysource-sideloader:release-notes id=alpha limit=1
+2 releases of alpha are newer than the recorded version 1.0.0.
+== 1.2.0 ==
+Invented notes for 1.2.0
+Second line.
+1 more not shown (limit=1)
+
+$ obsidian anysource-sideloader:preview-update id=alpha
+alpha: release 1.2.0 is newer than the recorded 1.0.0; updating stays in the app.
+source: http://127.0.0.1:59568/invented/alpha
+recorded 1.0.0, on disk 1.0.0, release 1.2.0; checksums match
+files: main.js, manifest.json
+notes: Invented notes for 1.2.0 Second line.
+```
+
+With `format=json` (answers shortened to the fields that carry the result). A release that was exchanged under the same version, a source that now delivers another plugin, and a source that fails:
+
+```text
+$ obsidian anysource-sideloader:preview-update id=beta format=json
+{"ok":true,"effect":"none","data":{"release_version":"2.0.0","newer":false,"checksums":"absent","release_replaced":true,"would_refuse":null,"app_asks":["release exchanged under the same version","update"], …}, …}
+
+$ obsidian anysource-sideloader:preview-update id=delta format=json
+{"ok":true,"effect":"none","data":{"delivered_id":"stranger","would_refuse":"id-changed","app_asks":[], …}, …}
+
+$ obsidian anysource-sideloader:preview-update id=broken format=json
+{"ok":false,"error":{"code":"failed","message":"could not read the source of \"broken\": Download failed for Gitea release (http://127.0.0.1:59568/api/v1/repos/invented/broken/releases/latest): HTTP 500"}, …}
+```
+
+- **What leaves your machine:** `outdated`, `release-notes` and `preview-update` ask the forge of the plugins concerned, with the access token you linked for that host, exactly as the app does. `preview-update` also downloads the release files, into memory only. None of the commands writes a file or changes a setting.
+- **Waiting:** the three commands that ask a forge wait up to 240 seconds and then answer with an error. How long they take against a real forge from the command line has not been measured; with many tracked plugins or a slow forge, name one plugin with `id=`. `outdated` reports a source that fails and goes on; it is an error only when no source could be asked.
+- **Access tokens** never appear in an answer: no command prints them, and what a forge sends back is searched for them first.
+- **Release notes are text written by whoever publishes the release.** Treat them as untrusted input, especially if a script or an assistant reads the answer.
+
 ## Configuration
 
 Two things are configurable, both in the plugin's settings tab:

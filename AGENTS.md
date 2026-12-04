@@ -13,6 +13,8 @@ Der ganze Code liegt als App im Kit: `obsidian-kit` `src/apps/anysource-sideload
 - App `core/` ist obsidian-/DOM-/node-frei; Netzwerk läuft ausschließlich über einen injizierten `HttpPort`, Forge-Adapter (`core/forge/`) sind pure URL-Bau-/Parse-Funktionen (`npm run check:pure` prüft die vendorte Kopie).
 - App `obsidian/` ist die dünne Schale: `controller.ts` (Zustand, Befehle, Startprüfung), `http.ts` (`requestWithTimeout`, Frist 60 s), `SecretComponent` für Tokens im Schlüsselbund, Settings-Tab, Flows. GUI-Smoke und Aufnahmen greifen über `app.plugins.plugins["anysource-sideloader"].controller` zu.
 
+Befehle am Obsidian-CLI gebaut und bewiesen (2026-12-04, 41 von 41 Aufrufen in einer Zweitinstanz, `plugin-check` sechs von sechs), ungetaggt; Release liegt beim Dach. Sie leben in der App (`obsidian/cli.ts`) und lesen nur: Installieren, Aktualisieren, Entfernen und das Eintragen eines Prüfergebnisses bleiben in der Oberfläche; README § „Command line“.
+
 ## Kit-Vendoring
 
 Kit-Module kommen ausschließlich über `tools/sync-kit.sh`, nie von Hand kopiert oder editiert. Eine Fachänderung heißt: im Kit ändern (`src/apps/anysource-sideloader/`, Tests unter `tests/apps/anysource-sideloader/`), Kit-Tag abwarten, hier den Pin in `tools/kit-sync.json` heben, `sh tools/sync-kit.sh`, `npm run styles`, Gate. `styles.css` ist die erzeugte Kopie von `ANYSOURCE_SIDELOADER_CSS` plus `SETTING_BODY_HOST_CSS` (kommt mit dem `settings_walker` herein und wird vom Kit-Vertrag verlangt, obwohl die App `settingBodyHost` nicht ruft).
