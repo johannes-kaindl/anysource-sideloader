@@ -1,7 +1,7 @@
-// vendored from obsidian-kit@0.117.0, src/apps/anysource-sideloader/core/forge/gitea.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.122.0, src/apps/anysource-sideloader/core/forge/gitea.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { ReleaseInfo, RepoRef } from "./types";
 import { normalizeVersion } from "../version";
-import { t } from "../../strings";
+import { appError } from "../../strings";
 
 export function latestReleaseUrl(ref: RepoRef): string {
   return `${ref.baseUrl}/api/v1/repos/${ref.owner}/${ref.repo}/releases/latest`;
@@ -33,17 +33,17 @@ function toReleaseInfo(rel: unknown): ReleaseInfo | null {
 
 export function parseGiteaRelease(jsonText: string): ReleaseInfo {
   let data: unknown;
-  try { data = JSON.parse(jsonText); } catch { throw new Error(t("errors.notJson")); }
+  try { data = JSON.parse(jsonText); } catch { throw appError("errors.notJson"); }
   const rel = toReleaseInfo(data);
-  if (!rel) throw new Error(t("errors.notARelease"));
+  if (!rel) throw appError("errors.notARelease");
   return rel;
 }
 
 /** Eintraege ohne `tag_name` werden uebersprungen statt die ganze Liste zu verwerfen. */
 export function parseGiteaReleaseList(jsonText: string): ReleaseInfo[] {
   let data: unknown;
-  try { data = JSON.parse(jsonText); } catch { throw new Error(t("errors.notJson")); }
-  if (!Array.isArray(data)) throw new Error(t("errors.notAReleaseList"));
+  try { data = JSON.parse(jsonText); } catch { throw appError("errors.notJson"); }
+  if (!Array.isArray(data)) throw appError("errors.notAReleaseList");
   const out: ReleaseInfo[] = [];
   for (const item of data) {
     const rel = toReleaseInfo(item);

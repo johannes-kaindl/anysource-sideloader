@@ -1,5 +1,5 @@
-// vendored from obsidian-kit@0.117.0, src/apps/anysource-sideloader/core/plan.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
-import type { ManagedPlugin } from "./settings";
+// vendored from obsidian-kit@0.122.0, src/apps/anysource-sideloader/core/plan.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+import type { ManagedPlugin, ReleasePin } from "./settings";
 import type { ReleaseInfo } from "./forge/types";
 import { compareVersions, isNewer } from "./version";
 import { t } from "../strings";
@@ -25,6 +25,12 @@ export function planUpdates(plugins: ManagedPlugin[], latest: Map<string, Releas
     });
   }
   return result;
+}
+
+/** Liefert die Quelle unter derselben Version andere `main.js`-Bytes als beim letzten Installieren? `now` ist der Pin der gerade geladenen
+ *  Dateien. Ohne Pin (alte Einträge, übernommene Plugins) oder bei anderer Version gibt es nichts zu vergleichen. Dialog und CLI-Vorschau fragen hier. */
+export function releaseReplaced(known: ManagedPlugin | undefined, now: ReleasePin | undefined): boolean {
+  return !!known?.pin && !!now && known.pin.version === now.version && known.pin.mainSha256 !== now.mainSha256;
 }
 
 /** Alle Releases, die NEUER sind als `installed` — neueste zuerst. Grundlage fuer die

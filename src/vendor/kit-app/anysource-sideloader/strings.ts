@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.117.0, src/apps/anysource-sideloader/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.122.0, src/apps/anysource-sideloader/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { defineStrings, t as kitT } from "../../code-kit/i18n";
 
 /**
@@ -250,6 +250,25 @@ export const ANYSOURCE_SIDELOADER_STRINGS = { en: ANYSOURCE_SIDELOADER_STRINGS_E
 
 // Läuft beim ersten Import dieses Moduls und damit vor jedem `t`; die Sprache setzt erst `mountAnysourceSideloader`.
 defineStrings(ANYSOURCE_SIDELOADER_STRINGS);
+
+/** Ein Fehler der App. `message` steht in der Sprache der Oberfläche (Notice), `english` ist derselbe Text auf Englisch für das Obsidian-CLI,
+ *  dessen Texte nicht über die Sprache des Plugins laufen. Ein Argument `{ key }` ist selbst ein Sprachtext und wird je Sprache eingesetzt. */
+export class SideloaderError extends Error {
+  constructor(message: string, readonly english: string) {
+    super(message);
+    this.name = "SideloaderError";
+  }
+}
+
+export function appError(key: StringKey, ...args: (string | number | { key: StringKey })[]): SideloaderError {
+  const message = t(key, ...args.map((a) => (typeof a === "object" ? t(a.key) : a)));
+  const english = ANYSOURCE_SIDELOADER_STRINGS_EN[key].replace(/\{(\d+)\}/g, (hole, i) => {
+    const a = args[Number(i)];
+    if (a === undefined) return hole;
+    return typeof a === "object" ? ANYSOURCE_SIDELOADER_STRINGS_EN[a.key] : String(a);
+  });
+  return new SideloaderError(message, english);
+}
 
 /** Typisierter Zugang zum Kit-`t`: der Schlüssel muss in `ANYSOURCE_SIDELOADER_STRINGS_EN` stehen; `{0}`, `{1}` … kommen aus `args`. */
 export function t(key: StringKey, ...args: (string | number)[]): string {

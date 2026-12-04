@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.117.0, src/apps/anysource-sideloader/core/source.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.122.0, src/apps/anysource-sideloader/core/source.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { parseRepoUrl, giteaProbeUrl } from "./forge/detect";
 import type { AssetRef, HttpPort, HttpRequest, ReleaseInfo, RepoRef } from "./forge/types";
 import * as gh from "./forge/github";
@@ -12,7 +12,7 @@ import {
   type ChecksumVerdict,
   type PluginManifestData,
 } from "./install";
-import { t } from "../strings";
+import { appError } from "../strings";
 
 export async function detectForge(http: HttpPort, url: string): Promise<RepoRef | null> {
   const parsed = parseRepoUrl(url);
@@ -44,7 +44,7 @@ export async function fetchLatestRelease(
     const releaseUrl = gh.latestReleaseUrl(ref);
     const res = await http({ url: releaseUrl, headers: gh.apiHeaders(token) });
     if (res.status !== 200) {
-      throw new Error(t("errors.downloadFailedAt", t("errors.what.githubRelease"), releaseUrl, res.status));
+      throw appError("errors.downloadFailedAt", { key: "errors.what.githubRelease" }, releaseUrl, res.status);
     }
     return gh.parseGithubRelease(res.text);
   }
@@ -52,7 +52,7 @@ export async function fetchLatestRelease(
     const releaseUrl = gitea.latestReleaseUrl(ref);
     const res = await http({ url: releaseUrl, headers: gitea.authHeaders(token) });
     if (res.status !== 200) {
-      throw new Error(t("errors.downloadFailedAt", t("errors.what.giteaRelease"), releaseUrl, res.status));
+      throw appError("errors.downloadFailedAt", { key: "errors.what.giteaRelease" }, releaseUrl, res.status);
     }
     return gitea.parseGiteaRelease(res.text);
   }
@@ -74,9 +74,7 @@ export async function fetchLatestRelease(
     manifestRes = await http({ url: rawFileUrl(src, "manifest.json"), headers: {} });
   }
   if (manifestRes.status !== 200) {
-    throw new Error(
-      t("errors.downloadFailedAt", "manifest.json", rawFileUrl({ ref, gitRef: zweige[0] }, "manifest.json"), ersterFehler),
-    );
+    throw appError("errors.downloadFailedAt", "manifest.json", rawFileUrl({ ref, gitRef: zweige[0] }, "manifest.json"), ersterFehler);
   }
   const manifest = JSON.parse(manifestRes.text) as { version?: unknown };
   const version = typeof manifest.version === "string" ? manifest.version : "0.0.0";
@@ -106,7 +104,7 @@ export async function fetchReleasesSince(
     const url = gh.releasesListUrl(ref);
     const res = await http({ url, headers: gh.apiHeaders(token) });
     if (res.status !== 200) {
-      throw new Error(t("errors.downloadFailedAt", t("errors.what.githubReleaseList"), url, res.status));
+      throw appError("errors.downloadFailedAt", { key: "errors.what.githubReleaseList" }, url, res.status);
     }
     return releasesSince(installedVersion, gh.parseGithubReleaseList(res.text));
   }
@@ -114,7 +112,7 @@ export async function fetchReleasesSince(
     const url = gitea.releasesListUrl(ref);
     const res = await http({ url, headers: gitea.authHeaders(token) });
     if (res.status !== 200) {
-      throw new Error(t("errors.downloadFailedAt", t("errors.what.giteaReleaseList"), url, res.status));
+      throw appError("errors.downloadFailedAt", { key: "errors.what.giteaReleaseList" }, url, res.status);
     }
     return releasesSince(installedVersion, gitea.parseGiteaReleaseList(res.text));
   }
@@ -175,10 +173,10 @@ export async function fetchPluginFiles(
 
   for (const name of ["main.js", "manifest.json"]) {
     const asset = findAsset(name);
-    if (!asset) throw new Error(t("errors.requiredAssetMissing", name));
+    if (!asset) throw appError("errors.requiredAssetMissing", name);
     const res = await http(buildAssetRequest(ref, asset, token));
     if (res.status !== 200) {
-      throw new Error(t("errors.downloadFailed", name, res.status));
+      throw appError("errors.downloadFailed", name, res.status);
     }
     const data = new Uint8Array(res.arrayBuffer);
     files.push({ name, data: res.arrayBuffer });
@@ -193,12 +191,12 @@ export async function fetchPluginFiles(
       files.push({ name: "styles.css", data: res.arrayBuffer });
       verdicts.push(verifyChecksum(checksums, "styles.css", data));
     } else if (res.status !== 404) {
-      throw new Error(t("errors.downloadFailed", "styles.css", res.status));
+      throw appError("errors.downloadFailed", "styles.css", res.status);
     }
   }
 
   const manifestFile = files.find((f) => f.name === "manifest.json");
-  if (!manifestFile) throw new Error(t("errors.manifestNotLoaded"));
+  if (!manifestFile) throw appError("errors.manifestNotLoaded");
   const manifestText = new TextDecoder().decode(manifestFile.data);
   const manifest = parsePluginManifest(manifestText);
 

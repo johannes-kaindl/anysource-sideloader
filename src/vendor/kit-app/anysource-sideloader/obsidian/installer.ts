@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.117.0, src/apps/anysource-sideloader/obsidian/installer.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.122.0, src/apps/anysource-sideloader/obsidian/installer.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { App } from "obsidian";
 import { ensureDir } from "../../../code-kit/ensure-dir";
 import { parsePluginManifest, pluginDir, type PluginManifestData } from "../core/install";
@@ -74,6 +74,19 @@ export async function readInstalledManifest(
   const text = await port.readText(`${dir}/manifest.json`);
   if (text === null) return null;
   return parsePluginManifest(text);
+}
+
+/** Was unter dem Plugin-Ordner wirklich liegt: `present` mit Version, `missing` ohne `manifest.json`, `unreadable`, wenn das Manifest nicht
+ *  gelesen oder nicht verstanden wird. Wirft nicht. Einstellungs-Tab und CLI-Aktion `list` rufen beide hier. */
+export type DiskState = { state: "present"; version: string } | { state: "missing" | "unreadable"; version: null };
+
+export async function readDiskState(port: VaultFilePort, configDir: string, id: string): Promise<DiskState> {
+  try {
+    const manifest = await readInstalledManifest(port, configDir, id);
+    return manifest ? { state: "present", version: manifest.version } : { state: "missing", version: null };
+  } catch {
+    return { state: "unreadable", version: null };
+  }
 }
 
 export async function removePlugin(port: VaultFilePort, configDir: string, id: string): Promise<void> {

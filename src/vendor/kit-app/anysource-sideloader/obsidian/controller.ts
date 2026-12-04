@@ -1,13 +1,15 @@
-// vendored from obsidian-kit@0.117.0, src/apps/anysource-sideloader/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.122.0, src/apps/anysource-sideloader/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Zustand und Verdrahtung der App: Einstellungen, Schlüsselbund, HTTP-Port, Befehle, Einstellungs-Tab und Startprüfung. Aus anysource-sideloader@0.7.0 `src/main.ts` gehoben (Welle 41). */
 import { Notice, type Plugin } from "obsidian";
 import { openPluginSettings } from "../../../kit-obsidian/plugin-settings";
 import { obsidianSecretStore, secretStorageAvailable } from "../../../kit-obsidian/secrets";
+import type { CliRegistration } from "../../../kit-obsidian/cli-actions";
 import { installUpdateOnShow } from "../../../kit-obsidian/settings_walker";
 import { MemorySecretStore, type SecretStore } from "../../../code-kit/secrets";
 import type { HttpPort } from "../core/forge/types";
 import { DEFAULT_SETTINGS, loadSettings, type SideloaderSettings } from "../core/settings";
 import { t } from "../strings";
+import { registerSideloaderCli } from "./cli";
 import { askInstallUrl, checkAllUpdates, checkUpdatesWithNotices, installFromUrl, reportFlowError, type FlowContext } from "./flows";
 import { obsidianHttp } from "./http";
 import { SideloaderSettingTab, type SettingsHost } from "./settings-tab";
@@ -21,6 +23,8 @@ export class SideloaderController implements SettingsHost {
   private http: HttpPort = obsidianHttp();
   /** Referenz, um den Tab nach Ablaeufen ausserhalb der UI neu zeichnen zu lassen. */
   private settingsTab: SideloaderSettingTab | null = null;
+  /** Ergebnis der Anmeldung am Obsidian-CLI; unter 1.12.2 `available: false`. */
+  cli!: CliRegistration;
 
   constructor(readonly plugin: Plugin) {}
 
@@ -35,6 +39,7 @@ export class SideloaderController implements SettingsHost {
     // selbst neu (Floor 1.15.1, ohne `display()`); ohne den Haken stuende dort nach einer Aenderung am Plugin-Ordner der alte Stand.
     plugin.register(installUpdateOnShow(this.settingsTab));
     this.registerCommands();
+    this.cli = registerSideloaderCli(this);
 
     if (this.settings.checkOnStartup) {
       plugin.app.workspace.onLayoutReady(() => {

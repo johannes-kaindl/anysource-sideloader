@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.117.0, src/apps/anysource-sideloader/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.122.0, src/apps/anysource-sideloader/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Einstellungs-Tab: `getSettingDefinitions()` ist die einzige Struktur, der Host zeichnet daraus (Floor 1.15.1, kein `display()`).
 import {
   App,
@@ -15,7 +15,7 @@ import { catalogEntryState, filterCatalogEntries, type CatalogEntryState } from 
 import * as gitea from "../core/forge/gitea";
 import * as gh from "../core/forge/github";
 import type { RepoRef } from "../core/forge/types";
-import { adapterFilePort, readInstalledManifest } from "./installer";
+import { adapterFilePort, readDiskState } from "./installer";
 import { resolveHostToken } from "./tokens";
 import type { SecretStore } from "../../../code-kit/secrets";
 import {
@@ -154,8 +154,8 @@ export class SideloaderSettingTab extends PluginSettingTab {
     ]);
     const neu = new Map<string, string>();
     for (const id of ids) {
-      const m = await readInstalledManifest(port, this.app.vault.configDir, id).catch(() => null);
-      if (m) neu.set(id, m.version);
+      const { version } = await readDiskState(port, this.app.vault.configDir, id);
+      if (version !== null) neu.set(id, version);
     }
     const unveraendert =
       neu.size === this.installiert.size && [...neu].every(([k, v]) => this.installiert.get(k) === v);

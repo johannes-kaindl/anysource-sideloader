@@ -1,10 +1,12 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { Plugin } from "obsidian";
+import { runCli } from "../vendor/kit/obsidian-mock";
 import AnySourceSideloaderPlugin from "../../src/main";
 import { ANYSOURCE_SIDELOADER_CSS } from "../../src/vendor/kit-app/anysource-sideloader/css";
 import { SETTING_BODY_HOST_CSS } from "../../src/vendor/kit-obsidian/setting-body-host";
 import { DEFAULT_CATALOG_URL } from "../../src/vendor/kit-app/anysource-sideloader/core/settings";
+import { validateCliEnvelope, validateCliStatus } from "../../src/vendor/code-kit/cli-contract";
 
 // Die Fachtests laufen im Kit (`tests/apps/anysource-sideloader/`). Hier steht nur, was das Plugin selbst verdrahtet und zusagt.
 describe("Verdrahtung", () => {
@@ -16,6 +18,20 @@ describe("Verdrahtung", () => {
     expect(p.commands.map((c) => c.id)).toEqual(["open-store", "check-updates", "install-from-url"]);
     expect(p.settingTabs).toHaveLength(1);
     expect(plugin.controller?.settings.catalogs).toEqual([DEFAULT_CATALOG_URL]);
+  });
+
+  it("onload meldet die Befehle am Obsidian-CLI ohne Mangel an, jede Aktion antwortet im Vertrag", async () => {
+    const app = { workspace: { onLayoutReady: () => undefined }, secretStorage: undefined, vault: { configDir: ".obsidian" } };
+    const plugin = new AnySourceSideloaderPlugin(app as never, { id: "anysource-sideloader", version: "0.0.0" } as never);
+    await plugin.onload();
+    expect(plugin.controller?.cli.defects).toEqual([]);
+    expect(validateCliStatus(JSON.parse(await runCli(plugin, "anysource-sideloader:status", { format: "json" })))).toEqual([]);
+    // Ohne verfolgtes Plugin: die zwei Sammel-Aktionen antworten ruhig, die zwei mit Pflicht-ID nennen den fehlenden Parameter.
+    for (const [action, ok] of [["list", true], ["outdated", true], ["release-notes", false], ["preview-update", false]] as const) {
+      const answer = JSON.parse(await runCli(plugin, `anysource-sideloader:${action}`, { format: "json" })) as { ok: boolean };
+      expect(validateCliEnvelope(answer), action).toEqual([]);
+      expect(answer.ok, action).toBe(ok);
+    }
   });
 
   it("styles.css trägt ANYSOURCE_SIDELOADER_CSS und SETTING_BODY_HOST_CSS wortgleich (sonst `npm run styles`)", () => {

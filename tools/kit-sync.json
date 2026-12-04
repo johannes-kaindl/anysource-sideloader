@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.117.0"
+      "ref": "690ec7043bd4c7f0ac6255f1191d4b0e232835b7"
     },
     "code-kit": {
-      "ref": "0.97.0"
+      "ref": "0.103.0"
     }
   },
   "targets": [
@@ -24,7 +24,8 @@
         "ensure-dir",
         "timeout",
         "redact",
-        "regexp-escape"
+        "regexp-escape",
+        "cli-contract"
       ]
     },
     {
@@ -70,7 +71,8 @@
         "plugin-language",
         "dom-guard",
         "clock",
-        "request"
+        "request",
+        "cli-actions"
       ],
       "rewrite": [
         [
@@ -122,7 +124,8 @@
         "catalog-match",
         "plan",
         "install",
-        "version"
+        "version",
+        "address"
       ],
       "vendorJson": "src/vendor/kit-app/anysource-sideloader",
       "rewrite": [
@@ -160,6 +163,7 @@
       "source": "obsidian-kit",
       "from": "src/apps/anysource-sideloader/obsidian",
       "modules": [
+        "cli",
         "controller",
         "flows",
         "http",

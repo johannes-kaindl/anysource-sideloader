@@ -1,7 +1,7 @@
-// vendored from obsidian-kit@0.117.0, src/apps/anysource-sideloader/core/install.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.122.0, src/apps/anysource-sideloader/core/install.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { sha256Hex } from "../../../code-kit/sha256";
 import { isValidPluginId } from "../../../kit/plugin-id";
-import { t } from "../strings";
+import { appError } from "../strings";
 
 /** Pfadsicherheit einer Plugin-ID: die Prüfung des Kits (`obsidian-kit` `pure/plugin-id`). Wer IDs vergleicht, nimmt `samePluginId`. */
 export { isValidPluginId, samePluginId } from "../../../kit/plugin-id";
@@ -10,14 +10,14 @@ export interface PluginManifestData { id: string; name: string; version: string;
 
 export function parsePluginManifest(jsonText: string): PluginManifestData {
   const m = JSON.parse(jsonText) as { id?: unknown; name?: unknown; version?: unknown; minAppVersion?: unknown };
-  if (typeof m.id !== "string" || !isValidPluginId(m.id)) throw new Error(t("errors.manifestInvalidId"));
-  if (typeof m.name !== "string" || typeof m.version !== "string") throw new Error(t("errors.manifestMissingFields"));
+  if (typeof m.id !== "string" || !isValidPluginId(m.id)) throw appError("errors.manifestInvalidId");
+  if (typeof m.name !== "string" || typeof m.version !== "string") throw appError("errors.manifestMissingFields");
   return { id: m.id, name: m.name, version: m.version,
     minAppVersion: typeof m.minAppVersion === "string" ? m.minAppVersion : undefined };
 }
 
 export function pluginDir(configDir: string, id: string): string {
-  if (!isValidPluginId(id)) throw new Error(t("errors.invalidPluginId", id));
+  if (!isValidPluginId(id)) throw appError("errors.invalidPluginId", id);
   return `${configDir}/plugins/${id}`;
 }
 

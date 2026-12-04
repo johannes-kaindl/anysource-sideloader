@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.117.0, src/apps/anysource-sideloader/obsidian/flows.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.122.0, src/apps/anysource-sideloader/obsidian/flows.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Anwendungsfaelle (Task-13-Brief): View und Commands rufen ausschliesslich diese
 // Funktionen auf. Kein View-/Panel-DOM-Code hier — nur Confirm-Dialoge (Kit) und Notice
 // duerfen UI anfassen, alles andere ist reine Ablauflogik ueber core/*.
@@ -10,7 +10,7 @@ import { detectForge, fetchLatestRelease, fetchPluginFiles, fetchReleasesSince, 
 import { pluginDir, samePluginId } from "../core/install";
 import type { HttpPort, ReleaseInfo, RepoRef } from "../core/forge/types";
 import type { ManagedPlugin, ReleasePin, SideloaderSettings } from "../core/settings";
-import { fasseFehlerZusammen, planUpdates, type UpdateCheckResult } from "../core/plan";
+import { fasseFehlerZusammen, planUpdates, releaseReplaced, type UpdateCheckResult } from "../core/plan";
 import { isNewer } from "../core/version";
 import { sha256Hex } from "../../../code-kit/sha256";
 import { errorMessage } from "../../../code-kit/error-message";
@@ -43,7 +43,7 @@ function resolveToken(ctx: FlowContext, ref: RepoRef): string | null {
   return resolveHostToken(ctx.settings, ctx.secretStore, new URL(ref.baseUrl).host);
 }
 
-function excerpt(notes: string, maxLen = 240): string {
+export function excerpt(notes: string, maxLen = 240): string {
   const trimmed = notes.trim();
   if (trimmed === "") return "";
   return trimmed.length > maxLen ? `${trimmed.slice(0, maxLen)}…` : trimmed;
@@ -55,13 +55,12 @@ function pinOf(fetched: FetchedPlugin): ReleasePin | undefined {
   return main ? { version: fetched.manifest.version, mainSha256: sha256Hex(new Uint8Array(main.data)) } : undefined;
 }
 
-/** Ein Release, das unter derselben Version andere `main.js`-Bytes liefert als beim letzten Installieren, verlangt eine eigene
- *  Bestätigung. Ohne Pin (alte Einträge, übernommene Plugins) oder bei anderer Version gibt es nichts zu vergleichen. */
+/** Ein Release, das unter derselben Version andere `main.js`-Bytes liefert als beim letzten Installieren (`releaseReplaced`), verlangt eine
+ *  eigene Bestätigung. */
 async function confirmReleaseUnchanged(ctx: FlowContext, known: ManagedPlugin | undefined, fetched: FetchedPlugin, confirmLabel: string): Promise<boolean> {
-  const now = pinOf(fetched);
-  if (!known?.pin || !now || known.pin.version !== now.version || known.pin.mainSha256 === now.mainSha256) return true;
+  if (!releaseReplaced(known, pinOf(fetched))) return true;
   return confirmAction(ctx.app, {
-    title: t("confirm.releaseChangedTitle", fetched.manifest.id, now.version),
+    title: t("confirm.releaseChangedTitle", fetched.manifest.id, fetched.manifest.version),
     message: [t("confirm.releaseChangedMessage")],
     confirmLabel,
     cancelLabel: t("confirm.cancel"),
@@ -223,23 +222,34 @@ export interface CheckAllUpdatesResult {
   errors: Array<{ id: string; message: string }>;
 }
 
-/** checkAllUpdates: pro ManagedPlugin fetchLatestRelease — ein fehlgeschlagener Fetch
- *  wird gesammelt, nicht abgebrochen (eine tote Quelle darf die anderen nicht blockieren).
- *  planUpdates traegt dann availableVersion nach (null = aktuell) und persistiert. Die
- *  Notice fuer den Nutzer macht der Aufrufer (Command/Startup-Check), nicht dieser Flow. */
-export async function checkAllUpdates(ctx: FlowContext): Promise<CheckAllUpdatesResult> {
-  const latest = new Map<string, ReleaseInfo>();
-  const errors: Array<{ id: string; message: string }> = [];
+export interface LatestReleases {
+  latest: Map<string, ReleaseInfo>;
+  errors: Array<{ id: string; error: unknown }>;
+}
 
-  for (const plugin of ctx.settings.plugins) {
+/** Fragt je Plugin das neueste Release seiner Quelle ab, der Reihe nach (Ratenbegrenzung). Liest nur: weder Einstellungen noch Vault werden
+ *  berührt. Ein fehlgeschlagener Fetch wird gesammelt, nicht abgebrochen (eine tote Quelle darf die anderen nicht blockieren). Der
+ *  Update-Befehl (`checkAllUpdates`) und die CLI-Aktion `outdated` rufen beide hier. */
+export async function lookUpLatest(ctx: FlowContext, plugins: readonly ManagedPlugin[]): Promise<LatestReleases> {
+  const latest = new Map<string, ReleaseInfo>();
+  const errors: LatestReleases["errors"] = [];
+
+  for (const plugin of plugins) {
     try {
       const token = resolveToken(ctx, plugin.ref);
       const release = await fetchLatestRelease(ctx.http, plugin.ref, token);
       latest.set(plugin.id, release);
-    } catch (err) {
-      errors.push({ id: plugin.id, message: errorMessage(err) });
+    } catch (error) {
+      errors.push({ id: plugin.id, error });
     }
   }
+  return { latest, errors };
+}
+
+/** checkAllUpdates: `lookUpLatest` ueber alle ManagedPlugins; planUpdates traegt dann availableVersion nach (null = aktuell) und
+ *  persistiert. Die Notice fuer den Nutzer macht der Aufrufer (Command/Startup-Check), nicht dieser Flow. */
+export async function checkAllUpdates(ctx: FlowContext): Promise<CheckAllUpdatesResult> {
+  const { latest, errors } = await lookUpLatest(ctx, ctx.settings.plugins);
 
   const results = planUpdates(ctx.settings.plugins, latest);
   const availableById = new Map(results.map((r) => [r.id, r.available]));
@@ -248,7 +258,7 @@ export async function checkAllUpdates(ctx: FlowContext): Promise<CheckAllUpdates
   }
   await ctx.saveSettings();
 
-  return { results, errors };
+  return { results, errors: errors.map((e) => ({ id: e.id, message: errorMessage(e.error) })) };
 }
 
 /** Check-Knopf einer einzelnen Zeile im Installed-Panel: derselbe Fetch wie
@@ -284,6 +294,30 @@ export async function fetchReleaseNotesFor(
   return releases.map((r) => ({ version: r.version, notes: r.notes }));
 }
 
+/** Was ein Update dieses Plugins mitbrächte, geladen in den Speicher und geprüft, ohne zu fragen oder zu schreiben. */
+export interface UpdateInspection {
+  fetched: FetchedPlugin;
+  /** Die Quelle liefert eine andere Manifest-ID: das Update wird abgelehnt. */
+  idChanged: boolean;
+  /** Prüfsummen-Datei vorhanden und abweichend: das Update wird abgelehnt. */
+  checksumMismatch: boolean;
+  /** Gleiche Version, andere `main.js` als beim letzten Installieren: die Oberfläche fragt eigens nach. */
+  replaced: boolean;
+}
+
+/** Die Befunde vor jedem Update. `applyUpdate` und die CLI-Vorschau `preview-update` rufen beide hier. */
+export async function inspectUpdate(ctx: FlowContext, plugin: ManagedPlugin): Promise<UpdateInspection> {
+  const token = resolveToken(ctx, plugin.ref);
+  const release = await fetchLatestRelease(ctx.http, plugin.ref, token);
+  const fetched = await fetchPluginFiles(ctx.http, plugin.ref, release, token);
+  return {
+    fetched,
+    idChanged: fetched.manifest.id !== plugin.id,
+    checksumMismatch: fetched.checksums === "mismatch",
+    replaced: releaseReplaced(plugin, pinOf(fetched)),
+  };
+}
+
 /** applyUpdate: wie installFromUrl ab fetchPluginFiles, mit zwei Sicherheits-Zusatzkanten:
  *  ein id-Wechsel der Quelle bricht VOR jedem Schreiben ab (sonst wuerde unter dem neuen
  *  id-Ordner ein voellig anderes Plugin installiert, waehrend das erwartete Update
@@ -292,16 +326,14 @@ export async function applyUpdate(ctx: FlowContext, id: string): Promise<void> {
   const plugin = ctx.settings.plugins.find((p) => p.id === id);
   if (!plugin) return;
 
-  const token = resolveToken(ctx, plugin.ref);
-  const release = await fetchLatestRelease(ctx.http, plugin.ref, token);
-  const fetched = await fetchPluginFiles(ctx.http, plugin.ref, release, token);
+  const { fetched, idChanged, checksumMismatch } = await inspectUpdate(ctx, plugin);
 
-  if (fetched.manifest.id !== id) {
+  if (idChanged) {
     new Notice(t("confirm.idChanged", id, fetched.manifest.id));
     return;
   }
 
-  if (fetched.checksums === "mismatch") {
+  if (checksumMismatch) {
     new Notice(t("notices.checksumMismatch"));
     return;
   }
