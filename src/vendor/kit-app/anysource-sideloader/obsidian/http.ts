@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.122.0, src/apps/anysource-sideloader/obsidian/http.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.125.0, src/apps/anysource-sideloader/obsidian/http.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** `HttpPort` des Kerns über das Kit: `requestWithTimeout` statt rohem `requestUrl`, damit ein stockender Download nicht ewig hängt und Fehlertexte ohne Token ankommen. Ein Status außerhalb 2xx ist eine Antwort (der Kern liest den Status), Netzfehler und Frist werfen. */
 import { requestWithTimeout, type RequestWithTimeoutOptions } from "../../../kit-obsidian/request";
 import type { HttpPort } from "../core/forge/types";

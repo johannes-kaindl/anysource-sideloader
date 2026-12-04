@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.122.0, src/apps/anysource-sideloader/core/forge/raw.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.125.0, src/apps/anysource-sideloader/core/forge/raw.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { RepoRef } from "./types";
 
 export interface RawSource { ref: RepoRef; gitRef: string; }   // gitRef = Branch oder Tag, Default "HEAD" -> "main"
