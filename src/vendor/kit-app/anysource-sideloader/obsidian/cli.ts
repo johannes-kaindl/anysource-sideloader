@@ -187,7 +187,7 @@ async function outdated(host: SideloaderController, call: CliCall): Promise<CliO
     const checked = plugins.length - failed.length;
     const missed = failed.length === 0 ? "" : `; ${count(failed.length, "plugin")} could not be checked`;
     return {
-      summary: `${updates.length} of ${count(checked, "checked plugin")} ${updates.length === 1 ? "has" : "have"} a newer release${missed}. Nothing was recorded.`,
+      summary: `Checked ${count(checked, "plugin")}, newer releases found: ${updates.length}${missed}. Nothing was recorded.`,
       effect: "none",
       details: [...updates.map((u) => `${u.id}: ${u.recorded_version} -> ${u.available_version}`), ...failedLines],
       data: { checked, updates, failed },
