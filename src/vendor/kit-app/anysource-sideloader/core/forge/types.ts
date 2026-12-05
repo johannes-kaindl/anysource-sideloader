@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.125.0, src/apps/anysource-sideloader/core/forge/types.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.131.0, src/apps/anysource-sideloader/core/forge/types.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 export type ForgeKind = "github" | "gitea" | "raw";
 export interface RepoRef { kind: ForgeKind; baseUrl: string; owner: string; repo: string; }
 export interface AssetRef { name: string; downloadUrl: string; apiUrl?: string; }

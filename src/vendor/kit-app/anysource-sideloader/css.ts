@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.125.0, src/apps/anysource-sideloader/css.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.131.0, src/apps/anysource-sideloader/css.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Das Stylesheet des Sideloaders (Präfix `asl-`, nur Theme-Variablen). Das Plugin kopiert `ANYSOURCE_SIDELOADER_CSS` in seine `styles.css`; die eigenen Regeln stehen als Literal, die Kit-Blöcke werden zusammengesetzt statt abgeschrieben. */
 import { PROMPT_TEXT_CSS } from "../../kit-obsidian/prompt-text";
 import { STATUS_INDICATOR_CSS } from "../../kit-obsidian/status-indicator";

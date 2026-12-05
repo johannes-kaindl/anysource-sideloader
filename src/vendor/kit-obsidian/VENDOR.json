@@ -1,7 +1,7 @@
 {
   "source": "obsidian-kit",
-  "version": "0.125.0",
-  "sha": "950c035",
+  "version": "0.131.0",
+  "sha": "69c04ad",
   "vendored": "confirm.ts, settings_walker.ts, setting-body-host.ts, folder-suggest.ts, secrets.ts, help-setting.ts, status-indicator.ts, prompt-text.ts, plugin-settings.ts, plugin-language.ts, dom-guard.ts, clock.ts, request.ts, cli-actions.ts",
   "license": "AGPL-3.0-or-later"
 }

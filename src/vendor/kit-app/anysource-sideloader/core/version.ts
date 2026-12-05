@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.125.0, src/apps/anysource-sideloader/core/version.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.131.0, src/apps/anysource-sideloader/core/version.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 export function normalizeVersion(tagOrVersion: string): string {
   // Task M13: nur ein fuehrendes "v" VOR einer Ziffer ist ein Tag-Praefix (v1.2.3). Ohne
   // das Lookahead wuerde z.B. "version-1.2" zu "ersion-1.2" verstuemmelt.
