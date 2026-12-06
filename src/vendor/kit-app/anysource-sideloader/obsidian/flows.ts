@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.131.0, src/apps/anysource-sideloader/obsidian/flows.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.136.0, src/apps/anysource-sideloader/obsidian/flows.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Anwendungsfaelle (Task-13-Brief): View und Commands rufen ausschliesslich diese
 // Funktionen auf. Kein View-/Panel-DOM-Code hier — nur Confirm-Dialoge (Kit) und Notice
 // duerfen UI anfassen, alles andere ist reine Ablauflogik ueber core/*.
@@ -18,6 +18,7 @@ import { t } from "../strings";
 import type { SecretStore } from "../../../code-kit/secrets";
 import { resolveHostToken } from "./tokens";
 import { adapterFilePort, enablePlugin, reloadIfEnabled, removePlugin, writePluginFiles } from "./installer";
+import { capText } from "../../../code-kit/text-clip";
 
 /** Zeigt einen Fehler eines Ablaufs als Notice. Die Aufrufer starten die Abläufe mit `void` aus einem Klick; ohne diesen
  *  Fang blieb ein HTTP-Fehler beim Installieren oder Aktualisieren unsichtbar (Funktions-Inventur 2026-10-07). */
@@ -44,9 +45,7 @@ function resolveToken(ctx: FlowContext, ref: RepoRef): string | null {
 }
 
 export function excerpt(notes: string, maxLen = 240): string {
-  const trimmed = notes.trim();
-  if (trimmed === "") return "";
-  return trimmed.length > maxLen ? `${trimmed.slice(0, maxLen)}…` : trimmed;
+  return capText(notes.trim(), maxLen);
 }
 
 /** Pin der gerade geladenen Dateien: Version und SHA-256 der `main.js`. */

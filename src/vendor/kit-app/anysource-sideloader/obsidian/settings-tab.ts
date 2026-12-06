@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.131.0, src/apps/anysource-sideloader/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.136.0, src/apps/anysource-sideloader/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Einstellungs-Tab: `getSettingDefinitions()` ist die einzige Struktur, der Host zeichnet daraus (Floor 1.15.1, kein `display()`).
 import {
   App,
@@ -34,7 +34,9 @@ import { Notice } from "obsidian";
 import { t } from "../strings";
 import { getLang } from "../../../code-kit/i18n";
 import { errorMessage } from "../../../code-kit/error-message";
-import { helpSettingDefinitionFor } from "../../../kit-obsidian/help-setting";
+import { namedListSettingDefinition } from "../../../kit-obsidian/named-list-settings";
+import { installSettingsOverviewRefresh, settingsOverviewDefinitions, type SettingsArea } from "../../../kit-obsidian/settings-overview";
+import { refreshSettingsTab, settingBodyHost } from "../../../kit-obsidian/settings_walker";
 import { buildStatus, paintStatus, type StatusPhase } from "../../../kit-obsidian/status-indicator";
 
 /** Was der Tab vom Plugin braucht; die App erfüllt es mit `SideloaderController`. */
@@ -65,6 +67,7 @@ export class SideloaderSettingTab extends PluginSettingTab {
     private readonly host: SettingsHost,
   ) {
     super(app, host.plugin);
+    installSettingsOverviewRefresh(this, () => this.areas());
   }
 
   // ── Asynchrone Daten in einer synchronen Struktur ────────────────────────
@@ -87,21 +90,22 @@ export class SideloaderSettingTab extends PluginSettingTab {
   private installiert = new Map<string, string>();
   private suche = "";
   /**
-   * Der Inhalt der beiden „Add“-Felder — im TAB, nicht im Aufbau.
+   * Der Inhalt des „Add host“-Felds — im TAB, nicht im Aufbau.
    *
-   * Bis 2026-09-02 waren das Closure-Variablen in `catalogItems()`/`tokenItems()`. Die
-   * legt `getSettingDefinitions()` bei JEDEM Aufbau neu und leer an, und der Tab zeichnet
+   * Bis 2026-09-02 waren das Closure-Variablen in `tokenItems()`. Die legt
+   * `getSettingDefinitions()` bei JEDEM Aufbau neu und leer an, und der Tab zeichnet
    * sich bei mehreren Anlaessen neu (Katalog fertig geladen, Platten-Bestand geaendert,
    * nach jedem Flow). Wer tippte, waehrend der Katalog lud, klickte danach auf „Add“ und
    * trug nichts ein — gemessen am GUI-Smoke (`hostSecrets` blieb leer, das Eingabefeld war
    * ein anderes DOM-Element: `selbesFeld: false`), aber ein Fehler des Produkts.
+   * (Die Katalog-URLs gehen seit Runde 2 ueber das Fenster des Kit-Listen-Editors, dessen
+   * Entwurf ein Neuzeichnen der Seite nicht beruehrt.)
    *
    * ⚠️ Der naheliegende Weg — das Neuzeichnen aufschieben, solange ein Feld den Fokus hat —
    * ist gemessen falsch: das Suchfeld in „Browse catalogs“ stoesst bei JEDEM Tastendruck
    * selbst ein `refresh()` an (es filtert die Liste). Ein Fokus-Guard haette die Suche
    * stillgelegt. Deshalb der Zustand, nicht der Aufschub.
    */
-  private pendingCatalog = "";
   private pendingHost = "";
 
   private async ladeKatalog(): Promise<void> {
@@ -238,105 +242,103 @@ export class SideloaderSettingTab extends PluginSettingTab {
   // `settingBodyHost(setting)` der Rueckweg — der Umbau ist auf die beiden
   // `*Items()`-Methoden begrenzt.
   //
-  // Mehrzeilige Listen entstehen deshalb als **Gruppe mit je einer Definition pro Zeile**.
-  // Die nativen Listen-Affordanzen (`type: "list"` mit `onDelete`/`addItem`) bleiben
-  // ungenutzt: eine Zeile, die ihren Loeschknopf selbst traegt, braucht sie nicht.
+  // Mehrzeilige Listen mit Zeilenknoepfen (Zugriffstokens, Updates, Installierte) entstehen deshalb als
+  // **lose Zeilen mit je einer Definition pro Zeile**. Die abonnierten Kataloge sind seit Runde 2 die Kit-Liste
+  // (`namedListSettingDefinition`, K6: `type: "list"` mit `onDelete`/`onReorder`/`addItem`), weil ihre Zeile nur
+  // einen Namen traegt und das Bearbeiten ins Fenster gehoert.
   getSettingDefinitions(): SettingDefinitionItem<keyof SideloaderSettings>[] {
     // Der Platten-Zustand wird bei JEDEM Aufbau frisch gelesen. Async, und `ladeInstallierte`
     // loest nur bei ECHTER Aenderung ein `refresh()` aus — sonst baute der Aufbau sich selbst neu.
     void this.ladeInstallierte().catch(() => undefined);
+    // Das Anstossen des Katalog-Ladens gehoert HIERHER und nicht in `browseItems()`: `areas()` wird auch
+    // vom Kit-Haken gelesen (vor und nach `setControlValue`) und soll nur lesen.
+    this.katalogAnstossen();
+    return settingsOverviewDefinitions({ help: { repo: "anysource-sideloader" }, areas: this.areas(), lang: getLang() }) as SettingDefinitionItem<keyof SideloaderSettings>[];
+  }
+
+  /** Die Seite nach Bereichen (Einstellungs-Angleichung Runde 2): Fachbereiche Updates, Installierte Plugins und Kataloge, dann Verbindung (Zugriffstokens).
+   *  Die Zeilen je Plugin und je Katalog stehen lose in ihrem Bereich, die Ueberschriften setzt die Kit-Uebersicht. Mit Daten (ab 20 Zeilen, etwa 22 verwaltete Plugins) zeichnet sie
+   *  stattdessen je Bereich eine Unterseite. */
+  private areas(): SettingsArea[] {
     return [
-      // UI-STANDARD §8: die Hilfe-Zeile steht vor jeder Gruppe und jeder Zeile.
-      helpSettingDefinitionFor({ repo: "anysource-sideloader", lang: getLang() }),
-      {
-        name: t("settings.checkOnStartup.name"),
-        desc: t("settings.checkOnStartup.desc"),
-        control: { type: "toggle", key: "checkOnStartup" },
-      },
-      {
-        // Der Knopf, den Johannes gesucht hat. Er sitzt bewusst AUCH hier und nicht nur im
-        // Hub: die Einstellungen sind der Ort, an dem man nach „wie loese ich das aus“
-        // sucht. Beide Wege rufen denselben Flow — zwei Knoepfe, eine Wahrheit.
-        name: t("settings.checkUpdates.name"),
-        desc: t("settings.checkUpdates.desc"),
-        render: (row: Setting) => {
-          // Der Traeger wird bei JEDEM Zeichnen frisch gesetzt und sofort befuellt — so
-          // ueberlebt ein laufender Zustand das Neuzeichnen der Zeile.
-          this.pruefStatusEl = row.controlEl.createSpan({ cls: "asl-check-status" });
-          this.zeichnePruefStatus();
-          row.addButton((btn) =>
-            btn.setButtonText(t("settings.checkUpdatesButton")).onClick(() => {
-              // ⚠️ Hier NICHT den Flow direkt aufrufen und NICHT `setDisabled` setzen.
-              //
-              // Gemessen 2026-09-01 (Obsidian 1.13.7): ein Klick auf diesen Knopf fror die
-              // GESAMTE App ein — beide Renderer antworteten nicht mehr auf
-              // `Runtime.evaluate`, ohne Exception und ohne Konsolenmeldung, und
-              // `Debugger.pause` lieferte KEINEN laufenden JS-Stack. Es ist also keine
-              // JS-Endlosschleife, sondern etwas unterhalb davon; der Zustand blieb
-              // bestehen, bis Obsidian neu gestartet wurde.
-              //
-              // 2026-09-02 in sieben Laeufen getrennt (Belege in `docs/internal/SMOKE.md` § Freeze).
-              // Das Ergebnis widerlegt die urspruengliche Frage „welcher der beiden war es":
-              // KEINER der Verdaechtigen friert allein ein.
-              //
-              //   Flow im Settings-Fenster + `setDisabled(false)` im `.finally()`  → FRIERT (2×)
-              //   Flow im Settings-Fenster + `setDisabled(true)` allein            → laeuft
-              //   Flow im Settings-Fenster ohne jedes `setDisabled`                → laeuft
-              //   Flow im Settings-Fenster + `setDisabled(false)` per `setTimeout` → laeuft
-              //   Flow im Settings-Fenster + `toggleClass` im `.finally()`         → laeuft
-              //   Flow ueber den Befehl    + `setDisabled(false)` per `setTimeout` → laeuft
-              //
-              // Die beiden letzten Zeilen sind der Schluessel: gegenueber dem Defektfall
-              // unterscheidet sich die eine nur im INHALT des `finally` (toggleClass statt
-              // setDisabled), die andere nur im ZEITPUNKT (Timer statt Microtask). Beide
-              // laufen. Ausloeser ist damit genau die Konjunktion — `setDisabled` im
-              // Microtask des Flow-Promise, im Einstellungs-Fenster.
-              //
-              // Deshalb bleibt es beim Befehl: er fuehrt denselben Ablauf im
-              // Workspace-Kontext aus, und die Rueckmeldung an den Nutzer ist der
-              // `is-checking`-Indikator (§8) statt einer gesperrten Schaltflaeche. Eine
-              // DOM-Aenderung aus dem `finally` heraus ist erlaubt und gemessen
-              // unbedenklich — `setDisabled` in dieser Position ist es nicht.
-              //
-              // `app.commands` ist in `obsidian.d.ts` nicht deklariert (wie `app.plugins`,
-              // das dieses Repo an anderer Stelle schon so nutzt): schmales lokales
-              // Interface statt `any`, mit Form-Pruefung vor dem Aufruf.
-              const commands = (this.app as unknown as {
-                commands?: { executeCommandById?: (id: string) => unknown };
-              }).commands;
-              if (typeof commands?.executeCommandById === "function") {
-                commands.executeCommandById(`${this.host.plugin.manifest.id}:check-updates`);
-              }
-            }),
-          );
+      { kind: "fach", name: t("settings.area.updates"), desc: t("settings.area.updatesDesc"), items: [
+        {
+          name: t("settings.checkOnStartup.name"),
+          desc: t("settings.checkOnStartup.desc"),
+          control: { type: "toggle", key: "checkOnStartup" },
         },
+        this.checkNowItem(),
+        ...this.updateItems(),
+      ] },
+      { kind: "fach", name: t("settings.area.installed"), desc: t("settings.area.installedDesc"), items: this.installedItems() },
+      { kind: "fach", name: t("settings.catalogs.name"), desc: t("settings.area.catalogsDesc"), items: [
+        this.descItem(t("settings.catalogs.desc")),
+        this.catalogList(),
+        this.browseRow(),
+      ] },
+      { kind: "connection", items: this.tokenItems() },
+    ] as SettingsArea[];
+  }
+
+  /** Der Knopf, den Johannes gesucht hat. Er sitzt bewusst AUCH hier und nicht nur im
+   *  Hub: die Einstellungen sind der Ort, an dem man nach „wie loese ich das aus“
+   *  sucht. Beide Wege rufen denselben Flow — zwei Knoepfe, eine Wahrheit. */
+  private checkNowItem(): SettingGroupItem<keyof SideloaderSettings> {
+    return {
+      name: t("settings.checkUpdates.name"),
+      desc: t("settings.checkUpdates.desc"),
+      render: (row: Setting) => {
+        // Der Traeger wird bei JEDEM Zeichnen frisch gesetzt und sofort befuellt — so
+        // ueberlebt ein laufender Zustand das Neuzeichnen der Zeile.
+        this.pruefStatusEl = row.controlEl.createSpan({ cls: "asl-check-status" });
+        this.zeichnePruefStatus();
+        row.addButton((btn) =>
+          btn.setButtonText(t("settings.checkUpdatesButton")).onClick(() => {
+            // ⚠️ Hier NICHT den Flow direkt aufrufen und NICHT `setDisabled` setzen.
+            //
+            // Gemessen 2026-09-01 (Obsidian 1.13.7): ein Klick auf diesen Knopf fror die
+            // GESAMTE App ein — beide Renderer antworteten nicht mehr auf
+            // `Runtime.evaluate`, ohne Exception und ohne Konsolenmeldung, und
+            // `Debugger.pause` lieferte KEINEN laufenden JS-Stack. Es ist also keine
+            // JS-Endlosschleife, sondern etwas unterhalb davon; der Zustand blieb
+            // bestehen, bis Obsidian neu gestartet wurde.
+            //
+            // 2026-09-02 in sieben Laeufen getrennt (Belege in `docs/internal/SMOKE.md` § Freeze).
+            // Das Ergebnis widerlegt die urspruengliche Frage „welcher der beiden war es":
+            // KEINER der Verdaechtigen friert allein ein.
+            //
+            //   Flow im Settings-Fenster + `setDisabled(false)` im `.finally()`  → FRIERT (2×)
+            //   Flow im Settings-Fenster + `setDisabled(true)` allein            → laeuft
+            //   Flow im Settings-Fenster ohne jedes `setDisabled`                → laeuft
+            //   Flow im Settings-Fenster + `setDisabled(false)` per `setTimeout` → laeuft
+            //   Flow im Settings-Fenster + `toggleClass` im `.finally()`         → laeuft
+            //   Flow ueber den Befehl    + `setDisabled(false)` per `setTimeout` → laeuft
+            //
+            // Die beiden letzten Zeilen sind der Schluessel: gegenueber dem Defektfall
+            // unterscheidet sich die eine nur im INHALT des `finally` (toggleClass statt
+            // setDisabled), die andere nur im ZEITPUNKT (Timer statt Microtask). Beide
+            // laufen. Ausloeser ist damit genau die Konjunktion — `setDisabled` im
+            // Microtask des Flow-Promise, im Einstellungs-Fenster.
+            //
+            // Deshalb bleibt es beim Befehl: er fuehrt denselben Ablauf im
+            // Workspace-Kontext aus, und die Rueckmeldung an den Nutzer ist der
+            // `is-checking`-Indikator (§8) statt einer gesperrten Schaltflaeche. Eine
+            // DOM-Aenderung aus dem `finally` heraus ist erlaubt und gemessen
+            // unbedenklich — `setDisabled` in dieser Position ist es nicht.
+            //
+            // `app.commands` ist in `obsidian.d.ts` nicht deklariert (wie `app.plugins`,
+            // das dieses Repo an anderer Stelle schon so nutzt): schmales lokales
+            // Interface statt `any`, mit Form-Pruefung vor dem Aufruf.
+            const commands = (this.app as unknown as {
+              commands?: { executeCommandById?: (id: string) => unknown };
+            }).commands;
+            if (typeof commands?.executeCommandById === "function") {
+              commands.executeCommandById(`${this.host.plugin.manifest.id}:check-updates`);
+            }
+          }),
+        );
       },
-      {
-        type: "group",
-        heading: t("settings.sectionUpdates"),
-        items: this.updateItems(),
-      },
-      {
-        type: "group",
-        heading: t("settings.sectionInstalled"),
-        items: this.installedItems(),
-      },
-      {
-        type: "group",
-        heading: t("settings.sectionBrowse"),
-        items: this.browseItems(),
-      },
-      {
-        type: "group",
-        heading: t("settings.catalogs.name"),
-        items: this.catalogItems(),
-      },
-      {
-        type: "group",
-        heading: t("settings.tokens.name"),
-        items: this.tokenItems(),
-      },
-    ];
+    };
   }
 
   getControlValue(key: string): unknown {
@@ -351,7 +353,7 @@ export class SideloaderSettingTab extends PluginSettingTab {
   /** Neu zeichnen und dabei die Cursorposition im Textfeld halten. */
   private refresh(): void {
     const cursor = this.cursorImAktivenFeld();
-    this.update();
+    refreshSettingsTab(this);
     this.stelleCursorHer(cursor);
   }
 
@@ -559,20 +561,41 @@ export class SideloaderSettingTab extends PluginSettingTab {
     }));
   }
 
+  /** Der Cache gehoert zu einer bestimmten Abo-Liste. Aendert sie sich, ist er wertlos — sonst zeigt die Sektion
+   *  Eintraege aus einem Katalog, den es nicht mehr gibt. Danach laedt ein kalter Cache (mit mindestens einem Abo). */
+  private katalogAnstossen(): void {
+    if (this.katalog.schluessel !== JSON.stringify(this.host.settings.catalogs)) {
+      this.katalog = { stand: "kalt", eintraege: [], fehler: "", schluessel: "" };
+    }
+    if (this.host.settings.catalogs.length > 0 && this.katalog.stand === "kalt") void this.ladeKatalog();
+  }
+
   /** Katalog-Eintraege mit ihrem echten Zustand im Vault. */
+  /** „Kataloge durchsuchen“ als EINE Zeile der Seite (Zählregel der Kit-Übersicht): Suchfeld und Treffer wechseln mit dem Katalog und dem Suchtext, und die Gestalt der Seite
+   *  (Abschnitte oder Unterseiten) darf nicht beim Tippen kippen. Die Treffer zeichnet die Zeile in ihren eigenen Körper. */
+  private browseRow(): SettingGroupItem<keyof SideloaderSettings> {
+    return {
+      name: t("settings.sectionBrowse"),
+      render: (row: Setting) => {
+        row.settingEl.addClass("asl-browse");
+        const host = settingBodyHost(row);
+        const cleanups: (() => void)[] = [];
+        for (const item of this.browseItems()) {
+          const render = (item as { render?: (setting: Setting) => void | (() => void) }).render;
+          if (render === undefined) continue;
+          const done = render(new Setting(host));
+          if (typeof done === "function") cleanups.push(done);
+        }
+        return () => { for (const c of cleanups) c(); };
+      },
+    };
+  }
+
   private browseItems(): SettingGroupItem<keyof SideloaderSettings>[] {
     if (this.host.settings.catalogs.length === 0) {
       return [this.hinweisItem(t("store.noCatalogs"))];
     }
-    // Der Cache gehoert zu einer bestimmten Abo-Liste. Aendert sie sich, ist er wertlos —
-    // sonst zeigt die Sektion Eintraege aus einem Katalog, den es nicht mehr gibt.
-    if (this.katalog.schluessel !== JSON.stringify(this.host.settings.catalogs)) {
-      this.katalog = { stand: "kalt", eintraege: [], fehler: "", schluessel: "" };
-    }
-    if (this.katalog.stand !== "da") {
-      if (this.katalog.stand === "kalt") void this.ladeKatalog();
-      return [this.hinweisItem(t("settings.catalogLoading"))];
-    }
+    if (this.katalog.stand !== "da") return [this.hinweisItem(t("settings.catalogLoading"))];
     if (this.katalog.eintraege.length === 0) {
       return [this.hinweisItem(t("store.noCatalogEntries", this.katalog.fehler || "empty"))];
     }
@@ -683,68 +706,42 @@ export class SideloaderSettingTab extends PluginSettingTab {
     this.refresh();
   }
 
-  private catalogItems(): SettingGroupItem<keyof SideloaderSettings>[] {
-    const items: SettingGroupItem<keyof SideloaderSettings>[] = [
-      this.descItem(t("settings.catalogs.desc")),
-    ];
-
-    this.host.settings.catalogs.forEach((url, index) => {
-      items.push({
-        name: "",
-        render: (row: Setting) => {
-          row.settingEl.addClass("anysource-sideloader-list-row");
-          row.addText((text) =>
-            text.setValue(url).onChange((value) => {
-              this.host.settings.catalogs[index] = value.trim();
-              void this.host.saveSettings();
-            }),
-          );
-          row.addExtraButton((btn) =>
-            btn
-              .setIcon("trash-2")
-              .setTooltip(t("settings.catalogRemove"))
-              .onClick(() => {
-                void confirmAction(this.app, {
-                  title: t("confirm.removeCatalogTitle"), message: t("confirm.removeCatalogMessage", url),
-                  confirmLabel: t("confirm.remove"), cancelLabel: t("confirm.cancel"), warning: true,
-                }).then((ok) => {
-                  if (!ok) return;
-                  this.host.settings.catalogs.splice(index, 1);
-                  void this.host.saveSettings();
-                  this.refresh();
-                });
-              }),
-          );
-        },
-      });
-    });
-
-    items.push({
-      name: "",
-      render: (row: Setting) => {
-        row.settingEl.addClass("anysource-sideloader-list-row");
-        row.addText((text) =>
-          text
-            .setPlaceholder(t("settings.catalogAdd"))
-            .setValue(this.pendingCatalog)
-            .onChange((value) => {
-              this.pendingCatalog = value;
-            }),
-        );
-        row.addButton((btn) =>
-          btn.setButtonText(t("settings.catalogAdd")).onClick(() => {
-            const trimmed = this.pendingCatalog.trim();
-            if (!trimmed) return;
-            this.host.settings.catalogs.push(trimmed);
-            this.pendingCatalog = "";
-            void this.host.saveSettings();
-            this.refresh();
-          }),
-        );
+  /** Die abonnierten Kataloge als Kit-Liste (K6): eine Zeile je Katalog, Bearbeiten im Fenster, Ordnen, Loeschen mit Nachfrage.
+   *  Datenform unveraendert: `settings.catalogs` bleibt eine Liste von URLs, das Kit bekommt sie als `{ url }`. */
+  private catalogList(): SettingDefinitionItem {
+    return namedListSettingDefinition<{ url: string }>({
+      app: this.app,
+      heading: t("settings.catalogs.list"),
+      lang: getLang(),
+      items: () => this.host.settings.catalogs.map((url) => ({ url })),
+      onChange: async (list) => {
+        this.host.settings.catalogs = list.map((item) => item.url);
+        await this.host.saveSettings();
+      },
+      update: () => { refreshSettingsTab(this); },
+      name: (item) => item.url,
+      fields: [{
+        type: "text",
+        key: "url",
+        label: t("settings.catalogs.field"),
+        placeholder: "https://example.com/catalog.json",
+        required: true,
+        wide: true,
+        validate: (value) => (/^https?:\/\/\S+$/i.test(value) ? null : t("settings.catalogs.invalid")),
+      }],
+      createItem: () => ({ url: "" }),
+      texts: {
+        add: t("settings.catalogAdd"),
+        empty: t("settings.catalogs.empty"),
+        newTitle: t("settings.catalogs.new"),
+        editTitle: t("settings.catalogs.edit"),
+        deleteTitle: t("confirm.removeCatalogTitle"),
+        // Das Kit setzt den Namen an die Stelle `{name}`; der Text selbst ist der bisherige mit `{0}`.
+        deleteMessage: t("confirm.removeCatalogMessage", "{name}"),
+        delete: t("confirm.remove"),
+        cancel: t("confirm.cancel"),
       },
     });
-
-    return items;
   }
 
   private tokenItems(): SettingGroupItem<keyof SideloaderSettings>[] {

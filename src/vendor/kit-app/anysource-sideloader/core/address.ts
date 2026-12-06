@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.131.0, src/apps/anysource-sideloader/core/address.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.136.0, src/apps/anysource-sideloader/core/address.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { RepoRef } from "./forge/types";
 
 /** Die Adresse eines Repositorys ohne alles, was Zugangsdaten tragen könnte (Benutzer, Passwort, Abfrage). `null`, wenn `baseUrl` keine

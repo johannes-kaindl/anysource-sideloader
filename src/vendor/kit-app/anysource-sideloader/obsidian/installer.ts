@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.131.0, src/apps/anysource-sideloader/obsidian/installer.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.136.0, src/apps/anysource-sideloader/obsidian/installer.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { App } from "obsidian";
 import { ensureDir } from "../../../code-kit/ensure-dir";
 import { parsePluginManifest, pluginDir, type PluginManifestData } from "../core/install";

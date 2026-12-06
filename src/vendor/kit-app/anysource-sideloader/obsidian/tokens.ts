@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.131.0, src/apps/anysource-sideloader/obsidian/tokens.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.136.0, src/apps/anysource-sideloader/obsidian/tokens.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Gemeinsamer Host->Token-Lookup fuer flows.ts (RepoRef-Quellen: Installs/Updates) und
 // store-view.ts (Katalog-URLs, Task I3) — beide Seiten fragen denselben Schluesselbund
 // nach demselben Host ab, dieser Helfer verhindert eine zweite, driftende Kopie.

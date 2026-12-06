@@ -9,6 +9,18 @@
 .okit-status.is-checking .okit-status-icon svg { animation: okit-status-spin 1.2s linear infinite; }
 @keyframes okit-status-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .okit-status.is-checking .okit-status-icon svg { animation: none; } }
+/* Einstellungs-Übersicht: Bereiche, Warnzeile (Kit: SETTINGS_OVERVIEW_CSS). */
+.okit-overview-warning .okit-status { font-size: var(--font-ui-medium); color: var(--text-normal); }
+/* Katalog-Liste: Zeile je Katalog, Bearbeiten im Fenster (Kit: NAMED_LIST_SETTINGS_CSS). */
+.okit-named-list-row > .setting-item-info { cursor: pointer; }
+.okit-named-list-wide { flex-wrap: wrap; }
+.okit-named-list-wide > .setting-item-info { flex: 1 1 100%; margin-inline-end: 0; }
+.okit-named-list-wide > .setting-item-control { flex: 1 1 100%; }
+.okit-named-list-wide > .setting-item-control > input[type="text"], .okit-named-list-wide > .setting-item-control > textarea { width: 100%; box-sizing: border-box; }
+.okit-named-list-wide > .setting-item-control > textarea { resize: vertical; }
+.okit-named-list-modal [aria-invalid="true"], .okit-named-list-modal [aria-invalid="true"]:focus { border-color: var(--text-error); }
+.okit-named-list-error { margin: var(--size-4-1) 0; color: var(--text-error); font-size: var(--font-ui-small); }
+.okit-named-list-error:empty { display: none; }
 /* Installation und Updates leben im Einstellungs-Tab; Layout und Typografie liefert Obsidians Setting-API. */
 /* Der Text bricht nicht um: sonst steht das Symbol abgesetzt neben einem zweizeiligen Text (Katalog-Zeile „Installed … — not tracked“). */
 .asl-status .okit-status-label { white-space: nowrap; }
