@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.9.0] — 2026-12-06
+
 ### Added
 
 - **Commands for the Obsidian command line** (Obsidian 1.12.2 or newer): `anysource-sideloader:status`, `anysource-sideloader:list` (the tracked plugins with the version on disk, local), `anysource-sideloader:outdated` (asks each source for a newer release), `anysource-sideloader:release-notes` and `anysource-sideloader:preview-update` (what an update would bring: checksum verdict, a changed plugin id, a release exchanged under the same version). All of them only read. Installing, updating and removing stay in the app, and so does recording the result of an update check. The three commands that ask a source wait up to 240 seconds and then answer with an error. Access tokens never appear in an answer.
