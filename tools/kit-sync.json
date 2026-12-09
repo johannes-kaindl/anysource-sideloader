@@ -51,7 +51,7 @@
       "from": "src/testing",
       "modules": [
         "obsidian-mock",
-        "linear-probe",
+        { "name": "linear-probe", "ref": "0.139.0" },
         "kit-css"
       ]
     },
