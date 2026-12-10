@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.136.0, src/apps/anysource-sideloader/obsidian/installer.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/apps/anysource-sideloader/obsidian/installer.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { App } from "obsidian";
 import { ensureDir } from "../../../code-kit/ensure-dir";
 import { parsePluginManifest, pluginDir, type PluginManifestData } from "../core/install";
@@ -12,7 +12,10 @@ export interface VaultFilePort {
   mkdir(dir: string): Promise<void>;
   writeBinary(path: string, data: ArrayBuffer): Promise<void>;
   exists(path: string): Promise<boolean>;
+  /** Löscht eine Datei. Für Ordner nicht brauchbar: Obsidian ruft `unlink` und wirft EPERM. */
   remove(path: string): Promise<void>;
+  /** Entfernt den Ordner, wenn nichts darin liegt; sonst bleibt er stehen. */
+  removeDirIfEmpty(dir: string): Promise<void>;
   readText(path: string): Promise<string | null>;
 }
 
@@ -26,6 +29,11 @@ export function adapterFilePort(app: App): VaultFilePort {
     writeBinary: (path, data) => adapter.writeBinary(path, data),
     exists: (path) => adapter.exists(path),
     remove: (path) => adapter.remove(path),
+    async removeDirIfEmpty(dir) {
+      const { files, folders } = await adapter.list(dir);
+      // `recursive: true` auch für den leeren Ordner: ohne wirft Obsidian am Desktop EISDIR. Die Prüfung davor ist der Schutz.
+      if (files.length === 0 && folders.length === 0) await adapter.rmdir(dir, true);
+    },
     async readText(path) {
       if (!(await adapter.exists(path))) return null;
       return adapter.read(path);
@@ -96,10 +104,7 @@ export async function removePlugin(port: VaultFilePort, configDir: string, id: s
     if (await port.exists(path)) await port.remove(path);
   }
   // Ordner nur entfernen, wenn er jetzt leer ist (z.B. data.json bleibt liegen).
-  const remaining = await Promise.all(
-    ["data.json"].map((name) => port.exists(`${dir}/${name}`)),
-  );
-  if (!remaining.some(Boolean)) await port.remove(dir);
+  if (await port.exists(dir)) await port.removeDirIfEmpty(dir);
 }
 
 // `app.plugins` ist nicht in `obsidian.d.ts` deklariert — Zugriff ueber ein schmales lokales
@@ -109,6 +114,7 @@ interface PluginManager {
   enabledPlugins: Set<string>;
   enablePluginAndSave(id: string): Promise<void>;
   disablePlugin(id: string): Promise<void>;
+  disablePluginAndSave(id: string): Promise<void>;
   enablePlugin(id: string): Promise<void>;
   loadManifests(): Promise<void>;
 }
@@ -126,6 +132,18 @@ export async function reloadIfEnabled(app: App, id: string): Promise<void> {
   if (typeof manager.loadManifests === "function") await manager.loadManifests();
   if (typeof manager.disablePlugin === "function") await manager.disablePlugin(id);
   if (typeof manager.enablePlugin === "function") await manager.enablePlugin(id);
+}
+
+/** Vor dem Löschen der Dateien: das Plugin entladen und aus den aktiven Plugins nehmen (`community-plugins.json`). */
+export async function disableAndForget(app: App, id: string): Promise<void> {
+  const manager = pluginManager(app);
+  if (manager && typeof manager.disablePluginAndSave === "function") await manager.disablePluginAndSave(id);
+}
+
+/** Nach dem Löschen: Obsidian die Manifeste neu lesen lassen, sonst führt die Plugin-Liste das gelöschte Plugin bis zum Neustart. */
+export async function refreshManifests(app: App): Promise<void> {
+  const manager = pluginManager(app);
+  if (manager && typeof manager.loadManifests === "function") await manager.loadManifests();
 }
 
 export async function enablePlugin(app: App, id: string): Promise<void> {

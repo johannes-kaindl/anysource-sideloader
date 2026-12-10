@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.136.0, src/apps/anysource-sideloader/obsidian/flows.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/apps/anysource-sideloader/obsidian/flows.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Anwendungsfaelle (Task-13-Brief): View und Commands rufen ausschliesslich diese
 // Funktionen auf. Kein View-/Panel-DOM-Code hier — nur Confirm-Dialoge (Kit) und Notice
 // duerfen UI anfassen, alles andere ist reine Ablauflogik ueber core/*.
@@ -10,14 +10,14 @@ import { detectForge, fetchLatestRelease, fetchPluginFiles, fetchReleasesSince, 
 import { pluginDir, samePluginId } from "../core/install";
 import type { HttpPort, ReleaseInfo, RepoRef } from "../core/forge/types";
 import type { ManagedPlugin, ReleasePin, SideloaderSettings } from "../core/settings";
-import { fasseFehlerZusammen, planUpdates, releaseReplaced, type UpdateCheckResult } from "../core/plan";
-import { isNewer } from "../core/version";
+import { fasseFehlerZusammen, planUpdates, releaseBaseline, releaseReplaced, type UpdateCheckResult } from "../core/plan";
+import { compareVersions, isNewer } from "../core/version";
 import { sha256Hex } from "../../../code-kit/sha256";
 import { errorMessage } from "../../../code-kit/error-message";
 import { t } from "../strings";
 import type { SecretStore } from "../../../code-kit/secrets";
 import { resolveHostToken } from "./tokens";
-import { adapterFilePort, enablePlugin, reloadIfEnabled, removePlugin, writePluginFiles } from "./installer";
+import { adapterFilePort, disableAndForget, enablePlugin, refreshManifests, reloadIfEnabled, removePlugin, writePluginFiles } from "./installer";
 import { capText } from "../../../code-kit/text-clip";
 
 /** Zeigt einen Fehler eines Ablaufs als Notice. Die Aufrufer starten die Abläufe mit `void` aus einem Klick; ohne diesen
@@ -26,7 +26,7 @@ export function reportFlowError(e: unknown): void {
   new Notice(t("notices.actionFailed", errorMessage(e)));
 }
 
-/** Alles, was ein Use-Case braucht — vom Host (`main.ts`/`store-view.ts`) einmal gebaut
+/** Alles, was ein Use-Case braucht — vom Host (`controller.ts`) gebaut
  *  und durchgereicht. `settings` ist dieselbe Objektreferenz wie `plugin.settings`: die
  *  Flows mutieren sie in-place und rufen `saveSettings()` selbst auf, damit ein Aufrufer
  *  nie vergisst zu persistieren. */
@@ -52,6 +52,11 @@ export function excerpt(notes: string, maxLen = 240): string {
 function pinOf(fetched: FetchedPlugin): ReleasePin | undefined {
   const main = fetched.files.find((f) => f.name === "main.js");
   return main ? { version: fetched.manifest.version, mainSha256: sha256Hex(new Uint8Array(main.data)) } : undefined;
+}
+
+/** Der Tag des geladenen Release, wenn sein `manifest.json` eine andere Version nennt (sonst `undefined`, siehe `ManagedPlugin.releaseTag`). */
+function differingTag(fetched: FetchedPlugin): string | undefined {
+  return compareVersions(fetched.release.version, fetched.manifest.version) === 0 ? undefined : fetched.release.version;
 }
 
 /** Ein Release, das unter derselben Version andere `main.js`-Bytes liefert als beim letzten Installieren (`releaseReplaced`), verlangt eine
@@ -194,11 +199,13 @@ export async function installFromUrl(ctx: FlowContext, url: string, expectedId?:
 
   await writePluginFiles(port, ctx.app.vault.configDir, fetched);
 
+  const tag = differingTag(fetched);
   upsertManagedPlugin(ctx.settings, {
     id: fetched.manifest.id,
     repoUrl: url,
     ref,
     installedVersion: fetched.manifest.version,
+    ...(tag === undefined ? {} : { releaseTag: tag }),
     availableVersion: null,
     addedFrom: "url",
     ...(pinOf(fetched) ? { pin: pinOf(fetched) } : {}),
@@ -260,7 +267,7 @@ export async function checkAllUpdates(ctx: FlowContext): Promise<CheckAllUpdates
   return { results, errors: errors.map((e) => ({ id: e.id, message: errorMessage(e.error) })) };
 }
 
-/** Check-Knopf einer einzelnen Zeile im Installed-Panel: derselbe Fetch wie
+/** Check-Knopf einer einzelnen Zeile im Bereich der installierten Plugins: derselbe Fetch wie
  *  `checkAllUpdates`, nur fuer ein Plugin und mit Fehlerrueckgabe statt Sammlung — die
  *  View zeigt ihn als `is-error`-Status direkt an der betroffenen Zeile. */
 export async function checkOneUpdate(ctx: FlowContext, id: string): Promise<string | null> {
@@ -269,7 +276,7 @@ export async function checkOneUpdate(ctx: FlowContext, id: string): Promise<stri
   try {
     const token = resolveToken(ctx, plugin.ref);
     const release = await fetchLatestRelease(ctx.http, plugin.ref, token);
-    plugin.availableVersion = isNewer(release.version, plugin.installedVersion) ? release.version : null;
+    plugin.availableVersion = isNewer(release.version, releaseBaseline(plugin)) ? release.version : null;
     await ctx.saveSettings();
     return null;
   } catch (err) {
@@ -277,7 +284,7 @@ export async function checkOneUpdate(ctx: FlowContext, id: string): Promise<stri
   }
 }
 
-/** Release-Notes fuer eine Zeile (Installed- oder Updates-Panel): alle Releases seit der
+/** Release-Notes fuer eine Zeile (Bereich Installierte Plugins oder Updates): alle Releases seit der
  *  INSTALLIERTEN Version, neueste zuerst — nicht nur das zuletzt gefetchte (Quicktask
  *  2026-09-12: ein Update von 0.3.1 auf 0.5.0 zeigte bisher nur 0.5.0, das Delta 0.4.0 und
  *  0.4.1 fiel unter den Tisch). Wirft weiter, wenn die Quelle nicht erreichbar ist — der
@@ -289,7 +296,7 @@ export async function fetchReleaseNotesFor(
   const plugin = ctx.settings.plugins.find((p) => p.id === id);
   if (!plugin) return [];
   const token = resolveToken(ctx, plugin.ref);
-  const releases = await fetchReleasesSince(ctx.http, plugin.ref, plugin.installedVersion, token);
+  const releases = await fetchReleasesSince(ctx.http, plugin.ref, releaseBaseline(plugin), token);
   return releases.map((r) => ({ version: r.version, notes: r.notes }));
 }
 
@@ -354,6 +361,8 @@ export async function applyUpdate(ctx: FlowContext, id: string): Promise<void> {
   await writePluginFiles(port, ctx.app.vault.configDir, fetched);
 
   plugin.installedVersion = fetched.manifest.version;
+  const tag = differingTag(fetched);
+  if (tag === undefined) delete plugin.releaseTag; else plugin.releaseTag = tag;
   plugin.availableVersion = null;
   const pin = pinOf(fetched);
   if (pin) plugin.pin = pin; else delete plugin.pin;
@@ -363,8 +372,9 @@ export async function applyUpdate(ctx: FlowContext, id: string): Promise<void> {
   await reloadIfEnabled(ctx.app, id);
 }
 
-/** removeInstalled: Confirm (destruktiv) -> Dateien entfernen -> aus settings.plugins
- *  streichen -> saveSettings. `data.json` bleibt laut `removePlugin`-Vertrag erhalten. */
+/** removeInstalled: Confirm (destruktiv) -> Plugin abschalten -> Dateien entfernen -> aus settings.plugins
+ *  streichen -> saveSettings -> Manifeste neu lesen. Scheitert das Abschalten, bleibt alles stehen. `data.json` bleibt laut
+ *  `removePlugin`-Vertrag erhalten. */
 export async function removeInstalled(ctx: FlowContext, id: string): Promise<void> {
   const plugin = ctx.settings.plugins.find((p) => p.id === id);
   if (!plugin) return;
@@ -378,10 +388,12 @@ export async function removeInstalled(ctx: FlowContext, id: string): Promise<voi
   });
   if (!confirmed) return;
 
+  await disableAndForget(ctx.app, id);
   const port = adapterFilePort(ctx.app);
   await removePlugin(port, ctx.app.vault.configDir, id);
   ctx.settings.plugins = ctx.settings.plugins.filter((p) => p.id !== id);
   await ctx.saveSettings();
+  await refreshManifests(ctx.app);
 }
 
 /**
@@ -418,9 +430,9 @@ export async function adoptFromCatalog(
   return true;
 }
 
-/** Update-Pruefung MIT Rueckmeldung — die eine Wahrheit fuer Befehl, Hub-Knopf und
- *  Settings-Knopf. Ohne sie haetten drei Aufrufstellen drei leicht verschiedene
- *  Meldungen, und die Frage „lief die Pruefung ueberhaupt?" bliebe an der Stelle offen,
+/** Update-Pruefung MIT Rueckmeldung — die eine Wahrheit fuer Befehl und
+ *  Settings-Knopf (der ruft den Befehl). Ohne sie haette jede Aufrufstelle ihre eigene
+ *  Meldung, und die Frage „lief die Pruefung ueberhaupt?" bliebe an der Stelle offen,
  *  an der sie gestellt wird. */
 export async function checkUpdatesWithNotices(ctx: FlowContext): Promise<CheckAllUpdatesResult> {
   if (ctx.settings.plugins.length === 0) {

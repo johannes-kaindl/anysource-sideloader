@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.136.0, src/apps/anysource-sideloader/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/apps/anysource-sideloader/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { RepoRef } from "./forge/types";
 import { isValidPluginId } from "./install";
 import { arrayOf, validateSettings } from "../../../code-kit/settings_schema";
@@ -9,6 +9,9 @@ export interface ManagedPlugin {
   repoUrl: string;
   ref: RepoRef;
   installedVersion: string;
+  /** Version des installierten Release laut Tag, nur wenn sein `manifest.json` eine andere nennt. Neue Releases werden dann gegen den Tag
+   *  verglichen (`releaseBaseline`), sonst meldete die Prüfung dasselbe Release nach jedem Update wieder. */
+  releaseTag?: string;
   availableVersion: string | null; // letzter Check-Befund, null = unbekannt/aktuell
   addedFrom: "url" | "catalog";
   /** Was beim letzten Installieren oder Aktualisieren geschrieben wurde: Version und SHA-256 der `main.js`.
@@ -69,10 +72,15 @@ function isManagedPlugin(v: unknown): v is ManagedPlugin {
 
 export function loadSettings(raw: unknown): SideloaderSettings {
   return validateSettings(DEFAULT_SETTINGS, raw, {
-    // Ein kaputter Pin verwirft nur den Pin, nicht das Plugin: ohne Pin greift die Prüfung "Release ausgetauscht" einfach nicht.
+    // Ein kaputter Pin oder Release-Tag verwirft nur das Feld, nicht das Plugin: ohne Pin greift die Prüfung "Release ausgetauscht" einfach
+    // nicht, ohne Tag wird gegen die Manifest-Version verglichen.
     plugins: (value, fallback) =>
       Array.isArray(value)
-        ? value.filter(isManagedPlugin).map(({ pin, ...rest }) => (isReleasePin(pin) ? { ...rest, pin } : rest))
+        ? value.filter(isManagedPlugin).map(({ pin, releaseTag, ...rest }) => ({
+          ...rest,
+          ...(isReleasePin(pin) ? { pin } : {}),
+          ...(typeof releaseTag === "string" && releaseTag.trim() !== "" ? { releaseTag } : {}),
+        }))
         : fallback,
     catalogs: arrayOf<string>((c) => typeof c === "string"),
     hostSecrets: (value, fallback) =>

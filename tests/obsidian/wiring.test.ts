@@ -34,9 +34,10 @@ describe("Verdrahtung", () => {
     }
   });
 
-  it("styles.css trägt ANYSOURCE_SIDELOADER_CSS und SETTING_BODY_HOST_CSS wortgleich (sonst `npm run styles`)", () => {
+  it("styles.css trägt ANYSOURCE_SIDELOADER_CSS wortgleich, SETTING_BODY_HOST_CSS genau einmal darin (sonst `npm run styles`)", () => {
     const css = readFileSync("styles.css", "utf8");
-    expect(css.slice(css.indexOf("\n") + 1)).toBe(ANYSOURCE_SIDELOADER_CSS + SETTING_BODY_HOST_CSS);
+    expect(css.slice(css.indexOf("\n") + 1)).toBe(ANYSOURCE_SIDELOADER_CSS);
+    expect(css.split(SETTING_BODY_HOST_CSS.trim()).length - 1).toBe(1);
   });
 
   it.each(["README.md", "README.de.md"])("%s nennt genau die Katalog-URL, die die App vorabonniert", (name) => {

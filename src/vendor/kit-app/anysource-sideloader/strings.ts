@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.136.0, src/apps/anysource-sideloader/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/apps/anysource-sideloader/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { defineStrings, t as kitT } from "../../code-kit/i18n";
 
 /**
@@ -32,7 +32,7 @@ export const ANYSOURCE_SIDELOADER_STRINGS_EN = {
   "settings.tokenAdd": "Add host",
   "settings.tokenRemove": "Remove this host (the keychain entry itself is kept by Obsidian)",
   "settings.checkUpdates.name": "Check for updates now",
-  "settings.checkUpdates.desc": "Compares every tracked plugin against the newest release of its source. Only plugins you track are checked — track them under \"Browse catalogs\" below.",
+  "settings.checkUpdates.desc": "Compares every tracked plugin against the newest release of its source. Only plugins you track are checked — track them under \"Browse catalogs\".",
   "settings.checkUpdatesButton": "Check now",
   "settings.checkRunning": "Checking for updates…",
   "settings.area.updates": "Updates",
@@ -101,7 +101,7 @@ export const ANYSOURCE_SIDELOADER_STRINGS_EN = {
   "confirm.removeHostTitle": "Remove the token entry for \"{0}\"?",
   "confirm.removeHostMessage": "Requests to this host go out without a token from now on, which fails for private repositories. The keychain entry itself is kept by Obsidian.",
   "confirm.removeTitle": "Remove \"{0}\"?",
-  "confirm.removeMessage": "This deletes the plugin's files from this vault. Its stored data (data.json) is kept.",
+  "confirm.removeMessage": "This turns the plugin off and deletes its files from this vault. Its stored data (data.json) is kept.",
   "confirm.remove": "Remove",
   "confirm.overwriteTitle": "Overwrite existing plugin \"{0}\"?",
   "confirm.overwriteWarning": "A plugin folder for id \"{0}\" already exists but is not tracked by AnySource Sideloader as one of its installs. Continuing will overwrite it with the files from this source.",
@@ -122,7 +122,7 @@ export const ANYSOURCE_SIDELOADER_STRINGS_EN = {
   "store.check": "Check",
   "store.reportIssue": "Report an issue",
   "store.remove": "Remove",
-  "store.noInstalled": "No plugins are sideloaded yet. Install one from \"Browse catalogs\" below, or with the \"Install plugin from URL…\" command.",
+  "store.noInstalled": "No plugins are sideloaded yet. Install one from \"Browse catalogs\", or with the \"Install plugin from URL…\" command.",
   "store.upToDateStatus": "Up to date",
   "store.update": "Update",
   "store.updateTo": "Update to {0}",
@@ -157,7 +157,7 @@ export const ANYSOURCE_SIDELOADER_STRINGS_DE: Record<StringKey, string> = {
   "settings.tokenAdd": "Host hinzufügen",
   "settings.tokenRemove": "Diesen Host entfernen (den Schlüsselbund-Eintrag selbst behält Obsidian)",
   "settings.checkUpdates.name": "Jetzt auf Updates prüfen",
-  "settings.checkUpdates.desc": "Vergleicht jedes verfolgte Plugin mit dem neuesten Release seiner Quelle. Geprüft werden nur Plugins, die du verfolgst — das richtest du unten unter „Kataloge durchsuchen“ ein.",
+  "settings.checkUpdates.desc": "Vergleicht jedes verfolgte Plugin mit dem neuesten Release seiner Quelle. Geprüft werden nur Plugins, die du verfolgst — das richtest du unter „Kataloge durchsuchen“ ein.",
   "settings.checkUpdatesButton": "Jetzt prüfen",
   "settings.checkRunning": "Suche nach Updates…",
   "settings.area.updates": "Updates",
@@ -226,7 +226,7 @@ export const ANYSOURCE_SIDELOADER_STRINGS_DE: Record<StringKey, string> = {
   "confirm.removeHostTitle": "Den Token-Eintrag für „{0}“ entfernen?",
   "confirm.removeHostMessage": "Anfragen an diesen Host gehen künftig ohne Token hinaus; für private Repositories schlägt das fehl. Den Schlüsselbund-Eintrag selbst behält Obsidian.",
   "confirm.removeTitle": "„{0}“ entfernen?",
-  "confirm.removeMessage": "Das löscht die Dateien des Plugins aus diesem Vault. Seine gespeicherten Daten (data.json) bleiben erhalten.",
+  "confirm.removeMessage": "Das schaltet das Plugin ab und löscht seine Dateien aus diesem Vault. Seine gespeicherten Daten (data.json) bleiben erhalten.",
   "confirm.remove": "Entfernen",
   "confirm.overwriteTitle": "Vorhandenes Plugin „{0}“ überschreiben?",
   "confirm.overwriteWarning": "Ein Plugin-Ordner für die ID „{0}“ existiert bereits, wird aber von AnySource Sideloader nicht als eigene Installation verfolgt. Wenn du fortfährst, wird er mit den Dateien dieser Quelle überschrieben.",
@@ -247,7 +247,7 @@ export const ANYSOURCE_SIDELOADER_STRINGS_DE: Record<StringKey, string> = {
   "store.check": "Prüfen",
   "store.reportIssue": "Problem melden",
   "store.remove": "Entfernen",
-  "store.noInstalled": "Es sind noch keine Plugins per Sideload installiert. Installiere unten eines unter „Kataloge durchsuchen“ oder mit dem Befehl „Plugin von URL installieren…“.",
+  "store.noInstalled": "Es sind noch keine Plugins per Sideload installiert. Installiere eines unter „Kataloge durchsuchen“ oder mit dem Befehl „Plugin von URL installieren…“.",
   "store.upToDateStatus": "Aktuell",
   "store.update": "Aktualisieren",
   "store.updateTo": "Auf {0} aktualisieren",

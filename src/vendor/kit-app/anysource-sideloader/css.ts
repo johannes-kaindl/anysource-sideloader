@@ -1,7 +1,8 @@
-// vendored from obsidian-kit@0.136.0, src/apps/anysource-sideloader/css.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/apps/anysource-sideloader/css.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Das Stylesheet des Sideloaders (Präfix `asl-`, nur Theme-Variablen). Das Plugin kopiert `ANYSOURCE_SIDELOADER_CSS` in seine `styles.css`; die eigenen Regeln stehen als Literal, die Kit-Blöcke werden zusammengesetzt statt abgeschrieben. */
 import { NAMED_LIST_SETTINGS_CSS } from "../../kit-obsidian/named-list-settings";
 import { PROMPT_TEXT_CSS } from "../../kit-obsidian/prompt-text";
+import { SETTING_BODY_HOST_CSS } from "../../kit-obsidian/setting-body-host";
 import { SETTINGS_OVERVIEW_CSS } from "../../kit-obsidian/settings-overview";
 import { STATUS_INDICATOR_CSS } from "../../kit-obsidian/status-indicator";
 
@@ -37,4 +38,7 @@ export const ANYSOURCE_SIDELOADER_CSS: string = [
   SIDELOADER_OWN_CSS.trim(),
   "/* Dialog „Install plugin from URL“ (Kit: PROMPT_TEXT_CSS). */",
   PROMPT_TEXT_CSS.trim(),
+  // Die App ruft `settingBodyHost` nicht selbst; der `settings_walker` bringt es mit, und der CSS-Wächter eines Konsumenten verlangt die Regel.
+  "/* Kit: SETTING_BODY_HOST_CSS (src/obsidian/setting-body-host.ts). */",
+  SETTING_BODY_HOST_CSS.trim(),
 ].join("\n") + "\n";

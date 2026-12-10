@@ -1,7 +1,7 @@
 {
   "source": "code-kit",
-  "version": "0.115.0",
-  "sha": "dad00b9",
+  "version": "0.120.0",
+  "sha": "c4a9c51",
   "modules": "settings.ts, settings_schema.ts, sha256.ts, i18n.ts, num.ts",
   "note": "Verbatim snapshot. Never hand-edit. Re-vendor via tools/sync-kit.sh.",
   "vendored": "settings_schema.ts, num.ts, sha256.ts, i18n.ts, safe-markdown.ts, secrets.ts, is-record.ts, error-message.ts, ensure-dir.ts, timeout.ts, redact.ts, regexp-escape.ts, cli-contract.ts, text-clip.ts, remote-resources.ts, link-guard.ts, leave-tree.ts",

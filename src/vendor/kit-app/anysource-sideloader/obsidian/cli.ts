@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.136.0, src/apps/anysource-sideloader/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/apps/anysource-sideloader/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die Befehle der App am Obsidian-CLI (Vertrag: code-kit `cli-contract`, Anmeldung: obsidian-kit `cli-actions`). Jede Aktion übersetzt nur:
  *  gefragt und geprüft wird mit denselben Funktionen wie in der Oberfläche (`lookUpLatest`, `planUpdates`, `fetchReleaseNotesFor`,
  *  `inspectUpdate`, `readDiskState`). Alle vier Aktionen lesen: Installieren, Aktualisieren und Entfernen bleiben in der Oberfläche, und auch
@@ -14,9 +14,9 @@ import { errorMessage } from "../../../code-kit/error-message";
 import { redactKeys, redactKeysInValue } from "../../../code-kit/redact";
 import { withTimeout } from "../../../code-kit/timeout";
 import { repositoryUrl, withoutUrlCredentials } from "../core/address";
-import { planUpdates } from "../core/plan";
+import { planUpdates, releaseBaseline } from "../core/plan";
 import type { ManagedPlugin, SideloaderSettings } from "../core/settings";
-import { isNewer } from "../core/version";
+import { compareVersions, isNewer } from "../core/version";
 import { SideloaderError } from "../strings";
 import type { SideloaderController } from "./controller";
 import { excerpt, fetchReleaseNotesFor, inspectUpdate, lookUpLatest, type FlowContext } from "./flows";
@@ -205,7 +205,9 @@ async function releaseNotes(host: SideloaderController, call: CliCall): Promise<
       const notes = redactKeys(r.notes, keys);
       return notes.length > NOTES_LIMIT ? { version: r.version, notes: notes.slice(0, NOTES_LIMIT), notes_truncated: true } : { version: r.version, notes };
     });
-    const since = `the recorded version ${plugin.installedVersion}`;
+    const since = plugin.releaseTag === undefined
+      ? `the recorded version ${plugin.installedVersion}`
+      : `the installed release ${plugin.releaseTag} (recorded version ${plugin.installedVersion})`;
     return {
       summary: all.length === 0
         ? `No release of ${plugin.id} is newer than ${since}.`
@@ -226,7 +228,11 @@ async function previewUpdate(host: SideloaderController, call: CliCall): Promise
     const { fetched, idChanged, checksumMismatch, replaced } = await inspectUpdate(ctx, plugin);
     const disk = await readDiskState(adapterFilePort(ctx.app), ctx.app.vault.configDir, plugin.id);
     const version = fetched.manifest.version;
-    const newer = isNewer(version, plugin.installedVersion);
+    const tag = fetched.release.version;
+    const newer = isNewer(tag, releaseBaseline(plugin));
+    // Nennen Tag und manifest.json verschiedene Versionen, stehen beide da.
+    const named = compareVersions(tag, version) === 0 ? version : `${tag} (its manifest.json says ${version})`;
+    const have = plugin.releaseTag === undefined ? plugin.installedVersion : `${plugin.installedVersion} (release ${plugin.releaseTag})`;
     // Dieselbe Reihenfolge wie `applyUpdate`: erst die ID, dann die Prüfsumme.
     const refusal = idChanged ? "id-changed" : checksumMismatch ? "checksum-mismatch" : null;
     const asks = refusal !== null ? [] : [...(replaced ? ["release exchanged under the same version"] : []), "update"];
@@ -237,8 +243,8 @@ async function previewUpdate(host: SideloaderController, call: CliCall): Promise
         : replaced
           ? `Warning for ${plugin.id}: release ${version} now delivers a different main.js than the one installed from it.`
           : newer
-            ? `${plugin.id}: release ${version} is newer than the recorded ${plugin.installedVersion}; updating stays in the app.`
-            : `${plugin.id}: the latest release ${version} is not newer than the recorded ${plugin.installedVersion}.`;
+            ? `${plugin.id}: release ${named} is newer than the recorded ${have}; updating stays in the app.`
+            : `${plugin.id}: the latest release ${named} is not newer than the recorded ${have}.`;
     const checksums = fetched.checksums === "absent" ? "no checksum for at least one file" : fetched.checksums === "ok" ? "checksums match" : "checksum mismatch";
     const notes = excerpt(redactKeys(fetched.release.notes, keys));
     const repository = repositoryUrl(plugin.ref);
@@ -247,7 +253,7 @@ async function previewUpdate(host: SideloaderController, call: CliCall): Promise
       effect: "none",
       details: [
         `source: ${repository ?? "no valid address"}`,
-        `recorded ${plugin.installedVersion}, on disk ${disk.version ?? disk.state}, release ${version}; ${checksums}`,
+        `recorded ${have}, on disk ${disk.version ?? disk.state}, release ${named}; ${checksums}`,
         `files: ${fetched.files.map((f) => f.name).join(", ")}`,
         ...(notes === "" ? [] : [`notes: ${notes}`]),
       ],
@@ -259,6 +265,7 @@ async function previewUpdate(host: SideloaderController, call: CliCall): Promise
         on_disk: disk.state,
         on_disk_version: disk.version,
         release_version: version,
+        release_tag: tag,
         newer,
         files: fetched.files.map((f) => f.name),
         checksums: fetched.checksums,

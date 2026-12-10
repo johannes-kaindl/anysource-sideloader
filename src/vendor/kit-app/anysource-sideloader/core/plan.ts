@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.136.0, src/apps/anysource-sideloader/core/plan.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/apps/anysource-sideloader/core/plan.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { ManagedPlugin, ReleasePin } from "./settings";
 import type { ReleaseInfo } from "./forge/types";
 import { compareVersions, isNewer } from "./version";
@@ -11,12 +11,18 @@ export interface UpdateCheckResult {
   notes: string;
 }
 
+/** Wogegen ein Release verglichen wird, um "neuer" zu sein: der Tag des installierten Release, ohne abweichenden Tag die Manifest-Version.
+ *  Update-Prüfung, Release-Notes und CLI-Vorschau fragen hier. */
+export function releaseBaseline(plugin: ManagedPlugin): string {
+  return plugin.releaseTag ?? plugin.installedVersion;
+}
+
 export function planUpdates(plugins: ManagedPlugin[], latest: Map<string, ReleaseInfo>): UpdateCheckResult[] {
   const result: UpdateCheckResult[] = [];
   for (const plugin of plugins) {
     const release = latest.get(plugin.id);
     if (!release) continue;
-    if (!isNewer(release.version, plugin.installedVersion)) continue;
+    if (!isNewer(release.version, releaseBaseline(plugin))) continue;
     result.push({
       id: plugin.id,
       installed: plugin.installedVersion,
