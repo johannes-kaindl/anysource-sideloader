@@ -4,8 +4,6 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
-## [0.10.1] — 2026-12-10
-
 ### Fixed
 
 - Removing a plugin now turns it off and completes. On desktop it failed after deleting the files and kept the list entry.
