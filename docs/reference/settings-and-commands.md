@@ -14,6 +14,18 @@ Available from the command palette; bind hotkeys as you like. The names below ar
 | `check-updates` | Check for updates | Runs an update check across all tracked plugins. |
 | `install-from-url` | Install plugin from URL… | Prompts for a repository URL and installs from it. |
 
+## Command line
+
+The plugin also adds commands to Obsidian's command line interface. All of them only read: installing, updating and removing plugins stay in the app. How to call them, with example output: [README, section Command line](../../README.md#command-line).
+
+| Command | Parameters | Does |
+|---|---|---|
+| `anysource-sideloader:status` | | Lists the commands, counts of tracked plugins, known updates and catalogs, and whether the check on startup is on. |
+| `anysource-sideloader:list` | `id=`, `limit=` (default 50) | The tracked plugins with version on disk, recorded version, known update and source. No request. |
+| `anysource-sideloader:outdated` | `id=` | Asks the source of every tracked plugin (or of one) for its latest release and names those that are newer. |
+| `anysource-sideloader:release-notes` | `id=` (required), `limit=` (default 10) | The notes of every release newer than the recorded version. |
+| `anysource-sideloader:preview-update` | `id=` (required) | What an update would bring: release version, checksum verdict, a changed plugin id, a release exchanged under the same version. |
+
 ## Settings
 
 | Setting | Default | Does |
