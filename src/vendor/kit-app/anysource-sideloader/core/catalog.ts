@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.145.0, src/apps/anysource-sideloader/core/catalog.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/anysource-sideloader/core/catalog.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { isValidPluginId } from "./install";
 import { parseRepoUrl } from "./forge/detect";
 import { t } from "../strings";

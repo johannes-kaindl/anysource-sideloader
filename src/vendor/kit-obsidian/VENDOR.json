@@ -1,7 +1,7 @@
 {
   "source": "obsidian-kit",
-  "version": "0.145.0",
-  "sha": "1ed11c0",
-  "vendored": "confirm.ts, settings_walker.ts, setting-body-host.ts, folder-suggest.ts, secrets.ts, help-setting.ts, status-indicator.ts, prompt-text.ts, plugin-settings.ts, plugin-language.ts, dom-guard.ts, clock.ts, request.ts, cli-actions.ts, named-list-settings.ts, settings-overview.ts",
+  "version": "0.149.0",
+  "sha": "8848174",
+  "vendored": "confirm.ts, settings_walker.ts, setting-body-host.ts, folder-suggest.ts, secrets.ts, help-setting.ts, status-indicator.ts, prompt-text.ts, plugin-settings.ts, plugin-language.ts, dom-guard.ts, clock.ts, request.ts, cli-actions.ts, named-list-settings.ts, settings-overview.ts, keep-view.ts",
   "license": "AGPL-3.0-or-later"
 }

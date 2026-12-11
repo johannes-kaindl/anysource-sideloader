@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.145.0"
+      "ref": "0.149.0"
     },
     "code-kit": {
-      "ref": "0.120.0"
+      "ref": "0.123.0"
     }
   },
   "targets": [
@@ -75,7 +75,8 @@
         "request",
         "cli-actions",
         "named-list-settings",
-        "settings-overview"
+        "settings-overview",
+        "keep-view"
       ],
       "rewrite": [
         [

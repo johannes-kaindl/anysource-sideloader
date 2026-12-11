@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- The help setting has a new button **Request a feature**.
+
+### Fixed
+
+- The settings tab keeps focus, cursor and scroll position when it redraws while you type; the token host and catalog search fields now have accessible labels.
+
 ## [0.10.1] — 2026-12-10
 
 ### Fixed

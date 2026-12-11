@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.145.0, src/apps/anysource-sideloader/obsidian/release-notes-modal.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/anysource-sideloader/obsidian/release-notes-modal.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { App, Component, Modal } from "obsidian";
 import { t } from "../strings";
 import { neutralizeModelMarkdown } from "../../../code-kit/safe-markdown";

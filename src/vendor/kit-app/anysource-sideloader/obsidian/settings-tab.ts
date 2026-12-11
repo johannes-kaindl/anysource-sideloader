@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.145.0, src/apps/anysource-sideloader/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/anysource-sideloader/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Einstellungs-Tab: `getSettingDefinitions()` ist die einzige Struktur, der Host zeichnet daraus (Floor 1.15.1, kein `display()`).
 import {
   App,
@@ -29,6 +29,7 @@ import {
   type FlowContext,
 } from "./flows";
 import { confirmAction } from "../../../kit-obsidian/confirm";
+import { createViewKeeper } from "../../../kit-obsidian/keep-view";
 import { ReleaseNotesModal } from "./release-notes-modal";
 import { Notice } from "obsidian";
 import { t } from "../strings";
@@ -60,6 +61,10 @@ export function normalizeHost(input: string): string {
   if (slash >= 0) s = s.slice(0, slash);
   return s;
 }
+
+/** Zeilen mit Textfeld, an denen der Stellen-Halter Fokus und Auswahl wiederfindet. */
+const HOST_ROW_CLS = "asl-host-row";
+const SEARCH_ROW_CLS = "asl-search-row";
 
 export class SideloaderSettingTab extends PluginSettingTab {
   constructor(
@@ -250,6 +255,9 @@ export class SideloaderSettingTab extends PluginSettingTab {
     // Der Platten-Zustand wird bei JEDEM Aufbau frisch gelesen. Async, und `ladeInstallierte`
     // loest nur bei ECHTER Aenderung ein `refresh()` aus — sonst baute der Aufbau sich selbst neu.
     void this.ladeInstallierte().catch(() => undefined);
+    // Der Container ueberlebt jedes Neuzeichnen, abonniert wird einmal.
+    this.hostFeld.watch();
+    this.suchFeld.watch();
     // Das Anstossen des Katalog-Ladens gehoert HIERHER und nicht in `browseItems()`: `areas()` wird auch
     // vom Kit-Haken gelesen (vor und nach `setControlValue`) und soll nur lesen.
     this.katalogAnstossen();
@@ -350,57 +358,14 @@ export class SideloaderSettingTab extends PluginSettingTab {
     await this.host.saveSettings();
   }
 
-  /** Neu zeichnen und dabei die Cursorposition im Textfeld halten. */
+  // Fokus, Auswahl und Scrollstand ueber das Neuzeichnen retten (Kit `obsidian/keep-view`).
+  // Ein Halter JE Textfeld, weil er das Feld ueber die Nummer seiner Zeile wiederfindet: mit einem gemeinsamen
+  // Selektor verschoebe das fertig geladene Katalog-Suchfeld die Host-Zeile von Platz 0 auf Platz 1, und der Fokus landete im falschen Feld.
+  private readonly hostFeld = createViewKeeper(() => this.containerEl, `.${HOST_ROW_CLS}`);
+  private readonly suchFeld = createViewKeeper(() => this.containerEl, `.${SEARCH_ROW_CLS}`);
+
   private refresh(): void {
-    const cursor = this.cursorImAktivenFeld();
-    refreshSettingsTab(this);
-    this.stelleCursorHer(cursor);
-  }
-
-  /**
-   * Das Textfeld, in dem gerade getippt wird — oder `null`.
-   *
-   * ⚠️ Bewusst per Ententest (`setSelectionRange`) statt `instanceof HTMLInputElement`:
-   * die Einstellungen koennen in einem EIGENEN FENSTER stehen (gemessen im GUI-Smoke,
-   * „Einstellungen als eigenes Fenster"), und dessen `HTMLInputElement` ist ein anderer
-   * Konstruktor als der des Hauptfensters. `instanceof` waere dort immer falsch.
-   */
-  private aktivesTextfeld(): HTMLInputElement | null {
-    const el = this.containerEl.ownerDocument?.activeElement as HTMLInputElement | null;
-    if (!el || typeof el.setSelectionRange !== "function") return null;
-    return this.containerEl.contains?.(el) ? el : null;
-  }
-
-  private cursorImAktivenFeld(): { anfang: number; ende: number } | null {
-    const el = this.aktivesTextfeld();
-    if (!el || el.selectionStart === null) return null;
-    return { anfang: el.selectionStart, ende: el.selectionEnd ?? el.selectionStart };
-  }
-
-  /**
-   * Die Cursorposition ueber das Neuzeichnen retten.
-   *
-   * Was ein Neuzeichnen verwirft, ist am 2026-09-02 im GUI-Smoke (E9, Obsidian 1.13.7)
-   * gemessen worden — und es ist WENIGER, als die Aufgabe annahm: der Wert ueberlebt
-   * (er liegt seit diesem Fix im Tab statt in einer Closure), und den FOKUS setzt
-   * Obsidians natives `update()` von selbst auf das neu gebaute Feld
-   * (`selbesFeld: false`, `fokus: true`). Allein der Cursor sprang ans Ende — 34 statt 8.
-   *
-   * Das trifft, wer eine URL in der MITTE korrigiert: nach dem Neuzeichnen tippt er am
-   * Ende weiter. Deshalb wird nur diese eine Groesse gerettet und keine Feldzuordnung
-   * aufgebaut — das neue Feld ist bereits das fokussierte.
-   */
-  private stelleCursorHer(pos: { anfang: number; ende: number } | null): void {
-    if (!pos) return;
-    const el = this.aktivesTextfeld();
-    if (!el) return;
-    // Felder ohne Auswahlbereich (`type="number"`, `type="email"`) werfen hier laut
-    // HTML-Standard — der Cursor ist dort keine sinnvolle Groesse, also stillschweigend.
-    try {
-      el.setSelectionRange(pos.anfang, pos.ende);
-    } catch {
-      /* kein Auswahlbereich */
-    }
+    this.hostFeld.redraw(() => { this.suchFeld.redraw(() => { refreshSettingsTab(this); }); });
   }
 
   /** Von aussen anstossbares Neuzeichnen.
@@ -607,16 +572,16 @@ export class SideloaderSettingTab extends PluginSettingTab {
     items.push({
       name: "",
       render: (row: Setting) => {
-        row.settingEl.addClass("asl-row");
-        row.addSearch((c) =>
-          c
-            .setPlaceholder(t("store.searchPlaceholder"))
+        row.settingEl.addClass("asl-row", SEARCH_ROW_CLS);
+        row.addSearch((c) => {
+          c.inputEl.setAttribute("aria-label", t("store.searchPlaceholder"));
+          c.setPlaceholder(t("store.searchPlaceholder"))
             .setValue(this.suche)
             .onChange((v) => {
               this.suche = v;
               this.refresh();
-            }),
-        );
+            });
+        });
         if (uebernehmbar.length > 0) {
           row.addButton((btn) =>
             btn
@@ -718,7 +683,7 @@ export class SideloaderSettingTab extends PluginSettingTab {
         this.host.settings.catalogs = list.map((item) => item.url);
         await this.host.saveSettings();
       },
-      update: () => { refreshSettingsTab(this); },
+      update: () => { this.refresh(); },
       name: (item) => item.url,
       fields: [{
         type: "text",
@@ -779,15 +744,15 @@ export class SideloaderSettingTab extends PluginSettingTab {
     items.push({
       name: "",
       render: (row: Setting) => {
-        row.settingEl.addClass("anysource-sideloader-list-row");
-        row.addText((text) =>
-          text
-            .setPlaceholder(t("settings.tokenHost"))
+        row.settingEl.addClass("anysource-sideloader-list-row", HOST_ROW_CLS);
+        row.addText((text) => {
+          text.inputEl.setAttribute("aria-label", t("settings.tokenHost"));
+          text.setPlaceholder(t("settings.tokenHost"))
             .setValue(this.pendingHost)
             .onChange((value) => {
               this.pendingHost = value;
-            }),
-        );
+            });
+        });
         row.addButton((btn) =>
           btn.setButtonText(t("settings.tokenAdd")).onClick(() => {
             const host = normalizeHost(this.pendingHost);

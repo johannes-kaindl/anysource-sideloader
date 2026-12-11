@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.145.0, src/apps/anysource-sideloader/core/forge/gitea.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/anysource-sideloader/core/forge/gitea.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { ReleaseInfo, RepoRef } from "./types";
 import { normalizeVersion } from "../version";
 import { appError } from "../../strings";
