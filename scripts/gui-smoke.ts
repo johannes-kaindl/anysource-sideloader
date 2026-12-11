@@ -136,14 +136,14 @@ const PUNKTE_JE_SEKTION = {
   settings: [
     "E1 alle drei Einstellungen sind gezeichnet",
     "E10 die Hilfe-Zeile steht als erste Zeile im Tab, mit „Open documentation“ und Icon-Knopf",
-    "E2 „Catalogs“ ist bedienbar (Eingabefeld + „Add catalog URL“)",
-    "E3 „Access tokens“ ist bedienbar (Host-Feld + „Add host“)",
+    "E2 „Subscribed catalogs“ ist bedienbar (Knopf „Add catalog URL“)",
+    "E3 „Connection“ ist bedienbar (Host-Feld + „Add host“)",
     "E4 „Add catalog URL“ trägt den Katalog in die Einstellungen ein",
     "E5 Token-Host normalisiert (nur host:port), Zeile ohne Klartext-Token",
     "E7 der Klick auf „Check now“ friert die App nicht ein",
     "E8 „Check now“ zeigt waehrend des Laufs einen bewegten is-checking-Indikator und raeumt ihn wieder ab",
     "E6 Toggle „Check on startup“ landet in data.json, nicht nur im Speicher",
-    "E9 ein Neuzeichnen waehrend der Eingabe verwirft weder Wert noch Fokus noch Cursorposition",
+    "E9 ein Neuzeichnen waehrend der Eingabe verwirft weder Wert noch Fokus, Cursorposition oder Scrollstand",
   ],
   transport: [
     "F1 requestUrl folgt dem 303 der Gitea/Forgejo-Raw-Form (Pflicht-Messpunkt)",
@@ -560,31 +560,45 @@ async function mitSettings<T>(
   }
 }
 
-/** Alle Zeilen einer Sektion, in Reihenfolge — eine Sektion beginnt an ihrer
- *  `setting-item-heading` und endet an der naechsten. Gemessen wird die SICHTBARE Struktur,
+/** Die Zeilen-Elemente einer Sektion als `sektion` (oder `return null`). Eine Sektion beginnt an ihrer `setting-item-heading` und endet an der naechsten.
+ *  „Browse catalogs“ ist seit der Einstellungs-Angleichung (0.10.0) keine Ueberschrift, sondern EINE Zeile (`.asl-browse`), die Suche und Treffer in sich zeichnet. */
+function sektionElementeAusdruck(heading: string): string {
+  return `
+    const gesucht = ${JSON.stringify(heading)};
+    let sektion;
+    if (gesucht === "Browse catalogs") {
+      const browse = root.querySelector(".asl-browse");
+      if (!browse) return null;
+      sektion = [...browse.querySelectorAll(".setting-item")];
+    } else {
+      const items = [...root.querySelectorAll(".setting-item")];
+      const start = items.findIndex((i) =>
+        i.classList.contains("setting-item-heading") &&
+        i.querySelector(".setting-item-name")?.textContent?.trim() === gesucht);
+      if (start === -1) return null;
+      sektion = [];
+      for (let k = start + 1; k < items.length; k++) {
+        if (items[k].classList.contains("setting-item-heading")) break;
+        if (!items[k].closest(".asl-browse")) sektion.push(items[k]);
+      }
+    }
+  `;
+}
+
+/** Alle Zeilen einer Sektion, in Reihenfolge. Gemessen wird die SICHTBARE Struktur,
  *  nicht `getSettingDefinitions()`: dass die Definition existiert, sagt nichts darueber,
  *  ob Obsidian sie zeichnet (genau daran hing der Empty-State-Befund). */
 function sektionZeilenAusdruck(heading: string): string {
   return `
-    const items = [...root.querySelectorAll(".setting-item")];
-    const start = items.findIndex((i) =>
-      i.classList.contains("setting-item-heading") &&
-      i.querySelector(".setting-item-name")?.textContent?.trim() === ${JSON.stringify(heading)});
-    if (start === -1) return null;
-    const zeilen = [];
-    for (let k = start + 1; k < items.length; k++) {
-      const i = items[k];
-      if (i.classList.contains("setting-item-heading")) break;
-      zeilen.push({
-        name: i.querySelector(".setting-item-name")?.textContent?.trim() ?? "",
-        desc: i.querySelector(".setting-item-description")?.textContent?.trim() ?? "",
-        knoepfe: [...i.querySelectorAll("button")].map((b) => b.textContent.trim()).filter(Boolean),
-        status: [...(i.querySelector(".asl-status")?.classList ?? [])].filter((c) => c.startsWith("is-")).join(","),
-        statusText: i.querySelector(".okit-status-label")?.textContent?.trim() ?? "",
-        sichtbar: i.getClientRects().length > 0,
-      });
-    }
-    return zeilen;
+    ${sektionElementeAusdruck(heading)}
+    return sektion.map((i) => ({
+      name: i.querySelector(".setting-item-name")?.textContent?.trim() ?? "",
+      desc: i.querySelector(".setting-item-description")?.textContent?.trim() ?? "",
+      knoepfe: [...i.querySelectorAll("button")].map((b) => b.textContent.trim()).filter(Boolean),
+      status: [...(i.querySelector(".asl-status")?.classList ?? [])].filter((c) => c.startsWith("is-")).join(","),
+      statusText: i.querySelector(".okit-status-label")?.textContent?.trim() ?? "",
+      sichtbar: i.getClientRects().length > 0,
+    }));
   `;
 }
 
@@ -630,14 +644,8 @@ async function klickInZeile(
   return clickReal(
     stelle.cdp,
     stelle.el(`(() => {
-      const items = [...root.querySelectorAll(".setting-item")];
-      const start = items.findIndex((i) =>
-        i.classList.contains("setting-item-heading") &&
-        i.querySelector(".setting-item-name")?.textContent?.trim() === ${JSON.stringify(heading)});
-      if (start === -1) return null;
-      for (let k = start + 1; k < items.length; k++) {
-        const i = items[k];
-        if (i.classList.contains("setting-item-heading")) break;
+      ${sektionElementeAusdruck(heading)}
+      for (const i of sektion) {
         const n = i.querySelector(".setting-item-name")?.textContent?.trim() ?? "";
         if (${JSON.stringify(zeilenName)} !== "" && n !== ${JSON.stringify(zeilenName)}) continue;
         const b = [...i.querySelectorAll("button")].find((x) => x.textContent.trim() === ${JSON.stringify(knopf)});
@@ -648,6 +656,9 @@ async function klickInZeile(
     150,
   );
 }
+
+/** Der „+“-Knopf der Katalogliste: Obsidian zeichnet ihn als Knopf oder als Icon mit `aria-label`. */
+const ADD_CATALOG = `[...root.querySelectorAll("button, [aria-label]")].find((b) => (b.getAttribute("aria-label") ?? b.textContent.trim()) === "Add catalog URL")`;
 
 // --- Abschnitte --------------------------------------------------------------
 
@@ -676,7 +687,7 @@ const SECTIONS: Section[] = [
               .map((e) => e.textContent.trim());
           `),
         );
-        const erwartet = ["Updates", "Installed plugins", "Browse catalogs", "Catalogs", "Access tokens"];
+        const erwartet = ["Updates", "Installed plugins", "Catalogs", "Subscribed catalogs", "Connection"];
         check(
           "A1 alle fuenf Sektionen sind gezeichnet",
           headings !== null && erwartet.every((h) => headings.includes(h)),
@@ -1272,7 +1283,7 @@ const SECTIONS: Section[] = [
           felder !== null &&
             felder.namen.includes("Check for updates on startup") &&
             felder.namen.includes("Catalogs") &&
-            felder.namen.includes("Access tokens") &&
+            felder.namen.includes("Connection") &&
             felder.toggles >= 1,
           felder ? `Namen: ${felder.namen.join(" | ").slice(0, 140)} · Toggles: ${felder.toggles}` : "kein Settings-DOM",
         );
@@ -1312,34 +1323,32 @@ const SECTIONS: Section[] = [
             };
           `),
         );
-        const katalogBedienbar = bedienung !== null && bedienung.knoepfe.includes("Add catalog URL");
+        const katalogBedienbar = await stelle.cdp.evaluate<boolean>(
+          stelle.inRoot(`return Boolean(${ADD_CATALOG});`),
+        );
         const tokenBedienbar = bedienung !== null && bedienung.knoepfe.includes("Add host");
         const diagnose = bedienung
           ? `Zeilen: ${bedienung.listRows} · Knöpfe: ${bedienung.knoepfe.join(",") || "keine"} · ` +
             `Items ohne Bedienelement: ${bedienung.leereItems.join(", ") || "keins"}`
           : "kein Settings-DOM";
 
-        check("E2 „Catalogs“ ist bedienbar (Eingabefeld + „Add catalog URL“)", katalogBedienbar, diagnose);
-        check("E3 „Access tokens“ ist bedienbar (Host-Feld + „Add host“)", tokenBedienbar, diagnose);
+        check("E2 „Subscribed catalogs“ ist bedienbar (Knopf „Add catalog URL“)", katalogBedienbar, diagnose);
+        check("E3 „Connection“ ist bedienbar (Host-Feld + „Add host“)", tokenBedienbar, diagnose);
 
         if (katalogBedienbar) {
-          await stelle.cdp.evaluate(
-            stelle.inRoot(`
-              const row = [...root.querySelectorAll(".anysource-sideloader-list-row")]
-                .find((r) => [...r.querySelectorAll("button")].some((b) => b.textContent.trim() === "Add catalog URL"));
-              const input = row?.querySelector("input");
-              if (!input) return false;
-              input.value = ${JSON.stringify(forge.catalogUrl)};
-              input.dispatchEvent(new Event("input", { bubbles: true }));
-              await new Promise((r) => setTimeout(r, 200));
-              return true;
-            `),
-          );
-          await clickReal(
-            stelle.cdp,
-            stelle.el(`[...root.querySelectorAll("button")].find((b) => b.textContent.trim() === "Add catalog URL")`),
-            150,
-          );
+          // Seit der Einstellungs-Angleichung ist die Katalogliste die Kit-Liste: „+“ oeffnet ein Fenster mit einem Feld.
+          await clickReal(stelle.cdp, stelle.el(ADD_CATALOG), 150);
+          await stelle.cdp.evaluate(`
+            await new Promise((r) => setTimeout(r, 300));
+            const fenster = [...document.querySelectorAll(".modal:not(.mod-settings)")].pop();
+            const input = fenster?.querySelector("input");
+            if (!input) return false;
+            input.value = ${JSON.stringify(forge.catalogUrl)};
+            input.dispatchEvent(new Event("input", { bubbles: true }));
+            await new Promise((r) => setTimeout(r, 200));
+            fenster.querySelector("button.mod-cta")?.click();
+            return true;
+          `);
           const nachAdd = await pollUntil<string[]>(
             cdp,
             `
@@ -1562,11 +1571,10 @@ const SECTIONS: Section[] = [
         // Bruchteil eines Frames, und ein gruener Punkt hiesse gar nichts.
         const owner = new URL(forge.giteaBaseUrl).pathname.split("/").filter(Boolean)[0] ?? "smoke";
         await writeSettings(cdp, {
-          // Vier Runden ueber die drei Repos: zwoelf sequenzielle Abrufe. Mit nur dreien war
-          // der Vorgang gemessen nach ~10 ms vorbei (2 Sampler-Frames) — das genuegte zwar,
-          // haengt aber an der Tagesform der Maschine. Zwoelf machen den Punkt belastbar,
-          // ohne den Lauf spuerbar zu verlaengern.
-          plugins: [0, 1, 2, 3].flatMap((runde) =>
+          // Vier sequenzielle Abrufe, nicht mehr: ab 20 Zeilen zeichnet die Kit-Uebersicht Unterseiten
+          // (seit 0.10.0), dann stehen „Check now“ und das Host-Feld nicht mehr auf der Seite. Gemessen
+          // mit zwoelf Plugins: E7, E8 und E9 rot, weil die Knoepfe nicht im DOM waren.
+          plugins: [0, 1].flatMap((runde) =>
             ["target", "nosums", "rawplugin"].map((repo) => ({
             id: `asl-probe-${runde}-${repo}`,
             repoUrl: forge.repoUrl(repo),
@@ -1575,7 +1583,7 @@ const SECTIONS: Section[] = [
             availableVersion: null,
             addedFrom: "url",
             })),
-          ),
+          ).slice(0, 4),
         });
 
         // Sampler VOR dem Klick, engmaschig: gegen die lokale Gegenstelle ist die Pruefung
@@ -1703,6 +1711,7 @@ const SECTIONS: Section[] = [
         // Fenster ist ein eigener Renderer OHNE `app` (erster Lauf: „app is not defined").
         // Der Redraw wird deshalb vom Workspace-Fenster ausgeloest, gemessen wird im
         // Fenster, in dem das Feld steht. Im Modal-Fall sind beide dieselbe Verbindung.
+        await writeSettings(cdp, { plugins: [] });
         const gesetzt = await stelle.cdp
           .evaluate<boolean>(
             stelle.inRoot(`
@@ -1718,6 +1727,14 @@ const SECTIONS: Section[] = [
               // Wiederherstellung von einem schlichten „ans Ende springen" zu trennen.
               feld.setSelectionRange(8, 8);
               window.__aslE9 = feld;
+              // Scrollstand: den Rollbereich der Seite klein machen, sonst passt sie ganz ins Fenster und 0 === 0 misst nichts.
+              let sc = feld.parentElement;
+              while (sc && !/auto|scroll/.test(sc.ownerDocument.defaultView.getComputedStyle(sc).overflowY)) sc = sc.parentElement;
+              if (!sc) return false;
+              sc.style.flex = "none";
+              sc.style.height = "220px";
+              feld.scrollIntoView({ block: "center" });
+              window.__aslE9Top = sc.scrollTop;
               return true;
             `),
           )
@@ -1732,13 +1749,19 @@ const SECTIONS: Section[] = [
           `)
           .catch(() => false);
         const eingabeUeberlebt = await stelle.cdp
-          .evaluate<{ wert: string; fokus: boolean; cursor: number; selbesFeld: boolean } | null>(
+          .evaluate<{ wert: string; fokus: boolean; cursor: number; selbesFeld: boolean; topVorher: number; topNachher: number } | null>(
             stelle.inRoot(`
               const feld = [...root.querySelectorAll(".anysource-sideloader-list-row")]
                 .find((r) => [...r.querySelectorAll("button")].some((b) => b.textContent.trim() === "Add host"))
                 ?.querySelector("input");
               if (!feld) return null;
+              let sc = feld.parentElement;
+              while (sc && !/auto|scroll/.test(sc.ownerDocument.defaultView.getComputedStyle(sc).overflowY)) sc = sc.parentElement;
+              const topNachher = sc ? sc.scrollTop : -1;
+              if (sc) { sc.style.flex = ""; sc.style.height = ""; }
               return {
+                topVorher: window.__aslE9Top ?? -1,
+                topNachher,
                 wert: feld.value,
                 fokus: feld.ownerDocument.activeElement === feld,
                 cursor: feld.selectionStart ?? -1,
@@ -1748,13 +1771,15 @@ const SECTIONS: Section[] = [
           )
           .catch(() => null);
         check(
-          "E9 ein Neuzeichnen waehrend der Eingabe verwirft weder Wert noch Fokus noch Cursorposition",
+          "E9 ein Neuzeichnen waehrend der Eingabe verwirft weder Wert noch Fokus, Cursorposition oder Scrollstand",
           gesetzt &&
             angestossen &&
             eingabeUeberlebt !== null &&
             eingabeUeberlebt.wert === "https://git.example.com/owner/repo" &&
             eingabeUeberlebt.fokus &&
-            eingabeUeberlebt.cursor === 8,
+            eingabeUeberlebt.cursor === 8 &&
+            eingabeUeberlebt.topVorher > 0 &&
+            Math.abs(eingabeUeberlebt.topNachher - eingabeUeberlebt.topVorher) <= 2,
           !gesetzt
             ? "die „Add host“-Zeile war nicht bedienbar (siehe E3)"
             : !angestossen
@@ -1762,7 +1787,8 @@ const SECTIONS: Section[] = [
               : eingabeUeberlebt === null
                 ? "nach dem Neuzeichnen war die Zeile weg"
                 : `Wert: ${JSON.stringify(eingabeUeberlebt.wert)} · Fokus: ${eingabeUeberlebt.fokus} · ` +
-                  `Cursor: ${eingabeUeberlebt.cursor} (erwartet 8) · dasselbe DOM-Element: ${eingabeUeberlebt.selbesFeld}`,
+                  `Cursor: ${eingabeUeberlebt.cursor} (erwartet 8) · Scrollstand: ${eingabeUeberlebt.topVorher} → ${eingabeUeberlebt.topNachher} · ` +
+                  `dasselbe DOM-Element: ${eingabeUeberlebt.selbesFeld}`,
         );
       } finally {
         if (stelle.eigenesFenster) {

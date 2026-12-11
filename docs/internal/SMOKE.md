@@ -126,7 +126,7 @@ D1 und D3 sind die beiden Criticals aus dem Final-Review vom 2026-09-01 — das 
 | E6 | Der Toggle landet in `data.json`, nicht nur im Speicher |
 | E7 | Der Klick auf „Check now" **friert die App nicht ein** |
 | E8 | Der Klick zeigt einen **bewegten** `is-checking`-Indikator und räumt ihn wieder ab |
-| E9 | Ein Neuzeichnen während der Eingabe verwirft weder **Wert** noch **Fokus** noch **Cursorposition** |
+| E9 | Ein Neuzeichnen während der Eingabe verwirft weder **Wert** noch **Fokus**, **Cursorposition** oder **Scrollstand** (der Treiber macht den Rollbereich dafür klein) |
 
 E2/E3 messen die **Bedienung**, nicht den Namen: ein Item mit Beschriftung und ohne Knopf sieht auf einem Screenshot vollständig aus und ist es nicht. E4/E5 werden „nichts gemessen“ (früher: übersprungen), wenn E2/E3 rot sind — ein Ablauf ohne Gegenstand wäre kein Prüfergebnis.
 
