@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.149.0, src/apps/anysource-sideloader/core/plan.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.151.0, src/apps/anysource-sideloader/core/plan.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { ManagedPlugin, ReleasePin } from "./settings";
 import type { ReleaseInfo } from "./forge/types";
 import { compareVersions, isNewer } from "./version";
@@ -31,6 +31,20 @@ export function planUpdates(plugins: ManagedPlugin[], latest: Map<string, Releas
     });
   }
   return result;
+}
+
+/** Trägt das Ergebnis einer Prüfung ein, nur bei Plugins, deren Quelle geantwortet hat: eine tote Quelle nimmt ein früher gefundenes Update
+ *  nicht zurück. Gibt die IDs zurück, deren Eintrag sich geändert hat. */
+export function recordLatest(plugins: readonly ManagedPlugin[], latest: Map<string, ReleaseInfo>): string[] {
+  const changed: string[] = [];
+  for (const plugin of plugins) {
+    const release = latest.get(plugin.id);
+    if (!release) continue;
+    const next = isNewer(release.version, releaseBaseline(plugin)) ? release.version : null;
+    if (next !== plugin.availableVersion) changed.push(plugin.id);
+    plugin.availableVersion = next;
+  }
+  return changed;
 }
 
 /** Liefert die Quelle unter derselben Version andere `main.js`-Bytes als beim letzten Installieren? `now` ist der Pin der gerade geladenen

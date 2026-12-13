@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.149.0, src/apps/anysource-sideloader/obsidian/flows.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.151.0, src/apps/anysource-sideloader/obsidian/flows.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Anwendungsfaelle (Task-13-Brief): View und Commands rufen ausschliesslich diese
 // Funktionen auf. Kein View-/Panel-DOM-Code hier — nur Confirm-Dialoge (Kit) und Notice
 // duerfen UI anfassen, alles andere ist reine Ablauflogik ueber core/*.
@@ -10,8 +10,10 @@ import { detectForge, fetchLatestRelease, fetchPluginFiles, fetchReleasesSince, 
 import { pluginDir, samePluginId } from "../core/install";
 import type { HttpPort, ReleaseInfo, RepoRef } from "../core/forge/types";
 import type { ManagedPlugin, ReleasePin, SideloaderSettings } from "../core/settings";
-import { fasseFehlerZusammen, planUpdates, releaseBaseline, releaseReplaced, type UpdateCheckResult } from "../core/plan";
-import { compareVersions, isNewer } from "../core/version";
+import { fasseFehlerZusammen, planUpdates, recordLatest, releaseBaseline, releaseReplaced, type UpdateCheckResult } from "../core/plan";
+import { parseCatalog, type CatalogEntry } from "../core/catalog";
+import * as gitea from "../core/forge/gitea";
+import { compareVersions } from "../core/version";
 import { sha256Hex } from "../../../code-kit/sha256";
 import { errorMessage } from "../../../code-kit/error-message";
 import { t } from "../strings";
@@ -121,6 +123,63 @@ export function askInstallUrl(app: App): Promise<string | null> {
   });
 }
 
+/** Was eine Installation aus diesem Repository brächte, geladen in den Speicher und geprüft, ohne zu fragen oder zu schreiben. */
+export interface InstallInspection {
+  fetched: FetchedPlugin;
+  /** Die Quelle liefert eine andere als die erwartete Manifest-ID: die Installation wird abgelehnt. */
+  idChanged: boolean;
+  /** Prüfsummen-Datei vorhanden und abweichend: die Installation wird abgelehnt. */
+  checksumMismatch: boolean;
+  /** Der verwaltete Eintrag derselben ID, falls es ihn gibt. */
+  known: ManagedPlugin | undefined;
+  /** Der Plugin-Ordner ist belegt, aber keinem verwalteten Plugin zugeordnet: die Oberfläche fragt vor dem Überschreiben. */
+  overwrites: boolean;
+  /** Gleiche Version, andere `main.js` als beim letzten Installieren: die Oberfläche fragt eigens nach. */
+  replaced: boolean;
+}
+
+/** Die Befunde vor jeder Installation. `installFromUrl` und die CLI-Vorschau `preview-install` rufen beide hier. */
+export async function inspectInstall(ctx: FlowContext, ref: RepoRef, expectedId?: string): Promise<InstallInspection> {
+  const token = resolveToken(ctx, ref);
+  const release = await fetchLatestRelease(ctx.http, ref, token);
+  const fetched = await fetchPluginFiles(ctx.http, ref, release, token);
+  const known = ctx.settings.plugins.find((p) => samePluginId(p.id, fetched.manifest.id));
+  const dirExists = await adapterFilePort(ctx.app).exists(pluginDir(ctx.app.vault.configDir, fetched.manifest.id));
+  return {
+    fetched,
+    // Der Id-Wechsel-Guard vergleicht genau: ein Release, das die ID auch nur in der Schreibweise ändert, ist ein anderes Plugin für Obsidian
+    // (Manifest-ID), auch wenn das Dateisystem denselben Ordner meint. Nur "bekannt / schon installiert" faltet (samePluginId).
+    idChanged: !!expectedId && fetched.manifest.id !== expectedId,
+    checksumMismatch: fetched.checksums === "mismatch",
+    known,
+    overwrites: dirExists && !known,
+    replaced: releaseReplaced(known, pinOf(fetched)),
+  };
+}
+
+export interface CatalogLoad {
+  entries: CatalogEntry[];
+  errors: Array<{ url: string; error: unknown }>;
+}
+
+/** Lädt die abonnierten Kataloge, der Reihe nach; das Token des Katalog-Hosts geht mit (ein privater Katalog liegt auf derselben Forge wie die
+ *  Plugins). Ein toter Katalog wird gesammelt, nicht abgebrochen. Einstellungs-Tab und CLI-Aktion `catalog-list` rufen beide hier. */
+export async function fetchCatalogs(ctx: Pick<FlowContext, "http" | "settings" | "secretStore">): Promise<CatalogLoad> {
+  const entries: CatalogEntry[] = [];
+  const errors: CatalogLoad["errors"] = [];
+  for (const url of ctx.settings.catalogs) {
+    try {
+      const token = resolveHostToken(ctx.settings, ctx.secretStore, new URL(url).host);
+      const res = await ctx.http({ url, headers: gitea.authHeaders(token) });
+      if (res.status !== 200) throw new Error(`HTTP ${res.status}`);
+      entries.push(...parseCatalog(res.text).plugins);
+    } catch (error) {
+      errors.push({ url, error });
+    }
+  }
+  return { entries, errors };
+}
+
 /** installFromUrl: detectForge -> (http(s) egal welcher Art: Zusatz-Confirm, Task I4) ->
  *  fetchLatestRelease -> fetchPluginFiles -> optionaler id-Abgleich gegen einen Katalog-
  *  Eintrag (`expectedId`, Task M18) -> Checksum-Verdikt ("mismatch" bricht VOR jedem
@@ -148,27 +207,19 @@ export async function installFromUrl(ctx: FlowContext, url: string, expectedId?:
     if (!proceed) return;
   }
 
-  const token = resolveToken(ctx, ref);
-  const release = await fetchLatestRelease(ctx.http, ref, token);
-  const fetched = await fetchPluginFiles(ctx.http, ref, release, token);
+  const { fetched, idChanged, checksumMismatch, overwrites } = await inspectInstall(ctx, ref, expectedId);
 
-  // Der Id-Wechsel-Guard vergleicht genau: ein Release, das die ID auch nur in der Schreibweise ändert, ist ein anderes Plugin für Obsidian
-  // (Manifest-ID), auch wenn das Dateisystem denselben Ordner meint. Nur "bekannt / schon installiert" faltet (samePluginId).
-  if (expectedId && fetched.manifest.id !== expectedId) {
-    new Notice(t("confirm.idChanged", expectedId, fetched.manifest.id));
+  if (idChanged) {
+    new Notice(t("confirm.idChanged", expectedId ?? "", fetched.manifest.id));
     return;
   }
 
-  if (fetched.checksums === "mismatch") {
+  if (checksumMismatch) {
     new Notice(t("notices.checksumMismatch"));
     return;
   }
 
-  const port = adapterFilePort(ctx.app);
-  const dir = pluginDir(ctx.app.vault.configDir, fetched.manifest.id);
-  const dirExists = await port.exists(dir);
-  const isKnownPlugin = ctx.settings.plugins.some((p) => samePluginId(p.id, fetched.manifest.id));
-  if (dirExists && !isKnownPlugin) {
+  if (overwrites) {
     // Ein Plugin-Ordner mit dieser id existiert bereits, ist aber keinem ManagedPlugin
     // zugeordnet — er gehoert also entweder einem manuell installierten Plugin oder einem
     // frueheren Sideload, das nicht (mehr) in settings.plugins steht. Ein normales Install
@@ -197,7 +248,7 @@ export async function installFromUrl(ctx: FlowContext, url: string, expectedId?:
   });
   if (!confirmed) return;
 
-  await writePluginFiles(port, ctx.app.vault.configDir, fetched);
+  await writePluginFiles(adapterFilePort(ctx.app), ctx.app.vault.configDir, fetched);
 
   const tag = differingTag(fetched);
   upsertManagedPlugin(ctx.settings, {
@@ -252,16 +303,13 @@ export async function lookUpLatest(ctx: FlowContext, plugins: readonly ManagedPl
   return { latest, errors };
 }
 
-/** checkAllUpdates: `lookUpLatest` ueber alle ManagedPlugins; planUpdates traegt dann availableVersion nach (null = aktuell) und
- *  persistiert. Die Notice fuer den Nutzer macht der Aufrufer (Command/Startup-Check), nicht dieser Flow. */
+/** checkAllUpdates: `lookUpLatest` ueber alle ManagedPlugins; `recordLatest` traegt availableVersion nach (null = aktuell), nur bei
+ *  Quellen, die geantwortet haben, und persistiert. `results` nennt die Updates dieses Laufs. Die Notice fuer den Nutzer macht der Aufrufer (Command/Startup-Check), nicht dieser Flow. */
 export async function checkAllUpdates(ctx: FlowContext): Promise<CheckAllUpdatesResult> {
   const { latest, errors } = await lookUpLatest(ctx, ctx.settings.plugins);
 
   const results = planUpdates(ctx.settings.plugins, latest);
-  const availableById = new Map(results.map((r) => [r.id, r.available]));
-  for (const plugin of ctx.settings.plugins) {
-    plugin.availableVersion = availableById.get(plugin.id) ?? null;
-  }
+  recordLatest(ctx.settings.plugins, latest);
   await ctx.saveSettings();
 
   return { results, errors: errors.map((e) => ({ id: e.id, message: errorMessage(e.error) })) };
@@ -276,7 +324,7 @@ export async function checkOneUpdate(ctx: FlowContext, id: string): Promise<stri
   try {
     const token = resolveToken(ctx, plugin.ref);
     const release = await fetchLatestRelease(ctx.http, plugin.ref, token);
-    plugin.availableVersion = isNewer(release.version, releaseBaseline(plugin)) ? release.version : null;
+    recordLatest([plugin], new Map([[plugin.id, release]]));
     await ctx.saveSettings();
     return null;
   } catch (err) {

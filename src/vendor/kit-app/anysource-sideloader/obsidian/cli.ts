@@ -1,25 +1,31 @@
-// vendored from obsidian-kit@0.149.0, src/apps/anysource-sideloader/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.151.0, src/apps/anysource-sideloader/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die Befehle der App am Obsidian-CLI (Vertrag: code-kit `cli-contract`, Anmeldung: obsidian-kit `cli-actions`). Jede Aktion übersetzt nur:
  *  gefragt und geprüft wird mit denselben Funktionen wie in der Oberfläche (`lookUpLatest`, `planUpdates`, `fetchReleaseNotesFor`,
- *  `inspectUpdate`, `readDiskState`). Alle vier Aktionen lesen: Installieren, Aktualisieren und Entfernen bleiben in der Oberfläche, und auch
- *  das Eintragen eines Prüfergebnisses (`availableVersion`) tut nur die App. Die Texte sind Englisch und laufen nicht über die Sprachtexte
- *  des Plugins.
+ *  `inspectUpdate`, `inspectInstall`, `fetchCatalogs`, `readDiskState`). Geschrieben wird nur von `check-updates`, und nur das Prüfergebnis
+ *  (`availableVersion`) in den Plugin-Einstellungen, wie „Check for updates“ es tut. Installieren, Aktualisieren, Entfernen, Verfolgen und die
+ *  Katalog-Abos bleiben in der Oberfläche. Die Texte sind Englisch und laufen nicht über die Sprachtexte des Plugins.
  *
  *  Zugriffstokens verlassen die App nie: Sie gehen wie in der Oberfläche an die Forge ihres Hosts; was zurückkommt (Fehlertext, Release-Notes,
  *  Versionen), läuft vor der Antwort durch `redactKeys` mit den Werten der beteiligten Hosts, und Adressen stehen ohne Benutzer und Passwort da. */
 import { registerCliActions, type CliAction, type CliCall, type CliRegistration } from "../../../kit-obsidian/cli-actions";
 import { realClock } from "../../../kit-obsidian/clock";
 import { CliActionError, cliNumberParam, cliStateText, type CliOutcome, type CliParamSpec } from "../../../code-kit/cli-contract";
+import { MemorySecretStore } from "../../../code-kit/secrets";
 import { errorMessage } from "../../../code-kit/error-message";
 import { redactKeys, redactKeysInValue } from "../../../code-kit/redact";
 import { withTimeout } from "../../../code-kit/timeout";
 import { repositoryUrl, withoutUrlCredentials } from "../core/address";
-import { planUpdates, releaseBaseline } from "../core/plan";
+import { planUpdates, recordLatest, releaseBaseline } from "../core/plan";
+import { filterCatalogEntries, catalogEntryState, type CatalogEntryState } from "../core/catalog-match";
+import type { CatalogEntry } from "../core/catalog";
+import { parseRepoUrl } from "../core/forge/detect";
+import { detectForge } from "../core/source";
+import type { ReleaseInfo } from "../core/forge/types";
 import type { ManagedPlugin, SideloaderSettings } from "../core/settings";
 import { compareVersions, isNewer } from "../core/version";
 import { SideloaderError } from "../strings";
 import type { SideloaderController } from "./controller";
-import { excerpt, fetchReleaseNotesFor, inspectUpdate, lookUpLatest, type FlowContext } from "./flows";
+import { excerpt, fetchCatalogs, fetchReleaseNotesFor, inspectInstall, inspectUpdate, lookUpLatest, type FlowContext } from "./flows";
 import { adapterFilePort, readDiskState, type DiskState } from "./installer";
 import { resolveHostToken } from "./tokens";
 
@@ -28,6 +34,9 @@ export const CLI_DEADLINE_MS = 240_000;
 
 const DEFAULT_PLUGINS = 50;
 const DEFAULT_RELEASES = 10;
+const DEFAULT_ENTRIES = 50;
+/** Fremder Text aus Katalog oder Manifest steht in einer Zeile, höchstens so lang. */
+const TEXT_LIMIT = 200;
 /** Je Release höchstens so viele Zeichen Notizen. */
 const NOTES_LIMIT = 20_000;
 const WAITS = `Waits up to ${CLI_DEADLINE_MS / 1000} s for the forge and then answers with an error.`;
@@ -68,12 +77,20 @@ function chosen(host: SideloaderController, call: CliCall): ManagedPlugin[] {
   return [tracked(host, id)];
 }
 
+/** Wen ein Aufruf fragt: die Adressen (für die Schwärzung der Tokens ihrer Hosts) und der Name in der Fehlermeldung. */
+interface Asked { addresses: readonly string[]; what: string }
+
+const sourcesOf = (plugins: readonly ManagedPlugin[]): Asked => ({
+  addresses: plugins.map((p) => p.ref.baseUrl),
+  what: plugins.length === 1 ? `the source of "${plugins[0]?.id ?? ""}"` : "the sources",
+});
+
 /** Die Tokens der Hosts, die ein Aufruf fragt: nur zum Schwärzen dessen, was zurückkommt. */
-function keysFor(ctx: FlowContext, plugins: readonly ManagedPlugin[]): string[] {
+function keysFor(ctx: FlowContext, addresses: readonly string[]): string[] {
   const keys: string[] = [];
-  for (const plugin of plugins) {
+  for (const address of addresses) {
     try {
-      const key = resolveHostToken(ctx.settings, ctx.secretStore, new URL(plugin.ref.baseUrl).host);
+      const key = resolveHostToken(ctx.settings, ctx.secretStore, new URL(address).host);
       if (key !== null && key !== "") keys.push(key);
     } catch {
       // keine Adresse: für diesen Eintrag geht auch keine Anfrage mit Token hinaus
@@ -87,11 +104,11 @@ const cleanError = (error: unknown, keys: readonly string[]): string =>
 
 const cleanOutcome = (outcome: CliOutcome, keys: readonly string[]): CliOutcome => (keys.length === 0 ? outcome : redactKeysInValue(outcome, keys));
 
-/** Führt eine lesende Aktion, die Forges fragt, mit Frist aus. Nach der Frist geht keine weitere Anfrage hinaus (eine laufende lässt sich
- *  nicht abbrechen, ihr Ergebnis verfällt); gespeichert wird in keinem Fall. */
+/** Führt eine Abfrage an Forges mit Frist aus. Nach der Frist geht keine weitere Anfrage hinaus (eine laufende lässt sich nicht abbrechen, ihr
+ *  Ergebnis verfällt). `work` selbst speichert nie; `check-updates` trägt erst ein, wenn diese Funktion zurückgekehrt ist. */
 async function asking(
   host: SideloaderController,
-  plugins: readonly ManagedPlugin[],
+  asked: Asked,
   work: (ctx: FlowContext, keys: readonly string[]) => Promise<CliOutcome>,
 ): Promise<CliOutcome> {
   const base = host.flowContext();
@@ -103,15 +120,14 @@ async function asking(
   };
   let keys: string[] = [];
   try {
-    keys = keysFor(ctx, plugins);
+    keys = keysFor(ctx, asked.addresses);
     const raced = await withTimeout(work(ctx, keys), CLI_DEADLINE_MS, realClock);
     if (!raced.timedOut) return cleanOutcome(raced.value, keys);
     expired = true;
     throw new CliActionError("failed", `no complete answer from the forge within ${CLI_DEADLINE_MS / 1000} s; nothing was written`, "Try again later.");
   } catch (error) {
     if (error instanceof CliActionError) throw error;
-    const asked = plugins.length === 1 ? `the source of "${plugins[0]?.id ?? ""}"` : "the sources";
-    throw new CliActionError("failed", `could not read ${asked}: ${cleanError(error, keys)}`);
+    throw new CliActionError("failed", `could not read ${asked.what}: ${cleanError(error, keys)}`);
   }
 }
 
@@ -165,40 +181,84 @@ async function list(host: SideloaderController, call: CliCall): Promise<CliOutco
   };
 }
 
+interface Looked {
+  latest: Map<string, ReleaseInfo>;
+  checked: number;
+  updates: { id: string; recorded_version: string; available_version: string }[];
+  failed: { id: string; error: string }[];
+}
+
+/** Fragt die Quellen und fasst zusammen; antwortet keine, ist es ein Fehler. Liest nur. `outdated` und `check-updates` fragen hier. */
+async function lookUp(ctx: FlowContext, plugins: readonly ManagedPlugin[], keys: readonly string[]): Promise<Looked> {
+  const { latest, errors } = await lookUpLatest(ctx, plugins);
+  const failed = errors.map((e) => ({ id: e.id, error: cleanError(e.error, keys) }));
+  if (failed.length === plugins.length) {
+    const first = failed[0];
+    throw new CliActionError(
+      "failed",
+      `no source could be asked (${count(failed.length, "plugin")}); first: "${first?.id ?? ""}": ${first?.error ?? ""}`,
+      "Check the network and the access tokens in the settings.",
+      { data: { checked: 0, failed } },
+    );
+  }
+  const updates = planUpdates([...plugins], latest).map((u) => ({ id: u.id, recorded_version: u.installed, available_version: u.available }));
+  return { latest, checked: plugins.length - failed.length, updates, failed };
+}
+
+const lookedLines = (looked: Looked): string[] => [
+  ...looked.updates.map((u) => `${u.id}: ${u.recorded_version} -> ${u.available_version}`),
+  ...looked.failed.map((f) => `${f.id}: not checked, ${f.error}`),
+];
+const lookedSummary = (looked: Looked): string =>
+  `Checked ${count(looked.checked, "plugin")}, newer releases found: ${looked.updates.length}${looked.failed.length === 0 ? "" : `; ${count(looked.failed.length, "plugin")} could not be checked`}.`;
+
 async function outdated(host: SideloaderController, call: CliCall): Promise<CliOutcome> {
   const plugins = chosen(host, call);
   if (plugins.length === 0) {
     return { summary: "No plugin is tracked; there is no source to ask.", effect: "none", data: { checked: 0, updates: [], failed: [] } };
   }
-  return asking(host, plugins, async (ctx, keys) => {
-    const { latest, errors } = await lookUpLatest(ctx, plugins);
-    const failed = errors.map((e) => ({ id: e.id, error: cleanError(e.error, keys) }));
-    const failedLines = failed.map((f) => `${f.id}: not checked, ${f.error}`);
-    if (failed.length === plugins.length) {
-      const first = failed[0];
-      throw new CliActionError(
-        "failed",
-        `no source could be asked (${count(failed.length, "plugin")}); first: "${first?.id ?? ""}": ${first?.error ?? ""}`,
-        "Check the network and the access tokens in the settings.",
-        { data: { checked: 0, failed } },
-      );
-    }
-    const updates = planUpdates(plugins, latest).map((u) => ({ id: u.id, recorded_version: u.installed, available_version: u.available }));
-    const checked = plugins.length - failed.length;
-    const missed = failed.length === 0 ? "" : `; ${count(failed.length, "plugin")} could not be checked`;
-    return {
-      summary: `Checked ${count(checked, "plugin")}, newer releases found: ${updates.length}${missed}. Nothing was recorded.`,
-      effect: "none",
-      details: [...updates.map((u) => `${u.id}: ${u.recorded_version} -> ${u.available_version}`), ...failedLines],
-      data: { checked, updates, failed },
-    };
+  return asking(host, sourcesOf(plugins), async (ctx, keys) => {
+    const looked = await lookUp(ctx, plugins, keys);
+    const { checked, updates, failed } = looked;
+    return { summary: `${lookedSummary(looked)} Nothing was recorded.`, effect: "none", details: lookedLines(looked), data: { checked, updates, failed } };
   });
+}
+
+/** `check-updates`: fragt wie `outdated` und trägt das Ergebnis ein (`recordLatest`, wie der Update-Befehl der App). `dry` rechnet an Kopien.
+ *  Eingetragen wird erst nach der Antwort innerhalb der Frist, in die Einträge, die es dann noch gibt. */
+async function checkUpdates(host: SideloaderController, call: CliCall, dry: boolean): Promise<CliOutcome> {
+  const plugins = chosen(host, call);
+  if (plugins.length === 0) {
+    return { summary: "No plugin is tracked; there is no source to ask.", effect: "unchanged", data: { checked: 0, updates: [], failed: [], recorded: [] } };
+  }
+  let latest = new Map<string, ReleaseInfo>();
+  const answer = await asking(host, sourcesOf(plugins), async (ctx, keys) => {
+    const looked = await lookUp(ctx, plugins, keys);
+    latest = looked.latest;
+    const { checked, updates, failed } = looked;
+    return { summary: lookedSummary(looked), effect: "none", details: lookedLines(looked), data: { checked, updates, failed } };
+  });
+  const current = host.settings.plugins.filter((p) => latest.has(p.id));
+  const recorded = recordLatest(dry ? current.map((p) => ({ ...p })) : current, latest);
+  if (!dry && recorded.length > 0) {
+    await host.saveSettings();
+    host.redrawSettings();
+  }
+  const note = recorded.length === 0
+    ? "Nothing changed in the recorded state."
+    : `${dry ? "The run would record" : "Recorded"} a new state for ${count(recorded.length, "plugin")}.`;
+  return {
+    ...answer,
+    summary: `${answer.summary} ${note}`,
+    effect: recorded.length === 0 ? "unchanged" : "changed",
+    data: { ...answer.data, recorded },
+  };
 }
 
 async function releaseNotes(host: SideloaderController, call: CliCall): Promise<CliOutcome> {
   const limit = limitOf(call, DEFAULT_RELEASES);
   const plugin = tracked(host, call.values.id ?? "");
-  return asking(host, [plugin], async (ctx, keys) => {
+  return asking(host, sourcesOf([plugin]), async (ctx, keys) => {
     const all = await fetchReleaseNotesFor(ctx, plugin.id);
     // Erst schwärzen, dann kürzen: ein an der Schnittkante geteiltes Token fände die Schwärzung sonst nicht.
     const releases = all.slice(0, limit).map((r) => {
@@ -224,7 +284,7 @@ async function releaseNotes(host: SideloaderController, call: CliCall): Promise<
 
 async function previewUpdate(host: SideloaderController, call: CliCall): Promise<CliOutcome> {
   const plugin = tracked(host, call.values.id ?? "");
-  return asking(host, [plugin], async (ctx, keys) => {
+  return asking(host, sourcesOf([plugin]), async (ctx, keys) => {
     const { fetched, idChanged, checksumMismatch, replaced } = await inspectUpdate(ctx, plugin);
     const disk = await readDiskState(adapterFilePort(ctx.app), ctx.app.vault.configDir, plugin.id);
     const version = fetched.manifest.version;
@@ -278,6 +338,145 @@ async function previewUpdate(host: SideloaderController, call: CliCall): Promise
   });
 }
 
+/** Fremder Text als eine Zeile: erst geschwärzt, dann gekürzt (ein an der Schnittkante geteiltes Token fände die Schwärzung sonst nicht). */
+const oneLine = (text: string, keys: readonly string[]): string => excerpt(redactKeys(text, keys).replace(/\s+/g, " "), TEXT_LIMIT);
+
+async function previewInstall(host: SideloaderController, call: CliCall): Promise<CliOutcome> {
+  const url = (call.values.url ?? "").trim();
+  if (url === "") throw new CliActionError("usage", 'parameter "url" is empty');
+  const parsed = parseRepoUrl(url);
+  // Die Eingabe steht nie in einer Antwort: sie kann Benutzer und Passwort tragen.
+  const notARepository = (): CliActionError =>
+    new CliActionError("usage", 'parameter "url" is no repository address', "Give an http(s) address with owner and repository, such as https://host/owner/repo.");
+  if (!parsed) throw notARepository();
+  const expected = call.values.id;
+  if (expected !== undefined && expected.trim() === "") throw new CliActionError("usage", 'parameter "id" is empty', "Leave it out to accept any plugin id.");
+  const repository = `${parsed.baseUrl}/${parsed.owner}/${parsed.repo}`;
+  const insecure = parsed.baseUrl.startsWith("http:");
+
+  return asking(host, { addresses: [parsed.baseUrl], what: repository }, async (base, keys) => {
+    // Über http fragt die App, bevor sie irgendetwas sendet; hier fragt niemand, also bleibt das Token zu Hause.
+    const ctx: FlowContext = insecure ? { ...base, secretStore: new MemorySecretStore() } : base;
+    const ref = await detectForge(ctx.http, url);
+    if (!ref) throw notARepository();
+    const { fetched, idChanged, checksumMismatch, known, overwrites, replaced } = await inspectInstall(ctx, ref, expected);
+    const disk = await readDiskState(adapterFilePort(ctx.app), ctx.app.vault.configDir, fetched.manifest.id);
+    const id = fetched.manifest.id;
+    const version = fetched.manifest.version;
+    const tag = fetched.release.version;
+    // Dieselbe Reihenfolge wie `installFromUrl`: erst die ID, dann die Prüfsumme.
+    const refusal = idChanged ? "id-changed" : checksumMismatch ? "checksum-mismatch" : null;
+    const asks = refusal !== null ? [] : [
+      ...(insecure ? ["unencrypted source"] : []),
+      ...(overwrites ? ["overwrite an untracked plugin folder"] : []),
+      ...(replaced ? ["release exchanged under the same version"] : []),
+      "install",
+    ];
+    const summary = refusal === "id-changed"
+      ? `The app would refuse this install: ${repository} delivers the plugin id "${id}", not "${expected ?? ""}".`
+      : refusal === "checksum-mismatch"
+        ? `The app would refuse this install of ${id}: the files of release ${version} do not match its checksum file.`
+        : `${repository} delivers ${id} ${version}; installing stays in the app.`;
+    const notes = excerpt(redactKeys(fetched.release.notes, keys));
+    return {
+      summary,
+      effect: "none",
+      details: [
+        `name: ${oneLine(fetched.manifest.name, keys)}`,
+        `release ${tag}, on disk ${disk.version ?? disk.state}, ${known ? "tracked" : "not tracked"}`,
+        `files: ${fetched.files.map((f) => f.name).join(", ")}; checksums: ${fetched.checksums}`,
+        ...(asks.length === 0 ? [] : [`the app asks: ${asks.join(", ")}`]),
+        ...(notes === "" ? [] : [`notes: ${notes}`]),
+      ],
+      data: {
+        repository,
+        forge: ref.kind,
+        plugin_id: id,
+        plugin_name: oneLine(fetched.manifest.name, keys),
+        release_version: version,
+        release_tag: tag,
+        files: fetched.files.map((f) => f.name),
+        checksums: fetched.checksums,
+        already_tracked: known !== undefined,
+        tracked_from: known ? repositoryUrl(known.ref) : null,
+        on_disk: disk.state,
+        on_disk_version: disk.version,
+        release_replaced: replaced,
+        would_refuse: refusal,
+        app_asks: asks,
+        notes_excerpt: notes,
+      },
+    };
+  });
+}
+
+/** Ein abonnierter Katalog in einer Antwort: Platz und Host, nie die Adresse (sie kann Zugangsdaten im Pfad oder in der Abfrage tragen). */
+function catalogLabel(url: string, index: number): string {
+  try {
+    return `catalog ${index + 1} (${new URL(url).host})`;
+  } catch {
+    return `catalog ${index + 1}`;
+  }
+}
+
+const STATE_NAMES: Record<CatalogEntryState["kind"], string> = { "not-installed": "not-installed", unmanaged: "installed-untracked", managed: "tracked" };
+
+async function catalogRow(ctx: FlowContext, entry: CatalogEntry, keys: readonly string[]) {
+  const disk = await readDiskState(adapterFilePort(ctx.app), ctx.app.vault.configDir, entry.id);
+  const state = catalogEntryState(entry, disk.version, ctx.settings.plugins);
+  const repo = parseRepoUrl(entry.repo);
+  return {
+    id: entry.id,
+    name: oneLine(entry.name, keys),
+    description: oneLine(entry.description, keys),
+    author: oneLine(entry.author, keys),
+    repository: repo ? `${repo.baseUrl}/${repo.owner}/${repo.repo}` : null,
+    state: STATE_NAMES[state.kind],
+    installed_version: state.kind === "not-installed" ? null : state.installedVersion,
+    known_update: state.kind === "managed" ? state.availableVersion : null,
+  };
+}
+
+async function catalogList(host: SideloaderController, call: CliCall): Promise<CliOutcome> {
+  const limit = limitOf(call, DEFAULT_ENTRIES);
+  const catalogs = [...host.settings.catalogs];
+  if (catalogs.length === 0) {
+    return { summary: "No catalog is subscribed.", effect: "none", data: { total: 0, truncated: false, items: [], failed: [] } };
+  }
+  return asking(host, { addresses: catalogs, what: "the catalogs" }, async (ctx, keys) => {
+    const { entries, errors } = await fetchCatalogs(ctx);
+    const failed = errors.map(({ url, error }) => {
+      const label = catalogLabel(url, catalogs.indexOf(url));
+      // Eine Netzmeldung kann die Adresse nennen: erst den Katalog ersetzen, dann jede Abfrage abschneiden.
+      const text = (error instanceof SideloaderError ? error.english : errorMessage(error)).split(url).join(label);
+      return { catalog: label, error: withoutUrlCredentials(redactKeys(text, keys)).replace(/(\bhttps?:\/\/[^\s?#]*)[?#]\S*/gi, "$1") };
+    });
+    if (errors.length === catalogs.length) {
+      const first = failed[0];
+      throw new CliActionError(
+        "failed",
+        `no catalog could be read; first: ${first?.catalog ?? ""}: ${first?.error ?? ""}`,
+        "Check the network and the access tokens in the settings.",
+        { data: { failed } },
+      );
+    }
+    const found = filterCatalogEntries(entries, call.values.query ?? "");
+    const items: Awaited<ReturnType<typeof catalogRow>>[] = [];
+    for (const entry of found.slice(0, limit)) items.push(await catalogRow(ctx, entry, keys));
+    const missed = failed.length === 0 ? "" : `; ${count(failed.length, "catalog")} could not be read`;
+    return {
+      summary: `${count(found.length, "catalog entry", "catalog entries")}${missed}.`,
+      effect: "none",
+      details: [
+        ...items.map((i) => `${i.id}: ${i.state}${i.installed_version === null ? "" : ` ${i.installed_version}`}${i.known_update === null ? "" : `, update to ${i.known_update} known`}, ${i.repository ?? "no valid address"} - ${i.description}`),
+        ...(found.length > items.length ? [`${found.length - items.length} more not shown (limit=${limit})`] : []),
+        ...failed.map((f) => `${f.catalog}: not read, ${f.error}`),
+      ],
+      data: { total: found.length, truncated: found.length > items.length, items, failed },
+    };
+  });
+}
+
 export function sideloaderCliActions(host: SideloaderController): CliAction[] {
   return [
     {
@@ -307,6 +506,33 @@ export function sideloaderCliActions(host: SideloaderController): CliAction[] {
       writes: false,
       params: [{ ...ID, required: true }],
       run: (call) => previewUpdate(host, call),
+    },
+    {
+      name: "check-updates",
+      description: `Asks the source of every tracked plugin (or of one, id=) for its latest release and records in the plugin's settings which have a newer one, as the app's "Check for updates" does. Installs and updates nothing; a source that does not answer keeps an update found earlier. ${WAITS}`,
+      writes: true,
+      stateOnly: true,
+      dryRun: true,
+      params: [ONLY_ID],
+      preview: (call) => checkUpdates(host, call, true),
+      run: (call) => checkUpdates(host, call, false),
+    },
+    {
+      name: "preview-install",
+      description: `What installing from a repository address would bring: plugin id and version, checksum verdict, what the app would ask first. Loads the release files into memory and writes nothing; installing stays in the app. Over plain http no access token is sent. ${WAITS}`,
+      writes: false,
+      params: [
+        { name: "url", value: "<repository-address>", description: "Address of the repository, such as https://host/owner/repo.", required: true },
+        { name: "id", value: "<plugin-id>", description: "The plugin id you expect, as a catalog names it." },
+      ],
+      run: (call) => previewInstall(host, call),
+    },
+    {
+      name: "catalog-list",
+      description: `The entries of the subscribed catalogs with what the vault already has of each. Loads the catalogs and writes nothing; installing and tracking stay in the app. ${WAITS}`,
+      writes: false,
+      params: [{ name: "query", value: "<text>", description: "Only entries whose name, description or tags contain this." }, limitParam("entries", DEFAULT_ENTRIES)],
+      run: (call) => catalogList(host, call),
     },
   ];
 }

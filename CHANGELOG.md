@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- Three new command line actions: `check-updates`, `preview-install` and `catalog-list`.
+
+### Fixed
+
+- The “Browse catalogs” heading is back.
+- Checking for updates keeps a known update when its source does not answer.
+
 ## [0.10.2] — 2026-12-11
 
 ### Added

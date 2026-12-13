@@ -1,7 +1,7 @@
-// vendored from obsidian-kit@0.149.0, src/apps/anysource-sideloader/core/catalog.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.151.0, src/apps/anysource-sideloader/core/catalog.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { isValidPluginId } from "./install";
 import { parseRepoUrl } from "./forge/detect";
-import { t } from "../strings";
+import { appError } from "../strings";
 import { isRecord } from "../../../code-kit/is-record";
 
 export interface CatalogEntry {
@@ -32,11 +32,11 @@ function parseEntry(v: unknown): CatalogEntry | null {
 
 export function parseCatalog(jsonText: string): Catalog {
   const data: unknown = JSON.parse(jsonText);
-  if (!isRecord(data)) throw new Error(t("errors.catalogNotObject"));
+  if (!isRecord(data)) throw appError("errors.catalogNotObject");
   if (data.catalogVersion !== 1) {
-    throw new Error(t("errors.catalogVersionUnsupported", String(data.catalogVersion)));
+    throw appError("errors.catalogVersionUnsupported", String(data.catalogVersion));
   }
-  if (typeof data.name !== "string") throw new Error(t("errors.catalogNameMissing"));
+  if (typeof data.name !== "string") throw appError("errors.catalogNameMissing");
   const rawPlugins = Array.isArray(data.plugins) ? data.plugins : [];
   const plugins: CatalogEntry[] = [];
   for (const entry of rawPlugins) {

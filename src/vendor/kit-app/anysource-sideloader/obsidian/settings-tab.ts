@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.149.0, src/apps/anysource-sideloader/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.151.0, src/apps/anysource-sideloader/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Einstellungs-Tab: `getSettingDefinitions()` ist die einzige Struktur, der Host zeichnet daraus (Floor 1.15.1, kein `display()`).
 import {
   App,
@@ -10,18 +10,18 @@ import {
   type SettingGroupItem,
 } from "obsidian";
 import type { ManagedPlugin, SideloaderSettings } from "../core/settings";
-import { parseCatalog, type CatalogEntry } from "../core/catalog";
+import type { CatalogEntry } from "../core/catalog";
 import { catalogEntryState, filterCatalogEntries, type CatalogEntryState } from "../core/catalog-match";
 import * as gitea from "../core/forge/gitea";
 import * as gh from "../core/forge/github";
 import type { RepoRef } from "../core/forge/types";
 import { adapterFilePort, readDiskState } from "./installer";
-import { resolveHostToken } from "./tokens";
 import type { SecretStore } from "../../../code-kit/secrets";
 import {
   adoptFromCatalog,
   applyUpdate,
   checkOneUpdate,
+  fetchCatalogs,
   fetchReleaseNotesFor,
   installFromUrl,
   removeInstalled,
@@ -116,20 +116,12 @@ export class SideloaderSettingTab extends PluginSettingTab {
   private async ladeKatalog(): Promise<void> {
     const schluessel = JSON.stringify(this.host.settings.catalogs);
     this.katalog = { stand: "laedt", eintraege: [], fehler: "", schluessel };
-    const eintraege: CatalogEntry[] = [];
-    const fehler: string[] = [];
-    for (const url of this.host.settings.catalogs) {
-      try {
-        // Derselbe Host→Token-Lookup wie in den Flows: ein privater Katalog liegt auf
-        // derselben Forge wie die Plugins und braucht denselben Schluessel.
-        const token = resolveHostToken(this.host.settings, this.host.secretStore, new URL(url).host);
-        const res = await this.host.flowContext().http({ url, headers: gitea.authHeaders(token) });
-        if (res.status !== 200) throw new Error(`HTTP ${res.status}`);
-        eintraege.push(...parseCatalog(res.text).plugins);
-      } catch (err) {
-        fehler.push(errorMessage(err));
-      }
-    }
+    const { entries: eintraege, errors } = await fetchCatalogs({
+      http: (request) => this.host.flowContext().http(request),
+      settings: this.host.settings,
+      secretStore: this.host.secretStore,
+    });
+    const fehler = errors.map((e) => errorMessage(e.error));
 
     this.katalog = { stand: "da", eintraege, fehler: fehler.join("; "), schluessel };
     await this.ladeInstallierte().catch(() => undefined);
@@ -544,6 +536,8 @@ export class SideloaderSettingTab extends PluginSettingTab {
       render: (row: Setting) => {
         row.settingEl.addClass("asl-browse");
         const host = settingBodyHost(row);
+        // Der Körper leert die Zeile samt Namen; die Überschrift, auf die der Hinweistext verweist, steht deshalb hier.
+        new Setting(host).setName(t("settings.sectionBrowse")).setHeading();
         const cleanups: (() => void)[] = [];
         for (const item of this.browseItems()) {
           const render = (item as { render?: (setting: Setting) => void | (() => void) }).render;

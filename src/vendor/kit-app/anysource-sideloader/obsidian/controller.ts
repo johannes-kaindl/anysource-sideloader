@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.149.0, src/apps/anysource-sideloader/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.151.0, src/apps/anysource-sideloader/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Zustand und Verdrahtung der App: Einstellungen, Schlüsselbund, HTTP-Port, Befehle, Einstellungs-Tab und Startprüfung. Aus anysource-sideloader@0.7.0 `src/main.ts` gehoben (Welle 41). */
 import { Notice, type Plugin } from "obsidian";
 import { openPluginSettings } from "../../../kit-obsidian/plugin-settings";
@@ -54,6 +54,9 @@ export class SideloaderController implements SettingsHost {
   }
 
   async saveSettings(): Promise<void> { await this.plugin.saveData(this.settings); }
+
+  /** Zeichnet einen offenen Einstellungs-Tab neu, wenn sich der Stand ausserhalb der Oberfläche geändert hat (CLI). */
+  redrawSettings(): void { this.settingsTab?.aktualisieren(); }
 
   /** Oeffentlich, weil auch der Settings-Tab Ablaeufe ausloest (Update-Pruefung) —
    *  gebaut wird der Kontext weiterhin nur hier. */
