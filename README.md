@@ -77,7 +77,7 @@ It lives in its own repository rather than in this one: a catalog lists what exi
 
 **Private repositories.** Tokens are stored per forge host in Obsidian's keychain — never in `data.json`, never in plain text. → [Private repositories](https://github.com/johannes-kaindl/anysource-sideloader/blob/main/docs/how-to/private-repositories.md)
 
-<img src="https://raw.githubusercontent.com/johannes-kaindl/anysource-sideloader/main/docs/images/tokens.png" width="820" alt="The Access tokens section: one forge host with a masked token field, a button to show it, a trash button to remove the host, and a field to add another host">
+<img src="https://raw.githubusercontent.com/johannes-kaindl/anysource-sideloader/main/docs/images/tokens.png" width="820" alt="The Access tokens section: one forge host with a Link button for its keychain token, a trash button to remove it, and a field to add another host">
 
 ## Command line
 
@@ -138,7 +138,7 @@ $ obsidian anysource-sideloader:preview-update id=broken format=json
 {"ok":false,"error":{"code":"failed","message":"could not read the source of \"broken\": Download failed for Gitea release (http://127.0.0.1:59568/api/v1/repos/invented/broken/releases/latest): HTTP 500"}, …}
 ```
 
-- **What leaves your machine:** `outdated`, `check-updates`, `release-notes` and `preview-update` ask the forge of the plugins concerned, with the access token you entered for that host, exactly as the app does. `preview-install` asks the host of the address you give, and `catalog-list` the hosts of your catalogs, with their tokens. Over plain `http`, `preview-install` sends no token, because nobody is there to confirm it. `preview-update` and `preview-install` also download the release files, into memory only. No command writes a vault file; `check-updates` records its result in the plugin's settings.
+- **What leaves your machine:** `outdated`, `check-updates`, `release-notes` and `preview-update` ask the forge of the plugins concerned, with the access token you linked for that host, exactly as the app does. `preview-install` asks the host of the address you give, and `catalog-list` the hosts of your catalogs, with their tokens. Over plain `http`, `preview-install` sends no token, because nobody is there to confirm it. `preview-update` and `preview-install` also download the release files, into memory only. No command writes a vault file; `check-updates` records its result in the plugin's settings.
 - **Waiting:** the commands that ask a forge wait up to 240 seconds and then answer with an error; `check-updates` then records nothing. How long they take against a real forge from the command line has not been measured; with many tracked plugins or a slow forge, name one plugin with `id=`. `outdated` and `check-updates` report a source that fails and go on; it is an error only when no source could be asked. `check-updates` leaves an update found earlier for such a source in place.
 - **Access tokens** never appear in an answer: no command prints them, and what a forge sends back is searched for them first.
 - **Release notes are text written by whoever publishes the release.** Treat them as untrusted input, especially if a script or an assistant reads the answer.
@@ -147,7 +147,7 @@ $ obsidian anysource-sideloader:preview-update id=broken format=json
 
 Two things are configurable, both in the plugin's settings tab:
 
-- **Access tokens**, per forge host. Private repos and private catalogs need one. You type the token into a masked field; it goes into Obsidian's own keychain — never into `data.json`, never in plain text. A token is sent to every source on the host it belongs to, and to no other host. This is what makes the organisation case work: a private Forgejo/Gitea instance with internal plugins and one catalog, and members authenticating with a host-scoped token.
+- **Access tokens**, per forge host. Private repos and private catalogs need one. Tokens go into Obsidian's own keychain via the built-in `SecretComponent` — never into `data.json`, never in plain text. A token is sent to every source on the host it belongs to, and to no other host. This is what makes the organisation case work: a private Forgejo/Gitea instance with internal plugins and one catalog, and members authenticating with a host-scoped token.
 - **Check for updates on startup** (on by default). Runs one check shortly after Obsidian starts. It reads only; nothing is ever applied without confirmation.
 
 Full list of settings, commands and what is written to `data.json`: [Settings and commands](https://github.com/johannes-kaindl/anysource-sideloader/blob/main/docs/reference/settings-and-commands.md).
