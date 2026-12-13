@@ -8,7 +8,9 @@ Private repositories and private catalogs need authentication. Tokens are stored
 
 In the plugin's settings, add the host you need a token for — for example `git.example.org` — and paste the token.
 
-The token goes into Obsidian's own keychain through the built-in `SecretComponent`. It is never written to `data.json` and never stored in plain text. What is kept in the plugin's settings file is only the identifier of the keychain entry.
+The field is masked; the eye button shows the value. The token goes into Obsidian's own keychain, under one entry per host that the plugin names itself. It is never written to `data.json` and never stored in plain text. What is kept in the plugin's settings file is only the identifier of the keychain entry.
+
+If you picked a keychain entry in an earlier version, the plugin copies its value into the host's own entry when it loads. The picked entry stays as it is, and removing a host deletes only the plugin's own entry. If the plugin's entry already holds a different value, it changes nothing and asks you to enter the token again.
 
 From then on, any source or catalog on that host is fetched with that token.
 

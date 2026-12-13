@@ -77,13 +77,13 @@ Er liegt in einem eigenen Repository statt in diesem: Ein Katalog listet, *was e
 
 **Private Repositories.** Tokens liegen pro Forge-Host in Obsidians Schlüsselbund — nie in `data.json`, nie im Klartext. → [Private repositories](https://github.com/johannes-kaindl/anysource-sideloader/blob/main/docs/how-to/private-repositories.md)
 
-<img src="https://raw.githubusercontent.com/johannes-kaindl/anysource-sideloader/main/docs/images/tokens.png" width="820" alt="Die Sektion Access tokens: ein Forge-Host mit Link-Knopf für sein Token im Schlüsselbund, Papierkorb-Knopf zum Entfernen und ein Feld für einen weiteren Host">
+<img src="https://raw.githubusercontent.com/johannes-kaindl/anysource-sideloader/main/docs/images/tokens.png" width="820" alt="Die Sektion Access tokens: ein Forge-Host mit verdecktem Token-Feld und Zeigen-Knopf im Schlüsselbund, Papierkorb-Knopf zum Entfernen und ein Feld für einen weiteren Host">
 
 ## Kommandozeile
 
 Das Plugin ergänzt Befehle in der Kommandozeilen-Schnittstelle von Obsidian (sie muss in den allgemeinen Einstellungen von Obsidian eingeschaltet sein; die Schnittstelle gibt es seit Obsidian 1.12.2, dieses Plugin braucht ohnehin 1.15.1). Sie laufen als `obsidian <befehl>`, arbeiten gegen die laufende Desktop-App und antworten auf Englisch. Für einen Vault, der nicht der Standard-Vault ist, steht `vault=<Name>` **vor** dem Befehl, sonst kommt `Error: Command … not found`. Der Exit-Code des Kommandozeilen-Werkzeugs ist auch bei Fehlern 0: Ein Fehler ist eine Zeile, die mit `Error: ` beginnt, oder mit `format=json` eine Antwort mit `ok: false`.
 
-**Alle diese Befehle lesen nur.** Installieren, Aktualisieren und Entfernen bleiben in der App, wo jeder dieser Schritte bestätigt wird. Auch das Eintragen eines Prüfergebnisses bleibt dort.
+**Alle Befehle außer `check-updates` lesen nur.** Installieren, Aktualisieren, Entfernen, Verfolgen und die Katalogliste bleiben in der App, wo die heiklen Schritte bestätigt werden. `check-updates` schreibt genau eines: welche verfolgten Plugins ein neueres Release haben, in die Einstellungen des Plugins.
 
 | Befehl | Parameter | Was er tut |
 |---|---|---|
@@ -92,6 +92,9 @@ Das Plugin ergänzt Befehle in der Kommandozeilen-Schnittstelle von Obsidian (si
 | `anysource-sideloader:outdated` | `id=` | Fragt die Quelle jedes verfolgten Plugins (oder eines) nach dem neuesten Release und nennt die neueren |
 | `anysource-sideloader:release-notes` | `id=` (Pflicht), `limit=` (Standard 10) | Die Notizen aller Releases, die neuer sind als die notierte Version |
 | `anysource-sideloader:preview-update` | `id=` (Pflicht) | Was ein Update brächte: Release-Version, Prüfsummen-Urteil, eine gewechselte Plugin-ID, ein unter derselben Version ausgetauschtes Release |
+| `anysource-sideloader:check-updates` | `id=`, `dry-run` | Wie **Check now**: fragt die Quellen und trägt ein, welche Plugins ein neueres Release haben. Installiert nichts |
+| `anysource-sideloader:preview-install` | `url=` (Pflicht), `id=` | Was eine Installation aus einer Repository-Adresse brächte: Plugin-ID und Version, Prüfsummen-Urteil, was die App vorher fragen würde |
+| `anysource-sideloader:catalog-list` | `query=`, `limit=` (Standard 50) | Die Einträge der abonnierten Kataloge, je mit dem, was der Vault davon schon hat |
 
 Die Beispiele stammen aus einem Probelauf mit erfundenen Plugins und einer nachgestellten Forge auf demselben Rechner.
 
@@ -135,8 +138,8 @@ $ obsidian anysource-sideloader:preview-update id=broken format=json
 {"ok":false,"error":{"code":"failed","message":"could not read the source of \"broken\": Download failed for Gitea release (http://127.0.0.1:59568/api/v1/repos/invented/broken/releases/latest): HTTP 500"}, …}
 ```
 
-- **Was den Rechner verlässt:** `outdated`, `release-notes` und `preview-update` fragen die Forge der betroffenen Plugins, mit dem Zugriffstoken, das du für diesen Host verknüpft hast, genau wie die App. `preview-update` lädt außerdem die Release-Dateien, nur in den Speicher. Keiner der Befehle schreibt eine Datei oder ändert eine Einstellung.
-- **Warten:** Die drei Befehle, die eine Forge fragen, warten bis zu 240 Sekunden und antworten dann mit einem Fehler. Wie lange sie am CLI gegen eine echte Forge brauchen, ist nicht gemessen; bei vielen verfolgten Plugins oder einer langsamen Forge nenne mit `id=` ein Plugin. `outdated` nennt eine ausgefallene Quelle und macht weiter; ein Fehler ist es erst, wenn keine Quelle erreichbar war.
+- **Was den Rechner verlässt:** `outdated`, `check-updates`, `release-notes` und `preview-update` fragen die Forge der betroffenen Plugins, mit dem Zugriffstoken, das du für diesen Host eingetragen hast, genau wie die App. `preview-install` fragt den Host der genannten Adresse, `catalog-list` die Hosts deiner Kataloge, mit deren Tokens. Über unverschlüsseltes `http` sendet `preview-install` kein Token, weil niemand da ist, der es bestätigt. `preview-update` und `preview-install` laden außerdem die Release-Dateien, nur in den Speicher. Kein Befehl schreibt eine Vault-Datei; `check-updates` trägt sein Ergebnis in die Einstellungen des Plugins ein.
+- **Warten:** Die Befehle, die eine Forge fragen, warten bis zu 240 Sekunden und antworten dann mit einem Fehler; `check-updates` trägt dann nichts ein. Wie lange sie am CLI gegen eine echte Forge brauchen, ist nicht gemessen; bei vielen verfolgten Plugins oder einer langsamen Forge nenne mit `id=` ein Plugin. `outdated` und `check-updates` nennen eine ausgefallene Quelle und machen weiter; ein Fehler ist es erst, wenn keine Quelle erreichbar war. `check-updates` lässt für eine solche Quelle ein früher gefundenes Update stehen.
 - **Zugriffstokens** stehen in keiner Antwort: Kein Befehl gibt sie aus, und was eine Forge zurückschickt, wird vorher danach durchsucht.
 - **Release-Notes sind Text von dem, der das Release veröffentlicht.** Behandle sie als nicht vertrauenswürdige Eingabe, besonders wenn ein Skript oder ein Assistent die Antwort liest.
 
@@ -144,7 +147,7 @@ $ obsidian anysource-sideloader:preview-update id=broken format=json
 
 Konfigurierbar ist zweierlei, beides im Einstellungs-Tab des Plugins:
 
-- **Zugriffstokens**, pro Forge-Host. Private Repos und private Kataloge brauchen einen. Tokens landen über den eingebauten `SecretComponent` in Obsidians eigenem Schlüsselbund — nie in `data.json`, nie im Klartext. Ein Token geht an jede Quelle auf dem Host, zu dem er gehört, und an keinen anderen Host. Genau das trägt den Organisations-Fall: eine private Forgejo-/Gitea-Instanz mit internen Plugins und einem Katalog, und Mitglieder authentifizieren sich mit einem Token, der auf diesen Host begrenzt ist.
+- **Zugriffstokens**, pro Forge-Host. Private Repos und private Kataloge brauchen einen. Du tippst das Token in ein verdecktes Feld; es landet in Obsidians eigenem Schlüsselbund — nie in `data.json`, nie im Klartext. Ein Token geht an jede Quelle auf dem Host, zu dem er gehört, und an keinen anderen Host. Genau das trägt den Organisations-Fall: eine private Forgejo-/Gitea-Instanz mit internen Plugins und einem Katalog, und Mitglieder authentifizieren sich mit einem Token, der auf diesen Host begrenzt ist.
 - **Beim Start nach Updates suchen** (standardmäßig an). Führt kurz nach dem Start eine Prüfung aus. Sie liest nur; angewendet wird ohne Bestätigung nie etwas.
 
 Vollständige Liste der Einstellungen, Kommandos und dessen, was in `data.json` steht: [Settings and commands](https://github.com/johannes-kaindl/anysource-sideloader/blob/main/docs/reference/settings-and-commands.md).

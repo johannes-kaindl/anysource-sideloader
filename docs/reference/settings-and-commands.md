@@ -16,7 +16,7 @@ Available from the command palette; bind hotkeys as you like. The names below ar
 
 ## Command line
 
-The plugin also adds commands to Obsidian's command line interface. All of them only read: installing, updating and removing plugins stay in the app. How to call them, with example output: [README, section Command line](../../README.md#command-line).
+The plugin also adds commands to Obsidian's command line interface. All but `check-updates` only read: installing, updating and removing plugins stay in the app. How to call them, with example output: [README, section Command line](../../README.md#command-line).
 
 | Command | Parameters | Does |
 |---|---|---|
@@ -25,6 +25,9 @@ The plugin also adds commands to Obsidian's command line interface. All of them 
 | `anysource-sideloader:outdated` | `id=` | Asks the source of every tracked plugin (or of one) for its latest release and names those that are newer. |
 | `anysource-sideloader:release-notes` | `id=` (required), `limit=` (default 10) | The notes of every release newer than the recorded version. |
 | `anysource-sideloader:preview-update` | `id=` (required) | What an update would bring: release version, checksum verdict, a changed plugin id, a release exchanged under the same version. |
+| `anysource-sideloader:check-updates` | `id=`, `dry-run` | Asks the sources and records which tracked plugins have a newer release (`availableVersion`), like **Check now**. A source that does not answer keeps an update found earlier. |
+| `anysource-sideloader:preview-install` | `url=` (required), `id=` (expected plugin id) | What installing from the address would bring, without installing. Sends no token over plain `http`. |
+| `anysource-sideloader:catalog-list` | `query=`, `limit=` (default 50) | The entries of the subscribed catalogs with their state in the vault: `not-installed`, `installed-untracked`, `tracked`. |
 
 ## Settings
 
@@ -42,7 +45,8 @@ The plugin also adds commands to Obsidian's command line interface. All of them 
 |---|---|
 | `plugins` | Tracked plugins: `id`, `repoUrl`, resolved `ref`, `installedVersion`, last seen `availableVersion`, and whether it came from a URL or a catalog. |
 | `catalogs` | Subscribed catalog URLs. |
-| `hostSecrets` | Host → **keychain entry id**. Never the token itself. |
+| `hostSecrets` | Host → **keychain entry id**. Never the token itself. The plugin writes to one fixed id per host. |
+| `hostSecretsBefore` | Host → the id of an entry you had picked in an earlier version, so that another device can take its value over. Never a token. |
 | `checkOnStartup` | Boolean. |
 
 ### Entries are validated on load
