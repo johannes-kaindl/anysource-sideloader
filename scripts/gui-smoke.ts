@@ -47,11 +47,13 @@
  * DOM der Ansicht leer und man debuggt ein Phantom (CORE-TEST-02).
  */
 
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 // Die CDP-Brücke liegt seit 2026-08-16 zentral im Dach (tools/obsidian-cdp/) und wird
 // importiert, nicht vendored. Fehlt das Dach (fremder Checkout), bricht esbuild beim
 // Auflösen ab — das ist die gewollte Meldung. Was ihr fehlt, wird DORT ergänzt.
+import { capture } from "../../tools/obsidian-cdp/shot.js";
 import { createBilanz, parseArgs, runDriver, Vorbedingung } from "../../tools/obsidian-cdp/bilanz.js";
 import {
   type Cdp,
@@ -140,6 +142,8 @@ const PUNKTE_JE_SEKTION = {
     "E3 „Connection“ ist bedienbar (Host-Feld + „Add host“)",
     "E4 „Add catalog URL“ trägt den Katalog in die Einstellungen ein",
     "E5 Token-Host normalisiert (nur host:port), Zeile ohne Klartext-Token",
+    "E11 die Überschrift „Browse catalogs“ steht sichtbar über der Katalog-Suche",
+    "E12 die Token-Zeile ist die Geheimnis-Zeile (verdecktes Feld, Zeigen-Knopf, Papierkorb)",
     "E7 der Klick auf „Check now“ friert die App nicht ein",
     "E8 „Check now“ zeigt waehrend des Laufs einen bewegten is-checking-Indikator und raeumt ihn wieder ab",
     "E6 Toggle „Check on startup“ landet in data.json, nicht nur im Speicher",
@@ -160,6 +164,8 @@ const PUNKT_REST = "Kein liegen gebliebener Smoke-Zielordner aus einem abgebroch
 /** Die Sektionen, die dieser Lauf fährt. Mit `--section` schrumpft der Nenner mit — sonst zählte jeder
  *  nicht gefahrene Punkt als „nichts gemessen“. */
 const SEKTION_ARG = parseArgs(process.argv.slice(2)).value("section");
+/** `--bilder <ordner>`: Bilder der Katalog-Ueberschrift und der Token-Zeile zum Selbstansehen. */
+const BILDER_ARG = parseArgs(process.argv.slice(2)).value("bilder");
 const PUNKTE_ALLE = [
   PUNKT_REST,
   ...Object.values(PUNKTE_JE_SEKTION).flat(),
@@ -1514,6 +1520,50 @@ const SECTIONS: Section[] = [
             "E5 Token-Host normalisiert (nur host:port), Zeile ohne Klartext-Token",
             "die Bedienung fehlt bereits (E3 rot) — der Ablauf hätte keinen Gegenstand",
           );
+        }
+
+        const ueberschrift = await stelle.cdp.evaluate<{ text: string; sichtbar: boolean; vorSuche: boolean } | null>(
+          stelle.inRoot(`
+            const kopf = root.querySelector(".asl-browse .setting-item-heading .setting-item-name");
+            if (!kopf) return null;
+            const suche = root.querySelector(".asl-browse .asl-search-row");
+            return {
+              text: kopf.textContent.trim(),
+              sichtbar: kopf.getClientRects().length > 0,
+              vorSuche: suche === null || Boolean(kopf.compareDocumentPosition(suche) & Node.DOCUMENT_POSITION_FOLLOWING),
+            };
+          `),
+        );
+        check(
+          "E11 die Überschrift „Browse catalogs“ steht sichtbar über der Katalog-Suche",
+          ueberschrift !== null && ueberschrift.text === "Browse catalogs" && ueberschrift.sichtbar && ueberschrift.vorSuche,
+          JSON.stringify(ueberschrift),
+        );
+        const geheim = await stelle.cdp.evaluate<{ typ: string; knoepfe: number; breite: number; rand: number } | null>(
+          stelle.inRoot(`
+            const row = root.querySelector(".asl-secret-row");
+            if (!row) return null;
+            const feld = row.querySelector("input");
+            const control = row.querySelector(".setting-item-control");
+            return {
+              typ: feld?.type ?? "(kein Feld)",
+              knoepfe: control ? control.querySelectorAll("button, .extra-setting-button").length : 0,
+              breite: Math.round(feld?.getBoundingClientRect().width ?? 0),
+              rand: Math.round(control.getBoundingClientRect().right - row.getBoundingClientRect().right),
+            };
+          `),
+        );
+        check(
+          "E12 die Token-Zeile ist die Geheimnis-Zeile (verdecktes Feld, Zeigen-Knopf, Papierkorb)",
+          geheim !== null && geheim.typ === "password" && geheim.knoepfe === 2 && geheim.breite > 0 && geheim.rand <= 0,
+          JSON.stringify(geheim),
+        );
+        if (BILDER_ARG) {
+          mkdirSync(BILDER_ARG, { recursive: true });
+          for (const [datei, ziel] of [["browse-heading.png", ".asl-browse"], ["token-row.png", ".asl-secret-row"]] as const) {
+            await stelle.cdp.evaluate(stelle.inRoot(`root.querySelector(${JSON.stringify(ziel)})?.scrollIntoView({ block: "center" }); await new Promise((r) => setTimeout(r, 400)); return true;`));
+            writeFileSync(join(BILDER_ARG, datei), await capture(stelle.cdp));
+          }
         }
 
         // Der Toggle läuft über den deklarativen Pfad und ist damit die Gegenprobe zu
