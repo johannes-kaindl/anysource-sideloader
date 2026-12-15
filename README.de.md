@@ -77,7 +77,7 @@ Er liegt in einem eigenen Repository statt in diesem: Ein Katalog listet, *was e
 
 **Private Repositories.** Tokens liegen pro Forge-Host in Obsidians Schlüsselbund — nie in `data.json`, nie im Klartext. → [Private repositories](https://github.com/johannes-kaindl/anysource-sideloader/blob/main/docs/how-to/private-repositories.md)
 
-<img src="https://raw.githubusercontent.com/johannes-kaindl/anysource-sideloader/main/docs/images/tokens.png" width="820" alt="Die Sektion Access tokens: ein Forge-Host mit verdecktem Token-Feld und Zeigen-Knopf im Schlüsselbund, Papierkorb-Knopf zum Entfernen und ein Feld für einen weiteren Host">
+<img src="https://raw.githubusercontent.com/johannes-kaindl/anysource-sideloader/main/docs/images/tokens.png" width="820" alt="Die Sektion Connection: ein Forge-Host mit verdecktem Token-Feld und Zeigen-Knopf im Schlüsselbund, Papierkorb-Knopf zum Entfernen und ein Feld für einen weiteren Host">
 
 ## Kommandozeile
 
@@ -147,7 +147,7 @@ $ obsidian anysource-sideloader:preview-update id=broken format=json
 
 Konfigurierbar ist zweierlei, beides im Einstellungs-Tab des Plugins:
 
-- **Zugriffstokens**, pro Forge-Host. Private Repos und private Kataloge brauchen einen. Du tippst das Token in ein verdecktes Feld; es landet in Obsidians eigenem Schlüsselbund — nie in `data.json`, nie im Klartext. Ein Token geht an jede Quelle auf dem Host, zu dem er gehört, und an keinen anderen Host. Genau das trägt den Organisations-Fall: eine private Forgejo-/Gitea-Instanz mit internen Plugins und einem Katalog, und Mitglieder authentifizieren sich mit einem Token, der auf diesen Host begrenzt ist.
+- **Zugriffstokens**, pro Forge-Host. Private Repos und private Kataloge brauchen einen. Du tippst das Token in ein verdecktes Feld; es landet in Obsidians eigenem Schlüsselbund — nie in `data.json`, nie im Klartext. Das Plugin hängt ein Token nur an Anfragen an den Host, zu dem es gehört (bei GitHub: `api.github.com`). Antwortet dieser Host mit einer Weiterleitung, gibt Obsidian das Token an das Ziel weiter, auch auf einem anderen Host. Trage deshalb nur Tokens für Hosts ein, denen du vertraust, und gib ihnen so wenig Rechte wie möglich ([Limitations](https://github.com/johannes-kaindl/anysource-sideloader/blob/main/docs/explanation/limitations.md)). Genau das trägt den Organisations-Fall: eine private Forgejo-/Gitea-Instanz mit internen Plugins und einem Katalog, und Mitglieder authentifizieren sich mit einem Token, der auf diesen Host begrenzt ist.
 - **Beim Start nach Updates suchen** (standardmäßig an). Führt kurz nach dem Start eine Prüfung aus. Sie liest nur; angewendet wird ohne Bestätigung nie etwas.
 
 Vollständige Liste der Einstellungen, Kommandos und dessen, was in `data.json` steht: [Settings and commands](https://github.com/johannes-kaindl/anysource-sideloader/blob/main/docs/reference/settings-and-commands.md).

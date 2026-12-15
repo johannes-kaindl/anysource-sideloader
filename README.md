@@ -77,7 +77,7 @@ It lives in its own repository rather than in this one: a catalog lists what exi
 
 **Private repositories.** Tokens are stored per forge host in Obsidian's keychain — never in `data.json`, never in plain text. → [Private repositories](https://github.com/johannes-kaindl/anysource-sideloader/blob/main/docs/how-to/private-repositories.md)
 
-<img src="https://raw.githubusercontent.com/johannes-kaindl/anysource-sideloader/main/docs/images/tokens.png" width="820" alt="The Access tokens section: one forge host with a masked token field, a button to show it, a trash button to remove the host, and a field to add another host">
+<img src="https://raw.githubusercontent.com/johannes-kaindl/anysource-sideloader/main/docs/images/tokens.png" width="820" alt="The Connection section: one forge host with a masked token field, a button to show it, a trash button to remove the host, and a field to add another host">
 
 ## Command line
 
@@ -147,7 +147,7 @@ $ obsidian anysource-sideloader:preview-update id=broken format=json
 
 Two things are configurable, both in the plugin's settings tab:
 
-- **Access tokens**, per forge host. Private repos and private catalogs need one. You type the token into a masked field; it goes into Obsidian's own keychain — never into `data.json`, never in plain text. A token is sent to every source on the host it belongs to, and to no other host. This is what makes the organisation case work: a private Forgejo/Gitea instance with internal plugins and one catalog, and members authenticating with a host-scoped token.
+- **Access tokens**, per forge host. Private repos and private catalogs need one. You type the token into a masked field; it goes into Obsidian's own keychain — never into `data.json`, never in plain text. The plugin attaches a token only to requests addressed to the host it belongs to (for GitHub: `api.github.com`). If that host answers with a redirect, Obsidian passes the token on to the redirect target, even on another host, so enter tokens only for hosts you trust and give them as little scope as possible ([Limitations](https://github.com/johannes-kaindl/anysource-sideloader/blob/main/docs/explanation/limitations.md)). This is what makes the organisation case work: a private Forgejo/Gitea instance with internal plugins and one catalog, and members authenticating with a host-scoped token.
 - **Check for updates on startup** (on by default). Runs one check shortly after Obsidian starts. It reads only; nothing is ever applied without confirmation.
 
 Full list of settings, commands and what is written to `data.json`: [Settings and commands](https://github.com/johannes-kaindl/anysource-sideloader/blob/main/docs/reference/settings-and-commands.md).

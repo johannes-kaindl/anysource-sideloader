@@ -2,6 +2,10 @@
 
 > **Diátaxis: Explanation.** Understanding-oriented — what is not solved, and how well it is understood.
 
+## A redirect carries the access token to another host
+
+The plugin attaches a token only to requests addressed to its host. A redirect is followed by Obsidian itself, and its `requestUrl` passes the `Authorization` header on to the target, even on another host (measured against local servers for 302 and 303, last on Obsidian 1.15.1, 2026-12-15). The plugin cannot prevent this. Enter tokens only for hosts you trust and give them as little scope as possible.
+
 ## Private GitHub sources are experimental
 
 One half of why is measured; the other half is not, and the distinction matters.

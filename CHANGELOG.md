@@ -7,6 +7,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Security
 
 - Access tokens are entered per Git host and stored in Obsidian's secret storage under an id unique per host and vault; an existing entry is copied, never deleted.
+- Documented a limitation: if a Git host answers with a redirect, Obsidian passes the access token on to the redirect target, even on another host. The README no longer promises otherwise.
 
 ### Changed
 
