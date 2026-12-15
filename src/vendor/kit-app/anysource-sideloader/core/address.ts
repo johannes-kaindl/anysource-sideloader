@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.151.0, src/apps/anysource-sideloader/core/address.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.155.0, src/apps/anysource-sideloader/core/address.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { RepoRef } from "./forge/types";
 
 /** Die Adresse eines Repositorys ohne alles, was Zugangsdaten tragen könnte (Benutzer, Passwort, Abfrage). `null`, wenn `baseUrl` keine
@@ -10,9 +10,4 @@ export function repositoryUrl(ref: RepoRef): string | null {
   } catch {
     return null;
   }
-}
-
-/** Ein Text ohne Benutzer und Passwort in darin genannten Adressen (`https://name:wort@host` wird `https://host`). */
-export function withoutUrlCredentials(text: string): string {
-  return text.replace(/(\b[a-z][a-z0-9+.-]*:\/\/)[^/\s?#()]*@/gi, "$1");
 }

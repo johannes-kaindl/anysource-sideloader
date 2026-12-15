@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.151.0, src/apps/anysource-sideloader/obsidian/flows.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.155.0, src/apps/anysource-sideloader/obsidian/flows.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Anwendungsfaelle (Task-13-Brief): View und Commands rufen ausschliesslich diese
 // Funktionen auf. Kein View-/Panel-DOM-Code hier — nur Confirm-Dialoge (Kit) und Notice
 // duerfen UI anfassen, alles andere ist reine Ablauflogik ueber core/*.
@@ -7,7 +7,8 @@ import { confirmAction } from "../../../kit-obsidian/confirm";
 import { promptText } from "../../../kit-obsidian/prompt-text";
 import { parseRepoUrl } from "../core/forge/detect";
 import { detectForge, fetchLatestRelease, fetchPluginFiles, fetchReleasesSince, type FetchedPlugin } from "../core/source";
-import { pluginDir, samePluginId } from "../core/install";
+import { installError, samePluginId } from "../core/install";
+import { pluginFolderPath } from "../../../kit/plugin-manifest";
 import type { HttpPort, ReleaseInfo, RepoRef } from "../core/forge/types";
 import type { ManagedPlugin, ReleasePin, SideloaderSettings } from "../core/settings";
 import { fasseFehlerZusammen, planUpdates, recordLatest, releaseBaseline, releaseReplaced, type UpdateCheckResult } from "../core/plan";
@@ -19,8 +20,11 @@ import { errorMessage } from "../../../code-kit/error-message";
 import { t } from "../strings";
 import type { SecretStore } from "../../../code-kit/secrets";
 import { resolveHostToken } from "./tokens";
-import { adapterFilePort, disableAndForget, enablePlugin, refreshManifests, reloadIfEnabled, removePlugin, writePluginFiles } from "./installer";
+import { adapterFilePort, disableAndForgetPlugin, enableInstalledPlugin, reloadManifests, reloadPluginIfEnabled, removePlugin, writePluginFiles } from "../../../kit-obsidian/plugin-installer";
 import { capText } from "../../../code-kit/text-clip";
+
+/** Ein Sideloader darf sich selbst aktualisieren und entfernen, beides bestaetigt der Nutzer vorher. */
+const SELF: readonly string[] = [];
 
 /** Zeigt einen Fehler eines Ablaufs als Notice. Die Aufrufer starten die Abläufe mit `void` aus einem Klick; ohne diesen
  *  Fang blieb ein HTTP-Fehler beim Installieren oder Aktualisieren unsichtbar (Funktions-Inventur 2026-10-07). */
@@ -144,7 +148,7 @@ export async function inspectInstall(ctx: FlowContext, ref: RepoRef, expectedId?
   const release = await fetchLatestRelease(ctx.http, ref, token);
   const fetched = await fetchPluginFiles(ctx.http, ref, release, token);
   const known = ctx.settings.plugins.find((p) => samePluginId(p.id, fetched.manifest.id));
-  const dirExists = await adapterFilePort(ctx.app).exists(pluginDir(ctx.app.vault.configDir, fetched.manifest.id));
+  const dirExists = await adapterFilePort(ctx.app).exists(pluginFolderPath(ctx.app.vault.configDir, fetched.manifest.id, installError));
   return {
     fetched,
     // Der Id-Wechsel-Guard vergleicht genau: ein Release, das die ID auch nur in der Schreibweise ändert, ist ein anderes Plugin für Obsidian
@@ -248,7 +252,7 @@ export async function installFromUrl(ctx: FlowContext, url: string, expectedId?:
   });
   if (!confirmed) return;
 
-  await writePluginFiles(adapterFilePort(ctx.app), ctx.app.vault.configDir, fetched);
+  await writePluginFiles(adapterFilePort(ctx.app), ctx.app.vault.configDir, fetched, installError);
 
   const tag = differingTag(fetched);
   upsertManagedPlugin(ctx.settings, {
@@ -271,7 +275,7 @@ export async function installFromUrl(ctx: FlowContext, url: string, expectedId?:
     cancelLabel: t("confirm.later"),
     warning: false,
   });
-  if (enableNow) await enablePlugin(ctx.app, fetched.manifest.id);
+  if (enableNow) await enableInstalledPlugin(ctx.app, fetched.manifest.id, SELF);
 }
 
 export interface CheckAllUpdatesResult {
@@ -406,7 +410,7 @@ export async function applyUpdate(ctx: FlowContext, id: string): Promise<void> {
   if (!confirmed) return;
 
   const port = adapterFilePort(ctx.app);
-  await writePluginFiles(port, ctx.app.vault.configDir, fetched);
+  await writePluginFiles(port, ctx.app.vault.configDir, fetched, installError);
 
   plugin.installedVersion = fetched.manifest.version;
   const tag = differingTag(fetched);
@@ -417,7 +421,7 @@ export async function applyUpdate(ctx: FlowContext, id: string): Promise<void> {
   await ctx.saveSettings();
 
   new Notice(t("notices.updated", fetched.manifest.name, fetched.manifest.version));
-  await reloadIfEnabled(ctx.app, id);
+  await reloadPluginIfEnabled(ctx.app, id, SELF);
 }
 
 /** removeInstalled: Confirm (destruktiv) -> Plugin abschalten -> Dateien entfernen -> aus settings.plugins
@@ -436,12 +440,12 @@ export async function removeInstalled(ctx: FlowContext, id: string): Promise<voi
   });
   if (!confirmed) return;
 
-  await disableAndForget(ctx.app, id);
+  await disableAndForgetPlugin(ctx.app, id, SELF);
   const port = adapterFilePort(ctx.app);
-  await removePlugin(port, ctx.app.vault.configDir, id);
+  await removePlugin(port, ctx.app.vault.configDir, id, installError);
   ctx.settings.plugins = ctx.settings.plugins.filter((p) => p.id !== id);
   await ctx.saveSettings();
-  await refreshManifests(ctx.app);
+  await reloadManifests(ctx.app);
 }
 
 /**

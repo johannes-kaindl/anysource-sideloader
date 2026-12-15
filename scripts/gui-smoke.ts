@@ -143,6 +143,8 @@ const PUNKTE_JE_SEKTION = {
     "E4 „Add catalog URL“ trägt den Katalog in die Einstellungen ein",
     "E5 Token-Host normalisiert (nur host:port), Zeile ohne Klartext-Token",
     "E11 die Überschrift „Browse catalogs“ steht sichtbar über der Katalog-Suche",
+    "E12 die Token-Zeile ist die Geheimnis-Zeile (verdecktes Feld, Zeigen-Knopf, Papierkorb)",
+    "E13 ein frueher gewaehlter Schluesselbund-Eintrag wird nach dem Update weiter gelesen (kopiert, nicht geloescht)",
     "E7 der Klick auf „Check now“ friert die App nicht ein",
     "E8 „Check now“ zeigt waehrend des Laufs einen bewegten is-checking-Indikator und raeumt ihn wieder ab",
     "E6 Toggle „Check on startup“ landet in data.json, nicht nur im Speicher",
@@ -163,7 +165,7 @@ const PUNKT_REST = "Kein liegen gebliebener Smoke-Zielordner aus einem abgebroch
 /** Die Sektionen, die dieser Lauf fährt. Mit `--section` schrumpft der Nenner mit — sonst zählte jeder
  *  nicht gefahrene Punkt als „nichts gemessen“. */
 const SEKTION_ARG = parseArgs(process.argv.slice(2)).value("section");
-/** `--bilder <ordner>`: Bild der Katalog-Ueberschrift zum Selbstansehen. */
+/** `--bilder <ordner>`: Bilder der Katalog-Ueberschrift und der Token-Zeile zum Selbstansehen. */
 const BILDER_ARG = parseArgs(process.argv.slice(2)).value("bilder");
 const PUNKTE_ALLE = [
   PUNKT_REST,
@@ -1538,9 +1540,28 @@ const SECTIONS: Section[] = [
           ueberschrift !== null && ueberschrift.text === "Browse catalogs" && ueberschrift.sichtbar && ueberschrift.vorSuche,
           JSON.stringify(ueberschrift),
         );
+        const geheim = await stelle.cdp.evaluate<{ typ: string; knoepfe: number; breite: number; rand: number } | null>(
+          stelle.inRoot(`
+            const row = root.querySelector(".asl-secret-row");
+            if (!row) return null;
+            const feld = row.querySelector("input");
+            const control = row.querySelector(".setting-item-control");
+            return {
+              typ: feld?.type ?? "(kein Feld)",
+              knoepfe: control ? control.querySelectorAll("button, .extra-setting-button").length : 0,
+              breite: Math.round(feld?.getBoundingClientRect().width ?? 0),
+              rand: Math.round(control.getBoundingClientRect().right - row.getBoundingClientRect().right),
+            };
+          `),
+        );
+        check(
+          "E12 die Token-Zeile ist die Geheimnis-Zeile (verdecktes Feld, Zeigen-Knopf, Papierkorb)",
+          geheim !== null && geheim.typ === "password" && geheim.knoepfe === 2 && geheim.breite > 0 && geheim.rand <= 0,
+          JSON.stringify(geheim),
+        );
         if (BILDER_ARG) {
           mkdirSync(BILDER_ARG, { recursive: true });
-          for (const [datei, ziel] of [["browse-heading.png", ".asl-browse"]] as const) {
+          for (const [datei, ziel] of [["browse-heading.png", ".asl-browse"], ["token-row.png", ".asl-secret-row"]] as const) {
             await stelle.cdp.evaluate(stelle.inRoot(`root.querySelector(${JSON.stringify(ziel)})?.scrollIntoView({ block: "center" }); await new Promise((r) => setTimeout(r, 400)); return true;`));
             writeFileSync(join(BILDER_ARG, datei), await capture(stelle.cdp));
           }
@@ -1827,6 +1848,39 @@ const SECTIONS: Section[] = [
         }
         await schliesseEinstellungen(cdp);
       }
+
+      // Der Stand einer Installation von vor der Geheimnis-Zeile: `hostSecrets` zeigt auf einen selbst gewaehlten Eintrag, es gibt kein Salz.
+      // Danach laedt das Plugin neu, wie nach einem Update. Die Werte sind erfunden, der Schluesselbund ist der des Wegwerf-Profils.
+      const uebernahme = await cdp.evaluate<{ neueId: boolean; salz: boolean; neu: string | null; alt: string | null; gelesen: string | null }>(`
+        const id = ${JSON.stringify(PLUGIN_ID)};
+        const host = "forge.example.test";
+        const pfad = app.vault.configDir + "/plugins/" + id + "/data.json";
+        await app.plugins.disablePlugin(id);
+        app.secretStorage.setSecret("smoke-picked", "invented-token");
+        await app.vault.adapter.write(pfad, JSON.stringify({ plugins: [], catalogs: [], hostSecrets: { [host]: "smoke-picked" }, checkOnStartup: false }));
+        await app.plugins.enablePlugin(id);
+        await new Promise((r) => setTimeout(r, 1500));
+        const c = app.plugins.plugins[id].controller;
+        const neueId = c.settings.hostSecrets[host];
+        const ergebnis = {
+          neueId: typeof neueId === "string" && neueId !== "smoke-picked",
+          salz: typeof c.settings.vaultSalt === "string" && c.settings.vaultSalt !== "",
+          neu: app.secretStorage.getSecret(neueId),
+          alt: app.secretStorage.getSecret("smoke-picked"),
+          gelesen: c.secretStore.get(neueId),
+        };
+        app.secretStorage.setSecret("smoke-picked", "");
+        app.secretStorage.setSecret(neueId, "");
+        c.settings.hostSecrets = {};
+        c.settings.hostSecretsBefore = {};
+        await c.saveSettings();
+        return ergebnis;
+      `);
+      check(
+        "E13 ein frueher gewaehlter Schluesselbund-Eintrag wird nach dem Update weiter gelesen (kopiert, nicht geloescht)",
+        uebernahme.neueId && uebernahme.salz && uebernahme.neu === "invented-token" && uebernahme.alt === "invented-token" && uebernahme.gelesen === "invented-token",
+        JSON.stringify(uebernahme),
+      );
     },
   },
   {

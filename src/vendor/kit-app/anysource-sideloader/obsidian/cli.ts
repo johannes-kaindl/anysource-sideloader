@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.151.0, src/apps/anysource-sideloader/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.155.0, src/apps/anysource-sideloader/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die Befehle der App am Obsidian-CLI (Vertrag: code-kit `cli-contract`, Anmeldung: obsidian-kit `cli-actions`). Jede Aktion übersetzt nur:
  *  gefragt und geprüft wird mit denselben Funktionen wie in der Oberfläche (`lookUpLatest`, `planUpdates`, `fetchReleaseNotesFor`,
  *  `inspectUpdate`, `inspectInstall`, `fetchCatalogs`, `readDiskState`). Geschrieben wird nur von `check-updates`, und nur das Prüfergebnis
@@ -12,9 +12,9 @@ import { realClock } from "../../../kit-obsidian/clock";
 import { CliActionError, cliNumberParam, cliStateText, type CliOutcome, type CliParamSpec } from "../../../code-kit/cli-contract";
 import { MemorySecretStore } from "../../../code-kit/secrets";
 import { errorMessage } from "../../../code-kit/error-message";
-import { redactKeys, redactKeysInValue } from "../../../code-kit/redact";
+import { redactKeys, redactKeysInValue, redactUrlCredentials } from "../../../code-kit/redact";
 import { withTimeout } from "../../../code-kit/timeout";
-import { repositoryUrl, withoutUrlCredentials } from "../core/address";
+import { repositoryUrl } from "../core/address";
 import { planUpdates, recordLatest, releaseBaseline } from "../core/plan";
 import { filterCatalogEntries, catalogEntryState, type CatalogEntryState } from "../core/catalog-match";
 import type { CatalogEntry } from "../core/catalog";
@@ -26,7 +26,7 @@ import { compareVersions, isNewer } from "../core/version";
 import { SideloaderError } from "../strings";
 import type { SideloaderController } from "./controller";
 import { excerpt, fetchCatalogs, fetchReleaseNotesFor, inspectInstall, inspectUpdate, lookUpLatest, type FlowContext } from "./flows";
-import { adapterFilePort, readDiskState, type DiskState } from "./installer";
+import { adapterFilePort, readDiskState, type DiskState } from "../../../kit-obsidian/plugin-installer";
 import { resolveHostToken } from "./tokens";
 
 /** Längstens so lange wartet eine Aktion, die eine Forge fragt (Rahmen R7: Dauer am echten Dienst nicht gemessen). */
@@ -100,7 +100,7 @@ function keysFor(ctx: FlowContext, addresses: readonly string[]): string[] {
 }
 
 const cleanError = (error: unknown, keys: readonly string[]): string =>
-  withoutUrlCredentials(redactKeys(error instanceof SideloaderError ? error.english : errorMessage(error), keys));
+  redactUrlCredentials(redactKeys(error instanceof SideloaderError ? error.english : errorMessage(error), keys), { mode: "strip" });
 
 const cleanOutcome = (outcome: CliOutcome, keys: readonly string[]): CliOutcome => (keys.length === 0 ? outcome : redactKeysInValue(outcome, keys));
 
@@ -449,7 +449,7 @@ async function catalogList(host: SideloaderController, call: CliCall): Promise<C
       const label = catalogLabel(url, catalogs.indexOf(url));
       // Eine Netzmeldung kann die Adresse nennen: erst den Katalog ersetzen, dann jede Abfrage abschneiden.
       const text = (error instanceof SideloaderError ? error.english : errorMessage(error)).split(url).join(label);
-      return { catalog: label, error: withoutUrlCredentials(redactKeys(text, keys)).replace(/(\bhttps?:\/\/[^\s?#]*)[?#]\S*/gi, "$1") };
+      return { catalog: label, error: redactUrlCredentials(redactKeys(text, keys), { mode: "strip" }).replace(/(\bhttps?:\/\/[^\s?#]*)[?#]\S*/gi, "$1") };
     });
     if (errors.length === catalogs.length) {
       const first = failed[0];

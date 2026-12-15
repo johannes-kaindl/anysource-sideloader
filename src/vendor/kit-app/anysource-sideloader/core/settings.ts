@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.151.0, src/apps/anysource-sideloader/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.155.0, src/apps/anysource-sideloader/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { RepoRef } from "./forge/types";
 import { isValidPluginId } from "./install";
 import { arrayOf, validateSettings } from "../../../code-kit/settings_schema";
@@ -31,7 +31,13 @@ export interface SideloaderSettings {
   plugins: ManagedPlugin[];
   catalogs: string[];
   hostSecrets: Record<string, string>; // host ("git.jkaindl.de") -> secretId im Schluesselbund
+  /** host -> fruehere Kennung (vom Nutzer gewaehlter Eintrag), damit ein weiteres Geraet den Wert nachziehen kann. Kein Geheimnis. */
+  hostSecretsBefore: Record<string, string>;
+  /** Hosts, deren Konflikt zwischen alter Verknüpfung und eigenem Eintrag schon gemeldet ist; der Hinweis kommt einmal. */
+  secretConflictsNotified: string[];
   checkOnStartup: boolean; // Default true
+  /** Salz der Schlüsselbund-Kennungen (`ensureVaultSalt`, beim Laden gefüllt); kein Geheimnis, wandert mit dem Vault. */
+  vaultSalt: string;
 }
 
 /** Vorabonnierter Katalog des Plugin-Autors — in den Settings jederzeit entfernbar.
@@ -44,7 +50,10 @@ export const DEFAULT_SETTINGS: SideloaderSettings = {
   plugins: [],
   catalogs: [DEFAULT_CATALOG_URL],
   hostSecrets: {},
+  hostSecretsBefore: {},
+  secretConflictsNotified: [],
   checkOnStartup: true,
+  vaultSalt: "",
 };
 
 function isRepoRef(v: unknown): v is RepoRef {
@@ -70,6 +79,9 @@ function isManagedPlugin(v: unknown): v is ManagedPlugin {
   );
 }
 
+const stringMap = (value: unknown, fallback: Record<string, string>): Record<string, string> =>
+  isRecord(value) ? Object.fromEntries(Object.entries(value).filter((e): e is [string, string] => typeof e[1] === "string")) : fallback;
+
 export function loadSettings(raw: unknown): SideloaderSettings {
   return validateSettings(DEFAULT_SETTINGS, raw, {
     // Ein kaputter Pin oder Release-Tag verwirft nur das Feld, nicht das Plugin: ohne Pin greift die Prüfung "Release ausgetauscht" einfach
@@ -83,7 +95,9 @@ export function loadSettings(raw: unknown): SideloaderSettings {
         }))
         : fallback,
     catalogs: arrayOf<string>((c) => typeof c === "string"),
-    hostSecrets: (value, fallback) =>
-      isRecord(value) ? Object.fromEntries(Object.entries(value).filter((e): e is [string, string] => typeof e[1] === "string")) : fallback,
+    hostSecrets: stringMap,
+    hostSecretsBefore: stringMap,
+    secretConflictsNotified: arrayOf<string>((h) => typeof h === "string"),
+    vaultSalt: (value, fallback) => typeof value === "string" ? value : fallback,
   });
 }

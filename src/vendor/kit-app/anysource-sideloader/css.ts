@@ -1,8 +1,9 @@
-// vendored from obsidian-kit@0.151.0, src/apps/anysource-sideloader/css.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.155.0, src/apps/anysource-sideloader/css.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Das Stylesheet des Sideloaders (Präfix `asl-`, nur Theme-Variablen). Das Plugin kopiert `ANYSOURCE_SIDELOADER_CSS` in seine `styles.css`; die eigenen Regeln stehen als Literal, die Kit-Blöcke werden zusammengesetzt statt abgeschrieben. */
 import { NAMED_LIST_SETTINGS_CSS } from "../../kit-obsidian/named-list-settings";
 import { PROMPT_TEXT_CSS } from "../../kit-obsidian/prompt-text";
 import { SETTING_BODY_HOST_CSS } from "../../kit-obsidian/setting-body-host";
+import { SETTING_STATUS_CSS } from "../../kit-obsidian/setting-status";
 import { SETTINGS_OVERVIEW_CSS } from "../../kit-obsidian/settings-overview";
 import { STATUS_INDICATOR_CSS } from "../../kit-obsidian/status-indicator";
 
@@ -31,6 +32,8 @@ export const SIDELOADER_OWN_CSS = `/* Installation und Updates leben im Einstell
 export const ANYSOURCE_SIDELOADER_CSS: string = [
   "/* Status-Indikator (Kit: STATUS_INDICATOR_CSS). */",
   STATUS_INDICATOR_CSS.trim(),
+  "/* Meldung unter dem Token-Feld (Kit: SETTING_STATUS_CSS). */",
+  SETTING_STATUS_CSS.trim(),
   "/* Einstellungs-Übersicht: Bereiche, Warnzeile (Kit: SETTINGS_OVERVIEW_CSS). */",
   SETTINGS_OVERVIEW_CSS.trim(),
   "/* Katalog-Liste: Zeile je Katalog, Bearbeiten im Fenster (Kit: NAMED_LIST_SETTINGS_CSS). */",

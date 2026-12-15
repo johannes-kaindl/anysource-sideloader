@@ -4,6 +4,18 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Security
+
+- Access tokens are entered per Git host and stored in Obsidian's secret storage under an id unique per host and vault; an existing entry is copied, never deleted.
+
+### Changed
+
+- Each host has a masked token field with a button to show the value, in place of the Link button for keychain entries. Removing a host deletes only the plugin's own entry. A newly added host name is stored in lower case.
+
+### Fixed
+
+- If writing the plugin files fails during an install or update, the previous version is restored.
+
 ## [0.11.0] — 2026-12-13
 
 ### Added

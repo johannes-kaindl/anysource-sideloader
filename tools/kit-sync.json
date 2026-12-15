@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.151.0"
+      "ref": "0.155.0"
     },
     "code-kit": {
-      "ref": "0.124.0"
+      "ref": "0.126.0"
     }
   },
   "targets": [
@@ -32,7 +32,15 @@
         "decode-entities",
         "reasoning",
         "sampling-profiles",
-        "think-splitter"
+        "think-splitter",
+        "secret-value",
+        "filename-template",
+        "fold-case",
+        "frontmatter-field",
+        "iso-date",
+        "list-summary",
+        "string-list",
+        "validate-input"
       ]
     },
     {
@@ -82,9 +90,20 @@
         "cli-actions",
         "named-list-settings",
         "settings-overview",
-        "keep-view"
+        "keep-view",
+        "plugin-installer",
+        "plugin-host",
+        "secret-setting",
+        "secret-link",
+        "setting-status",
+        "plugin-api",
+        "shared-settings"
       ],
       "rewrite": [
+        [
+          "../pure/",
+          "../kit/"
+        ],
         [
           "../vendor/code-kit/pure/",
           "../code-kit/"
@@ -100,7 +119,17 @@
       "source": "obsidian-kit",
       "from": "src/pure",
       "modules": [
-        "plugin-id"
+        "plugin-id",
+        "plugin-manifest",
+        "output-target",
+        "shared-settings",
+        "vault-path"
+      ],
+      "rewrite": [
+        [
+          "../vendor/code-kit/pure/",
+          "../code-kit/"
+        ]
       ]
     },
     {
@@ -177,7 +206,6 @@
         "controller",
         "flows",
         "http",
-        "installer",
         "release-notes-modal",
         "settings-tab",
         "tokens"

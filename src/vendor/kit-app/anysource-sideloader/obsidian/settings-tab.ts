@@ -1,9 +1,8 @@
-// vendored from obsidian-kit@0.151.0, src/apps/anysource-sideloader/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.155.0, src/apps/anysource-sideloader/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Einstellungs-Tab: `getSettingDefinitions()` ist die einzige Struktur, der Host zeichnet daraus (Floor 1.15.1, kein `display()`).
 import {
   App,
   PluginSettingTab,
-  SecretComponent,
   Setting,
   type Plugin,
   type SettingDefinitionItem,
@@ -15,7 +14,8 @@ import { catalogEntryState, filterCatalogEntries, type CatalogEntryState } from 
 import * as gitea from "../core/forge/gitea";
 import * as gh from "../core/forge/github";
 import type { RepoRef } from "../core/forge/types";
-import { adapterFilePort, readDiskState } from "./installer";
+import { adapterFilePort, readDiskState } from "../../../kit-obsidian/plugin-installer";
+import { HOST_SECRET_PREFIX } from "./tokens";
 import type { SecretStore } from "../../../code-kit/secrets";
 import {
   adoptFromCatalog,
@@ -29,6 +29,8 @@ import {
   type FlowContext,
 } from "./flows";
 import { confirmAction } from "../../../kit-obsidian/confirm";
+import { applySecretSetting } from "../../../kit-obsidian/secret-setting";
+import { secretIdForHost } from "../../../kit-obsidian/secret-link";
 import { createViewKeeper } from "../../../kit-obsidian/keep-view";
 import { ReleaseNotesModal } from "./release-notes-modal";
 import { Notice } from "obsidian";
@@ -45,6 +47,8 @@ export interface SettingsHost {
   plugin: Plugin;
   settings: SideloaderSettings;
   secretStore: SecretStore;
+  /** Der echte Schlüsselbund, sonst `null` (dann ist das Token-Feld gesperrt). */
+  keychain: SecretStore | null;
   saveSettings(): Promise<void>;
   /** Der Settings-Tab loest Ablaeufe aus (Update-Pruefung) und braucht dafuer denselben
    *  Kontext wie die Kommandos — gebaut wird er nur an einer Stelle (Controller), damit `http`/`secretStore` nicht zweimal verdrahtet werden. */
@@ -59,12 +63,14 @@ export function normalizeHost(input: string): string {
   s = s.replace(/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//, "");
   const slash = s.indexOf("/");
   if (slash >= 0) s = s.slice(0, slash);
-  return s;
+  // Hostnamen sind ohne Groß/Klein: die feste Schlüsselbund-Kennung ist es auch (secretIdForHost).
+  return s.toLowerCase();
 }
 
 /** Zeilen mit Textfeld, an denen der Stellen-Halter Fokus und Auswahl wiederfindet. */
 const HOST_ROW_CLS = "asl-host-row";
 const SEARCH_ROW_CLS = "asl-search-row";
+const SECRET_ROW_CLS = "asl-secret-row";
 
 export class SideloaderSettingTab extends PluginSettingTab {
   constructor(
@@ -250,6 +256,7 @@ export class SideloaderSettingTab extends PluginSettingTab {
     // Der Container ueberlebt jedes Neuzeichnen, abonniert wird einmal.
     this.hostFeld.watch();
     this.suchFeld.watch();
+    this.geheimFeld.watch();
     // Das Anstossen des Katalog-Ladens gehoert HIERHER und nicht in `browseItems()`: `areas()` wird auch
     // vom Kit-Haken gelesen (vor und nach `setControlValue`) und soll nur lesen.
     this.katalogAnstossen();
@@ -356,8 +363,10 @@ export class SideloaderSettingTab extends PluginSettingTab {
   private readonly hostFeld = createViewKeeper(() => this.containerEl, `.${HOST_ROW_CLS}`);
   private readonly suchFeld = createViewKeeper(() => this.containerEl, `.${SEARCH_ROW_CLS}`);
 
+  private readonly geheimFeld = createViewKeeper(() => this.containerEl, `.${SECRET_ROW_CLS}`);
+
   private refresh(): void {
-    this.hostFeld.redraw(() => { this.suchFeld.redraw(() => { refreshSettingsTab(this); }); });
+    this.hostFeld.redraw(() => { this.suchFeld.redraw(() => { this.geheimFeld.redraw(() => { refreshSettingsTab(this); }); }); });
   }
 
   /** Von aussen anstossbares Neuzeichnen.
@@ -709,30 +718,7 @@ export class SideloaderSettingTab extends PluginSettingTab {
     ];
 
     for (const host of Object.keys(this.host.settings.hostSecrets)) {
-      items.push({
-        name: "",
-        render: (row: Setting) => {
-          row.settingEl.addClass("anysource-sideloader-list-row");
-          row.setName(host);
-          this.renderSecretControl(row, host);
-          row.addExtraButton((btn) =>
-            btn
-              .setIcon("trash-2")
-              .setTooltip(t("settings.tokenRemove"))
-              .onClick(() => {
-                void confirmAction(this.app, {
-                  title: t("confirm.removeHostTitle", host), message: t("confirm.removeHostMessage"),
-                  confirmLabel: t("confirm.remove"), cancelLabel: t("confirm.cancel"), warning: true,
-                }).then((ok) => {
-                  if (!ok) return;
-                  delete this.host.settings.hostSecrets[host];
-                  void this.host.saveSettings();
-                  this.refresh();
-                });
-              }),
-          );
-        },
-      });
+      items.push({ name: "", render: (row: Setting) => this.hostSecretRow(row, host) });
     }
 
     items.push({
@@ -750,7 +736,7 @@ export class SideloaderSettingTab extends PluginSettingTab {
         row.addButton((btn) =>
           btn.setButtonText(t("settings.tokenAdd")).onClick(() => {
             const host = normalizeHost(this.pendingHost);
-            if (!host || host in this.host.settings.hostSecrets) return;
+            if (!host || Object.keys(this.host.settings.hostSecrets).some((h) => h.toLowerCase() === host)) return;
             this.host.settings.hostSecrets[host] = "";
             this.pendingHost = "";
             void this.host.saveSettings();
@@ -763,24 +749,60 @@ export class SideloaderSettingTab extends PluginSettingTab {
     return items;
   }
 
-  /** SecretComponent-Zeile: `onChange` liefert laut REGISTRY-Befund (calendar-notes,
-   *  2026-08-30, `.modal.mod-secret`) die ID des verknuepften Schluesselbund-Eintrags
-   *  (oder null bei Entkopplung) — NIE den Geheimwert. Wir schreiben deshalb nur die ID
-   *  nach `settings.hostSecrets[host]`, nie `secretStore.set`. Obsidian typisiert
-   *  `Setting` ohne `addSecret`-Bruecke (Stand `node_modules/obsidian/obsidian.d.ts`) —
-   *  `SecretComponent` daher direkt instanziiert und strukturell weiter gefasst
-   *  (Callback-Param `string | null` statt der engeren Deklaration). */
-  private renderSecretControl(row: Setting, host: string): void {
-    const SecretCtor = SecretComponent as unknown as new (
-      app: App,
-      el: HTMLElement,
-    ) => { setValue(v: string): unknown; onChange(cb: (v: string | null) => unknown): unknown };
-    const secret = new SecretCtor(this.app, row.controlEl);
-    secret.setValue(this.host.settings.hostSecrets[host] ?? "");
-    secret.onChange((id) => {
-      if (id) this.host.settings.hostSecrets[host] = id;
-      else delete this.host.settings.hostSecrets[host];
-      void this.host.saveSettings();
+  /** Die Token-Zeile eines Hosts: die Geheimnis-Zeile des Kits unter einer festen Kennung je Host. Gelesen wird, was `hostSecrets` nennt (auch ein
+   *  früher gewählter Eintrag, den `adoptHostSecrets` nicht übernehmen konnte); eine Eingabe schreibt unter die feste Kennung. */
+  private hostSecretRow(row: Setting, host: string): () => void {
+    row.settingEl.addClass("anysource-sideloader-list-row", SECRET_ROW_CLS);
+    const settings = this.host.settings;
+    const fixed = secretIdForHost(HOST_SECRET_PREFIX, host, this.host.settings.vaultSalt);
+    const teardown = applySecretSetting(row, {
+      name: host,
+      store: this.host.keychain,
+      id: fixed,
+      lang: getLang(),
+      value: () => {
+        const id = settings.hostSecrets[host];
+        return id ? this.host.keychain?.get(id) ?? "" : "";
+      },
+      onChange: async () => {
+        // Eine Zeile, deren Host inzwischen entfernt ist, legt ihn nicht wieder an.
+        if (!(host in settings.hostSecrets)) return;
+        settings.hostSecrets[host] = fixed;
+        delete settings.hostSecretsBefore[host];
+        settings.secretConflictsNotified = settings.secretConflictsNotified.filter((h) => h !== host);
+        await this.host.saveSettings();
+      },
     });
+    row.addExtraButton((btn) =>
+      btn
+        .setIcon("trash-2")
+        .setTooltip(t("settings.tokenRemove"))
+        .onClick(() => {
+          void confirmAction(this.app, {
+            title: t("confirm.removeHostTitle", host), message: t("confirm.removeHostMessage"),
+            confirmLabel: t("confirm.remove"), cancelLabel: t("confirm.cancel"), warning: true,
+          }).then((ok) => {
+            if (!ok) return;
+            teardown();
+            delete settings.hostSecrets[host];
+            delete settings.hostSecretsBefore[host];
+            settings.secretConflictsNotified = settings.secretConflictsNotified.filter((h) => h !== host);
+            this.forgetSecret(fixed);
+            void this.host.saveSettings();
+            this.refresh();
+          });
+        }),
+    );
+    return teardown;
+  }
+
+  /** Löscht nur den eigenen Eintrag eines Hosts, nie einen früher gewählten, und nur, wenn kein anderer Host auf ihn zeigt. */
+  private forgetSecret(id: string): void {
+    try {
+      const keychain = this.host.keychain;
+      if (keychain?.has(id) && !Object.values(this.host.settings.hostSecrets).includes(id)) keychain.delete(id);
+    } catch (e) {
+      reportFlowError(e);
+    }
   }
 }

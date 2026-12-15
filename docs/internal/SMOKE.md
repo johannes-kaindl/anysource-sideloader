@@ -124,6 +124,8 @@ D1 und D3 sind die beiden Criticals aus dem Final-Review vom 2026-09-01 — das 
 | E4 | „Add catalog URL“ trägt den Katalog ein (über die echte Bedienung, nicht per `push()`) |
 | E5 | Token-Host wird auf `host[:port]` normalisiert; die Zeile zeigt **kein Klartext-Token** |
 | E11 | Die Überschrift „Browse catalogs“ steht sichtbar über der Katalog-Suche |
+| E12 | Die Token-Zeile ist die Geheimnis-Zeile: verdecktes Feld, Zeigen-Knopf, Papierkorb, nichts ragt über den Zeilenrand |
+| E13 | Ein früher gewählter Schlüsselbund-Eintrag wird nach dem Update weiter gelesen: unter die Kennung je Host kopiert, der alte bleibt |
 | E6 | Der Toggle landet in `data.json`, nicht nur im Speicher |
 | E7 | Der Klick auf „Check now" **friert die App nicht ein** |
 | E8 | Der Klick zeigt einen **bewegten** `is-checking`-Indikator und räumt ihn wieder ab |

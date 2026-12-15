@@ -1,24 +1,26 @@
-// vendored from obsidian-kit@0.151.0, src/apps/anysource-sideloader/core/install.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.155.0, src/apps/anysource-sideloader/core/install.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { sha256Hex } from "../../../code-kit/sha256";
-import { isValidPluginId } from "../../../kit/plugin-id";
-import { appError } from "../strings";
+import type { PluginFileErrorCode } from "../../../kit/plugin-manifest";
+import { type SideloaderError, appError } from "../strings";
 
 /** Pfadsicherheit einer Plugin-ID: die Prüfung des Kits (`obsidian-kit` `pure/plugin-id`). Wer IDs vergleicht, nimmt `samePluginId`. */
 export { isValidPluginId, samePluginId } from "../../../kit/plugin-id";
 
-export interface PluginManifestData { id: string; name: string; version: string; minAppVersion?: string; }
+export type { PluginManifestData } from "../../../kit/plugin-manifest";
 
-export function parsePluginManifest(jsonText: string): PluginManifestData {
-  const m = JSON.parse(jsonText) as { id?: unknown; name?: unknown; version?: unknown; minAppVersion?: unknown };
-  if (typeof m.id !== "string" || !isValidPluginId(m.id)) throw appError("errors.manifestInvalidId");
-  if (typeof m.name !== "string" || typeof m.version !== "string") throw appError("errors.manifestMissingFields");
-  return { id: m.id, name: m.name, version: m.version,
-    minAppVersion: typeof m.minAppVersion === "string" ? m.minAppVersion : undefined };
-}
+const ERROR_KEYS = {
+  "manifest-id": "errors.manifestInvalidId",
+  "manifest-fields": "errors.manifestMissingFields",
+  "plugin-id": "errors.invalidPluginId",
+  checksum: "errors.checksumVerificationFailed",
+  "file-name": "errors.unexpectedFileName",
+  "manifest-mismatch": "errors.manifestMismatch",
+  write: "errors.pluginWriteFailed",
+} as const;
 
-export function pluginDir(configDir: string, id: string): string {
-  if (!isValidPluginId(id)) throw appError("errors.invalidPluginId", id);
-  return `${configDir}/plugins/${id}`;
+/** Die Fehler des Kits in der Sprache der App. */
+export function installError(code: PluginFileErrorCode, detail: string): SideloaderError {
+  return appError(ERROR_KEYS[code], detail);
 }
 
 export function parseChecksums(text: string): Map<string, string> {

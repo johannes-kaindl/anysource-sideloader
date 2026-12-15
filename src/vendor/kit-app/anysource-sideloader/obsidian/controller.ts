@@ -1,8 +1,9 @@
-// vendored from obsidian-kit@0.151.0, src/apps/anysource-sideloader/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.155.0, src/apps/anysource-sideloader/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Zustand und Verdrahtung der App: Einstellungen, Schlüsselbund, HTTP-Port, Befehle, Einstellungs-Tab und Startprüfung. Aus anysource-sideloader@0.7.0 `src/main.ts` gehoben (Welle 41). */
 import { Notice, type Plugin } from "obsidian";
 import { openPluginSettings } from "../../../kit-obsidian/plugin-settings";
 import { obsidianSecretStore, secretStorageAvailable } from "../../../kit-obsidian/secrets";
+import { adoptLinkedSecret, ensureVaultSalt, secretIdForHost } from "../../../kit-obsidian/secret-link";
 import type { CliRegistration } from "../../../kit-obsidian/cli-actions";
 import { installUpdateOnShow } from "../../../kit-obsidian/settings_walker";
 import { MemorySecretStore, type SecretStore } from "../../../code-kit/secrets";
@@ -12,6 +13,7 @@ import { t } from "../strings";
 import { registerSideloaderCli } from "./cli";
 import { askInstallUrl, checkAllUpdates, checkUpdatesWithNotices, installFromUrl, reportFlowError, type FlowContext } from "./flows";
 import { obsidianHttp } from "./http";
+import { HOST_SECRET_PREFIX } from "./tokens";
 import { SideloaderSettingTab, type SettingsHost } from "./settings-tab";
 
 /** Wartezeit nach dem Layout, bevor die Startprüfung die Quellen anfragt. */
@@ -20,6 +22,8 @@ export const STARTUP_CHECK_DELAY_MS = 5000;
 export class SideloaderController implements SettingsHost {
   settings: SideloaderSettings = DEFAULT_SETTINGS;
   secretStore: SecretStore = new MemorySecretStore();
+  /** Der echte Schlüsselbund, sonst `null`: die Geheimnis-Zeile schreibt nie in den Ersatzspeicher. */
+  keychain: SecretStore | null = null;
   private http: HttpPort = obsidianHttp();
   /** Referenz, um den Tab nach Ablaeufen ausserhalb der UI neu zeichnen zu lassen. */
   private settingsTab: SideloaderSettingTab | null = null;
@@ -32,7 +36,13 @@ export class SideloaderController implements SettingsHost {
     const { plugin } = this;
     this.settings = loadSettings(await plugin.loadData());
     // Form pruefen statt Existenz annehmen:
-    this.secretStore = secretStorageAvailable(plugin.app) ? obsidianSecretStore(plugin.app) : new MemorySecretStore();
+    this.keychain = secretStorageAvailable(plugin.app) ? obsidianSecretStore(plugin.app) : null;
+    this.secretStore = this.keychain ?? new MemorySecretStore();
+    // Vault-Salz vor der ersten Kennung, gespeichert BEVOR eine daraus entsteht (sonst wäre der Eintrag beim nächsten Start verwaist).
+    const salt = ensureVaultSalt(this.settings.vaultSalt);
+    this.settings.vaultSalt = salt.salt;
+    if (salt.changed) await this.saveSettings();
+    await this.adoptHostSecrets();
     this.settingsTab = new SideloaderSettingTab(plugin.app, this);
     plugin.addSettingTab(this.settingsTab);
     // Der Tab zeigt den Stand der Platte (installierte Plugins). Beim erneuten Zeigen liest Obsidian die Zeilenliste nicht von
@@ -57,6 +67,35 @@ export class SideloaderController implements SettingsHost {
 
   /** Zeichnet einen offenen Einstellungs-Tab neu, wenn sich der Stand ausserhalb der Oberfläche geändert hat (CLI). */
   redrawSettings(): void { this.settingsTab?.aktualisieren(); }
+
+  /** Legt den Wert eines früher ausgewählten Schlüsselbund-Eintrags unter die feste Kennung je Host. Gelöscht wird nichts; liegt dort ein
+   *  anderer Wert, bleibt die Verknüpfung und ein Hinweis erscheint, je Host einmal. */
+  private async adoptHostSecrets(): Promise<void> {
+    const ids = { ...this.settings.hostSecrets };
+    const before = { ...this.settings.hostSecretsBefore };
+    const notified = new Set(this.settings.secretConflictsNotified);
+    let changed = false;
+    for (const [host, linked] of Object.entries(ids)) {
+      if (host.trim() === "") continue;
+      const r = adoptLinkedSecret(this.keychain, { linked, fixed: secretIdForHost(HOST_SECRET_PREFIX, host, this.settings.vaultSalt), previous: before[host] ?? "" });
+      if (r.state === "conflict" && !notified.has(host)) {
+        new Notice(t("notices.secretConflict", host), 10000);
+        notified.add(host);
+        changed = true;
+      }
+      if (!r.changed) continue;
+      ids[host] = r.id;
+      notified.delete(host);
+      if (r.previous === "") delete before[host];
+      else before[host] = r.previous;
+      changed = true;
+    }
+    if (!changed) return;
+    this.settings.hostSecrets = ids;
+    this.settings.hostSecretsBefore = before;
+    this.settings.secretConflictsNotified = [...notified];
+    await this.saveSettings().catch(reportFlowError);
+  }
 
   /** Oeffentlich, weil auch der Settings-Tab Ablaeufe ausloest (Update-Pruefung) —
    *  gebaut wird der Kontext weiterhin nur hier. */

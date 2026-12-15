@@ -45,7 +45,10 @@ The plugin also adds commands to Obsidian's command line interface. All but `che
 |---|---|
 | `plugins` | Tracked plugins: `id`, `repoUrl`, resolved `ref`, `installedVersion`, last seen `availableVersion`, and whether it came from a URL or a catalog. |
 | `catalogs` | Subscribed catalog URLs. |
-| `hostSecrets` | Host → **keychain entry id**. Never the token itself. |
+| `hostSecrets` | Host → **keychain entry id**. Never the token itself. The plugin writes to one fixed id per host and vault. |
+| `hostSecretsBefore` | Host → the id of an entry you had picked in an earlier version, so that another device can take its value over. Never a token. |
+| `secretConflictsNotified` | Hosts for which the notice about two differing keychain values has already been shown. |
+| `vaultSalt` | Random value that makes the keychain entry ids unique per vault. Not a secret. |
 | `checkOnStartup` | Boolean. |
 
 ### Entries are validated on load

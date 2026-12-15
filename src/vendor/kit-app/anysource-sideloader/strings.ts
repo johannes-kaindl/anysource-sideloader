@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.151.0, src/apps/anysource-sideloader/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.155.0, src/apps/anysource-sideloader/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { defineStrings, t as kitT } from "../../code-kit/i18n";
 
 /**
@@ -63,6 +63,8 @@ export const ANYSOURCE_SIDELOADER_STRINGS_EN = {
   "errors.catalogNameMissing": "Catalog: name is missing",
   "errors.checksumVerificationFailed": "Checksum verification failed for {0}: the downloaded files are not written",
   "errors.unexpectedFileName": "Unexpected file name in the release, not written: {0}",
+  "errors.manifestMismatch": "manifest.json does not match the plugin ({0}), nothing written",
+  "errors.pluginWriteFailed": "Writing the plugin files failed, previous version restored: {0}",
 
   "notices.updatesAvailable.one": "{0} plugin update available — see the AnySource Sideloader settings",
   "notices.updatesAvailable.many": "{0} plugin updates available — see the AnySource Sideloader settings",
@@ -70,6 +72,7 @@ export const ANYSOURCE_SIDELOADER_STRINGS_EN = {
   "notices.installed": "Installed {0} {1}.",
   "notices.updated": "Updated {0} to {1}.",
   "notices.checksumMismatch": "Checksum mismatch — installation aborted.",
+  "notices.secretConflict": "AnySource Sideloader: enter the access token for {0} again in the settings. The keychain already holds a different value under the plugin's own entry, so the entry you picked earlier stays in use.",
   "notices.invalidSource": "Could not detect a supported source (GitHub, Forgejo/Gitea, or a raw file URL) from this address.",
   "notices.checkFailed": "Update check for \"{0}\" failed: {1}",
   "notices.checkFailedMany": "{0} update checks failed (first: \"{1}\" — {2})",
@@ -188,6 +191,8 @@ export const ANYSOURCE_SIDELOADER_STRINGS_DE: Record<StringKey, string> = {
   "errors.catalogNameMissing": "Katalog: Name fehlt",
   "errors.checksumVerificationFailed": "Prüfsummenkontrolle für {0} fehlgeschlagen: Die heruntergeladenen Dateien werden nicht geschrieben",
   "errors.unexpectedFileName": "Unerwarteter Dateiname im Release, nicht geschrieben: {0}",
+  "errors.manifestMismatch": "manifest.json passt nicht zum Plugin ({0}), nichts geschrieben",
+  "errors.pluginWriteFailed": "Die Plugin-Dateien ließen sich nicht schreiben, die vorige Fassung steht wieder: {0}",
 
   "notices.updatesAvailable.one": "{0} Plugin-Update verfügbar — siehe die Einstellungen von AnySource Sideloader",
   "notices.updatesAvailable.many": "{0} Plugin-Updates verfügbar — siehe die Einstellungen von AnySource Sideloader",
@@ -195,6 +200,7 @@ export const ANYSOURCE_SIDELOADER_STRINGS_DE: Record<StringKey, string> = {
   "notices.installed": "{0} {1} installiert.",
   "notices.updated": "{0} auf {1} aktualisiert.",
   "notices.checksumMismatch": "Prüfsumme stimmt nicht überein — Installation abgebrochen.",
+  "notices.secretConflict": "AnySource Sideloader: Gib den Zugriffstoken für {0} in den Einstellungen neu ein. Im Schlüsselbund steht unter dem eigenen Eintrag des Plugins schon ein anderer Wert, deshalb gilt weiter der früher ausgewählte.",
   "notices.invalidSource": "Aus dieser Adresse ließ sich keine unterstützte Quelle erkennen (GitHub, Forgejo/Gitea oder eine rohe Datei-URL).",
   "notices.checkFailed": "Update-Prüfung für „{0}“ fehlgeschlagen: {1}",
   "notices.checkFailedMany": "{0} Update-Prüfungen fehlgeschlagen (erste: „{1}“ — {2})",

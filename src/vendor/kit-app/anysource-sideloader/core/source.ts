@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.151.0, src/apps/anysource-sideloader/core/source.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.155.0, src/apps/anysource-sideloader/core/source.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { parseRepoUrl, giteaProbeUrl } from "./forge/detect";
 import type { AssetRef, HttpPort, HttpRequest, ReleaseInfo, RepoRef } from "./forge/types";
 import * as gh from "./forge/github";
@@ -7,11 +7,12 @@ import { rawFileUrl, type RawSource } from "./forge/raw";
 import { releasesSince } from "./plan";
 import {
   parseChecksums,
-  parsePluginManifest,
+  installError,
   verifyChecksum,
   type ChecksumVerdict,
   type PluginManifestData,
 } from "./install";
+import { parsePluginManifest } from "../../../kit/plugin-manifest";
 import { appError } from "../strings";
 
 export async function detectForge(http: HttpPort, url: string): Promise<RepoRef | null> {
@@ -198,7 +199,7 @@ export async function fetchPluginFiles(
   const manifestFile = files.find((f) => f.name === "manifest.json");
   if (!manifestFile) throw appError("errors.manifestNotLoaded");
   const manifestText = new TextDecoder().decode(manifestFile.data);
-  const manifest = parsePluginManifest(manifestText);
+  const manifest = parsePluginManifest(manifestText, installError);
 
   return {
     manifest,
