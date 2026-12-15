@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.12.0] — 2026-12-15
+
 ### Security
 
 - Access tokens are entered per Git host and stored in Obsidian's secret storage under an id unique per host and vault; an existing entry is copied, never deleted.
