@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.155.0, src/apps/anysource-sideloader/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.157.0, src/apps/anysource-sideloader/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { defineStrings, t as kitT } from "../../code-kit/i18n";
 
 /**
@@ -31,6 +31,9 @@ export const ANYSOURCE_SIDELOADER_STRINGS_EN = {
   "settings.tokenHost": "Host, e.g. git.example.com",
   "settings.tokenAdd": "Add host",
   "settings.tokenRemove": "Remove this host (the keychain entry itself is kept by Obsidian)",
+  "settings.insecureHttp": "Allow unencrypted on the home network ({0})",
+  "settings.insecureHttpDesc": "Warning: the token then travels unencrypted over http, and anyone on the network can read it. Only for a server in your own home network. Addresses on this computer work without it.",
+  "errors.insecureToken": "The token for {0} was not sent over unencrypted http. If this is a server in your own home network, turn on “Allow unencrypted on the home network” for this host under Settings → AnySource Sideloader → Tokens.",
   "settings.checkUpdates.name": "Check for updates now",
   "settings.checkUpdates.desc": "Compares every tracked plugin against the newest release of its source. Only plugins you track are checked — track them under \"Browse catalogs\".",
   "settings.checkUpdatesButton": "Check now",
@@ -159,6 +162,9 @@ export const ANYSOURCE_SIDELOADER_STRINGS_DE: Record<StringKey, string> = {
   "settings.tokenHost": "Host, z. B. git.example.com",
   "settings.tokenAdd": "Host hinzufügen",
   "settings.tokenRemove": "Diesen Host entfernen (den Schlüsselbund-Eintrag selbst behält Obsidian)",
+  "settings.insecureHttp": "Unverschlüsselt im Heimnetz erlauben ({0})",
+  "settings.insecureHttpDesc": "Warnung: Der Token geht dann unverschlüsselt über http, jeder im selben Netz kann ihn mitlesen. Nur für einen Server im eigenen Heimnetz. Adressen auf diesem Rechner gehen auch ohne.",
+  "errors.insecureToken": "Der Token für {0} wurde nicht unverschlüsselt über http geschickt. Ist das ein Server im eigenen Heimnetz, schalte unter Einstellungen → AnySource Sideloader → Tokens bei diesem Host „Unverschlüsselt im Heimnetz erlauben“ ein.",
   "settings.checkUpdates.name": "Jetzt auf Updates prüfen",
   "settings.checkUpdates.desc": "Vergleicht jedes verfolgte Plugin mit dem neuesten Release seiner Quelle. Geprüft werden nur Plugins, die du verfolgst — das richtest du unter „Kataloge durchsuchen“ ein.",
   "settings.checkUpdatesButton": "Jetzt prüfen",

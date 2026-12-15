@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.155.0, src/apps/anysource-sideloader/core/install.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.157.0, src/apps/anysource-sideloader/core/install.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { sha256Hex } from "../../../code-kit/sha256";
 import type { PluginFileErrorCode } from "../../../kit/plugin-manifest";
 import { type SideloaderError, appError } from "../strings";

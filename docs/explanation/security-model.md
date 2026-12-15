@@ -38,6 +38,8 @@ Access tokens are stored per host in Obsidian's keychain via the built-in `Secre
 
 Tokens are scoped by host, so a token for your organisation's Forgejo is never sent to another forge. Note that a token is sent to **every** source on the host it belongs to.
 
+Over unencrypted `http` a token is sent only to this computer, or to hosts for which you turned on **Allow unencrypted on the home network** (off by default).
+
 ⚠️ One measured caveat applies to private **GitHub** sources specifically — the token can leave the host it was scoped to. See [Limitations](limitations.md).
 
 ## Nothing happens unattended

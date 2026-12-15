@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.155.0, src/apps/anysource-sideloader/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.157.0, src/apps/anysource-sideloader/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { RepoRef } from "./forge/types";
 import { isValidPluginId } from "./install";
 import { arrayOf, validateSettings } from "../../../code-kit/settings_schema";
@@ -36,6 +36,8 @@ export interface SideloaderSettings {
   /** Hosts, deren Konflikt zwischen alter Verknüpfung und eigenem Eintrag schon gemeldet ist; der Hinweis kommt einmal. */
   secretConflictsNotified: string[];
   checkOnStartup: boolean; // Default true
+  /** Hosts, an die der Token auch über unverschlüsseltes http gehen darf (Heimnetz); Vorgabe: keiner. */
+  insecureHttpHosts: string[];
   /** Salz der Schlüsselbund-Kennungen (`ensureVaultSalt`, beim Laden gefüllt); kein Geheimnis, wandert mit dem Vault. */
   vaultSalt: string;
 }
@@ -53,6 +55,7 @@ export const DEFAULT_SETTINGS: SideloaderSettings = {
   hostSecretsBefore: {},
   secretConflictsNotified: [],
   checkOnStartup: true,
+  insecureHttpHosts: [],
   vaultSalt: "",
 };
 
@@ -98,6 +101,7 @@ export function loadSettings(raw: unknown): SideloaderSettings {
     hostSecrets: stringMap,
     hostSecretsBefore: stringMap,
     secretConflictsNotified: arrayOf<string>((h) => typeof h === "string"),
+    insecureHttpHosts: (value, fallback) => Array.isArray(value) ? value.filter((h): h is string => typeof h === "string") : fallback,
     vaultSalt: (value, fallback) => typeof value === "string" ? value : fallback,
   });
 }

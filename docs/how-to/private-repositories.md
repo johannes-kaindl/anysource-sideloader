@@ -14,6 +14,12 @@ If you picked a keychain entry in an earlier version, the plugin copies its valu
 
 From then on, any source or catalog on that host is fetched with that token.
 
+## A forge on your home network without https
+
+Over unencrypted `http` the plugin sends a token only to this computer (`localhost`, `127.0.0.1`, `[::1]`). For any other `http` address, such as a forge on your home network, the request is not sent and you get an error until you turn on **Allow unencrypted on the home network** for that host in the **Connection** section. The switch is off by default and belongs to one host (name and port).
+
+With the switch on, anyone on the network can read the token. Use it only in your own home network, and use `https` where the server offers it.
+
 ## The organisation case
 
 This is the mechanism that makes internal distribution work: an organisation runs a private Forgejo or Gitea instance holding internal plugins and one catalog listing them, and each member adds one token scoped to that host. Everything else — install, update check, checksum verification — behaves exactly as it does for public sources.

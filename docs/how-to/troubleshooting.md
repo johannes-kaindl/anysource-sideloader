@@ -62,7 +62,13 @@
 
 **Cause:** the source address starts with `http://`.
 
-**Fix:** use an `https://` address if the host offers one. On a trusted local network you can confirm.
+**Fix:** use an `https://` address if the host offers one. On a trusted local network you can confirm. If the host has a token, see the next entry as well.
+
+### "The token for … was not sent over unencrypted http."
+
+**Cause:** the address starts with `http://`, the host is not this computer, and the switch for that host is off.
+
+**Fix:** use `https://`, or, for a server in your own home network, turn on **Allow unencrypted on the home network** for that host in the **Connection** section. See [Use private repositories](private-repositories.md#a-forge-on-your-home-network-without-https).
 
 ### "Checksum mismatch — installation aborted."
 

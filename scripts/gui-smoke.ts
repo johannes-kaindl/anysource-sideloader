@@ -145,6 +145,7 @@ const PUNKTE_JE_SEKTION = {
     "E11 die Überschrift „Browse catalogs“ steht sichtbar über der Katalog-Suche",
     "E12 die Token-Zeile ist die Geheimnis-Zeile (verdecktes Feld, Zeigen-Knopf, Papierkorb)",
     "E13 ein frueher gewaehlter Schluesselbund-Eintrag wird nach dem Update weiter gelesen (kopiert, nicht geloescht)",
+    "E14 je Token-Host steht der Schalter „Allow unencrypted on the home network“, ab Werk aus",
     "E7 der Klick auf „Check now“ friert die App nicht ein",
     "E8 „Check now“ zeigt waehrend des Laufs einen bewegten is-checking-Indikator und raeumt ihn wieder ab",
     "E6 Toggle „Check on startup“ landet in data.json, nicht nur im Speicher",
@@ -1558,6 +1559,24 @@ const SECTIONS: Section[] = [
           "E12 die Token-Zeile ist die Geheimnis-Zeile (verdecktes Feld, Zeigen-Knopf, Papierkorb)",
           geheim !== null && geheim.typ === "password" && geheim.knoepfe === 2 && geheim.breite > 0 && geheim.rand <= 0,
           JSON.stringify(geheim),
+        );
+        const httpZeilen = await stelle.cdp.evaluate<{ name: string; an: boolean }[]>(
+          stelle.inRoot(`
+            return [...root.querySelectorAll(".setting-item")]
+              .map((z) => ({ name: z.querySelector(".setting-item-name")?.textContent?.trim() ?? "", schalter: z.querySelector(".checkbox-container") }))
+              .filter((z) => z.name.startsWith("Allow unencrypted on the home network"))
+              .map((z) => ({ name: z.name, an: z.schalter === null || z.schalter.classList.contains("is-enabled") }));
+          `),
+        );
+        // `app` gibt es nur im Hauptfenster, nicht im Einstellungs-Fenster.
+        const httpStand = await cdp.evaluate<{ hosts: number; gespeichert: string[] }>(`
+          const s = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].controller.settings;
+          return { hosts: Object.keys(s.hostSecrets).length, gespeichert: s.insecureHttpHosts.slice() };
+        `);
+        check(
+          "E14 je Token-Host steht der Schalter „Allow unencrypted on the home network“, ab Werk aus",
+          httpStand.hosts > 0 && httpZeilen.length === httpStand.hosts && httpZeilen.every((z) => !z.an) && httpStand.gespeichert.length === 0,
+          JSON.stringify({ ...httpStand, zeilen: httpZeilen }),
         );
         if (BILDER_ARG) {
           mkdirSync(BILDER_ARG, { recursive: true });

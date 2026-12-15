@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Security
+
+- Security: access tokens go over unencrypted http only to this computer or for hosts with 'Allow unencrypted on the home network' (off by default).
+- **Action needed** if you use a forge on your home network over `http` with a token: open the plugin's settings, section **Connection**, and turn on **Allow unencrypted on the home network** for that host. Until then, requests that would carry the token are not sent and report an error. Anyone on that network can read the token once you turn it on; `https` needs no switch.
+
 ## [0.12.0] — 2026-12-15
 
 ### Security

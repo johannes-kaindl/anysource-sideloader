@@ -36,6 +36,7 @@ The plugin also adds commands to Obsidian's command line interface. All but `che
 | Check for updates on startup | on | Runs one check shortly after Obsidian starts. Applies nothing; only reports. |
 | Catalogs | one entry | Subscribed catalog URLs. Removable, including the preinstalled one. |
 | Access tokens | none | Per **host**, stored in Obsidian's keychain. |
+| Allow unencrypted on the home network | off, per host | Lets the token of that host travel over `http` to another machine. Not needed for `https` or for this computer. |
 
 ## Stored data
 
@@ -50,6 +51,7 @@ The plugin also adds commands to Obsidian's command line interface. All but `che
 | `secretConflictsNotified` | Hosts for which the notice about two differing keychain values has already been shown. |
 | `vaultSalt` | Random value that makes the keychain entry ids unique per vault. Not a secret. |
 | `checkOnStartup` | Boolean. |
+| `insecureHttpHosts` | Hosts for which the token may go over unencrypted `http`. Empty by default. |
 
 ### Entries are validated on load
 

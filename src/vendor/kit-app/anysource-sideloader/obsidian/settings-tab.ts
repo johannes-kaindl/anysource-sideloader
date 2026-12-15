@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.155.0, src/apps/anysource-sideloader/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.157.0, src/apps/anysource-sideloader/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Einstellungs-Tab: `getSettingDefinitions()` ist die einzige Struktur, der Host zeichnet daraus (Floor 1.15.1, kein `display()`).
 import {
   App,
@@ -719,6 +719,7 @@ export class SideloaderSettingTab extends PluginSettingTab {
 
     for (const host of Object.keys(this.host.settings.hostSecrets)) {
       items.push({ name: "", render: (row: Setting) => this.hostSecretRow(row, host) });
+      items.push({ name: "", render: (row: Setting) => this.insecureHttpRow(row, host) });
     }
 
     items.push({
@@ -747,6 +748,18 @@ export class SideloaderSettingTab extends PluginSettingTab {
     });
 
     return items;
+  }
+
+  /** Der Schalter je Host: ohne ihn geht der Token nicht über unverschlüsseltes http. */
+  private insecureHttpRow(row: Setting, host: string): void {
+    const settings = this.host.settings;
+    row.setName(t("settings.insecureHttp", host)).setDesc(t("settings.insecureHttpDesc")).addToggle((toggle) =>
+      toggle.setValue(settings.insecureHttpHosts.includes(host)).onChange((on) => {
+        const others = settings.insecureHttpHosts.filter((h) => h !== host);
+        settings.insecureHttpHosts = on ? [...others, host] : others;
+        void this.host.saveSettings();
+      }),
+    );
   }
 
   /** Die Token-Zeile eines Hosts: die Geheimnis-Zeile des Kits unter einer festen Kennung je Host. Gelesen wird, was `hostSecrets` nennt (auch ein
@@ -786,6 +799,7 @@ export class SideloaderSettingTab extends PluginSettingTab {
             teardown();
             delete settings.hostSecrets[host];
             delete settings.hostSecretsBefore[host];
+            settings.insecureHttpHosts = settings.insecureHttpHosts.filter((h) => h !== host);
             settings.secretConflictsNotified = settings.secretConflictsNotified.filter((h) => h !== host);
             this.forgetSecret(fixed);
             void this.host.saveSettings();

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.155.0, src/apps/anysource-sideloader/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.157.0, src/apps/anysource-sideloader/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Zustand und Verdrahtung der App: Einstellungen, Schlüsselbund, HTTP-Port, Befehle, Einstellungs-Tab und Startprüfung. Aus anysource-sideloader@0.7.0 `src/main.ts` gehoben (Welle 41). */
 import { Notice, type Plugin } from "obsidian";
 import { openPluginSettings } from "../../../kit-obsidian/plugin-settings";
@@ -24,7 +24,7 @@ export class SideloaderController implements SettingsHost {
   secretStore: SecretStore = new MemorySecretStore();
   /** Der echte Schlüsselbund, sonst `null`: die Geheimnis-Zeile schreibt nie in den Ersatzspeicher. */
   keychain: SecretStore | null = null;
-  private http: HttpPort = obsidianHttp();
+  private http: HttpPort = obsidianHttp({ insecureHosts: () => this.settings.insecureHttpHosts });
   /** Referenz, um den Tab nach Ablaeufen ausserhalb der UI neu zeichnen zu lassen. */
   private settingsTab: SideloaderSettingTab | null = null;
   /** Ergebnis der Anmeldung am Obsidian-CLI; unter 1.12.2 `available: false`. */
