@@ -1,7 +1,7 @@
 {
   "source": "obsidian-kit",
-  "version": "0.157.0",
-  "sha": "c92940c",
-  "vendored": "index.ts, css.ts, strings.ts, source.ts, settings.ts, catalog.ts, catalog-match.ts, plan.ts, install.ts, version.ts, address.ts, detect.ts, gitea.ts, github.ts, raw.ts, types.ts, cli.ts, controller.ts, flows.ts, http.ts, release-notes-modal.ts, settings-tab.ts, tokens.ts",
+  "version": "0.159.2",
+  "sha": "68b3191",
+  "vendored": "index.ts, css.ts, strings.ts, source.ts, settings.ts, catalog.ts, catalog-match.ts, plan.ts, install.ts, cli.ts, controller.ts, flows.ts, http.ts, release-notes-modal.ts, settings-tab.ts, tokens.ts",
   "license": "AGPL-3.0-or-later"
 }

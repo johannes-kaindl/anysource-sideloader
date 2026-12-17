@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Security
+
+- Security fix: a token is no longer forwarded when a download redirects to another origin (safe redirect with own certificate check); forge reading, checksums and version compare now come from the shared kit (uppercase checksums accepted, an unloadable checksum file now aborts the install).
+
 ## [0.13.0] — 2026-12-15
 
 ### Security

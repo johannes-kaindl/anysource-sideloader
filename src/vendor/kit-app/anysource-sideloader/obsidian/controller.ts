@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.157.0, src/apps/anysource-sideloader/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.159.2, src/apps/anysource-sideloader/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Zustand und Verdrahtung der App: Einstellungen, Schlüsselbund, HTTP-Port, Befehle, Einstellungs-Tab und Startprüfung. Aus anysource-sideloader@0.7.0 `src/main.ts` gehoben (Welle 41). */
 import { Notice, type Plugin } from "obsidian";
 import { openPluginSettings } from "../../../kit-obsidian/plugin-settings";
@@ -7,7 +7,7 @@ import { adoptLinkedSecret, ensureVaultSalt, secretIdForHost } from "../../../ki
 import type { CliRegistration } from "../../../kit-obsidian/cli-actions";
 import { installUpdateOnShow } from "../../../kit-obsidian/settings_walker";
 import { MemorySecretStore, type SecretStore } from "../../../code-kit/secrets";
-import type { HttpPort } from "../core/forge/types";
+import type { HttpPort } from "../../../code-kit/forge";
 import { DEFAULT_SETTINGS, loadSettings, type SideloaderSettings } from "../core/settings";
 import { t } from "../strings";
 import { registerSideloaderCli } from "./cli";

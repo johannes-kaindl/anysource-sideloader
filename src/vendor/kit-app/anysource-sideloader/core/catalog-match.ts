@@ -1,8 +1,7 @@
-// vendored from obsidian-kit@0.157.0, src/apps/anysource-sideloader/core/catalog-match.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.159.2, src/apps/anysource-sideloader/core/catalog-match.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { CatalogEntry } from "./catalog";
-import { parseRepoUrl } from "./forge/detect";
+import { parseRepoUrl, type RepoRef } from "../../../code-kit/forge";
 import type { ManagedPlugin } from "./settings";
-import type { RepoRef } from "./forge/types";
 
 /** Vergleichsschluessel fuer "dieselbe Quelle" — case-insensitiv, unabhaengig davon, ob
  *  die URL ueber `parseRepoUrl` (Katalog-Eintrag) oder ein aufgeloestes `RepoRef`

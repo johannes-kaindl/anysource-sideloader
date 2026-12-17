@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.157.0, src/apps/anysource-sideloader/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.159.2, src/apps/anysource-sideloader/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Einstellungs-Tab: `getSettingDefinitions()` ist die einzige Struktur, der Host zeichnet daraus (Floor 1.15.1, kein `display()`).
 import {
   App,
@@ -11,9 +11,7 @@ import {
 import type { ManagedPlugin, SideloaderSettings } from "../core/settings";
 import type { CatalogEntry } from "../core/catalog";
 import { catalogEntryState, filterCatalogEntries, type CatalogEntryState } from "../core/catalog-match";
-import * as gitea from "../core/forge/gitea";
-import * as gh from "../core/forge/github";
-import type { RepoRef } from "../core/forge/types";
+import { issuesUrl, type RepoRef } from "../../../code-kit/forge";
 import { adapterFilePort, readDiskState } from "../../../kit-obsidian/plugin-installer";
 import { HOST_SECRET_PREFIX } from "./tokens";
 import type { SecretStore } from "../../../code-kit/secrets";
@@ -28,6 +26,7 @@ import {
   reportFlowError,
   type FlowContext,
 } from "./flows";
+import { withInsecureHost } from "../../../kit/insecure-hosts";
 import { confirmAction } from "../../../kit-obsidian/confirm";
 import { applySecretSetting } from "../../../kit-obsidian/secret-setting";
 import { secretIdForHost } from "../../../kit-obsidian/secret-link";
@@ -213,7 +212,7 @@ export class SideloaderSettingTab extends PluginSettingTab {
   }
 
   private issuesUrl(ref: RepoRef): string {
-    return ref.kind === "github" ? gh.issuesUrl(ref) : gitea.issuesUrl(ref);
+    return issuesUrl(ref);
   }
 
   private async releaseNotes(plugin: ManagedPlugin, name: string): Promise<void> {
@@ -755,8 +754,7 @@ export class SideloaderSettingTab extends PluginSettingTab {
     const settings = this.host.settings;
     row.setName(t("settings.insecureHttp", host)).setDesc(t("settings.insecureHttpDesc")).addToggle((toggle) =>
       toggle.setValue(settings.insecureHttpHosts.includes(host)).onChange((on) => {
-        const others = settings.insecureHttpHosts.filter((h) => h !== host);
-        settings.insecureHttpHosts = on ? [...others, host] : others;
+        settings.insecureHttpHosts = withInsecureHost(settings.insecureHttpHosts, host, on);
         void this.host.saveSettings();
       }),
     );

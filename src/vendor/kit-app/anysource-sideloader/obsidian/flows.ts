@@ -1,20 +1,18 @@
-// vendored from obsidian-kit@0.157.0, src/apps/anysource-sideloader/obsidian/flows.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.159.2, src/apps/anysource-sideloader/obsidian/flows.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Anwendungsfaelle (Task-13-Brief): View und Commands rufen ausschliesslich diese
 // Funktionen auf. Kein View-/Panel-DOM-Code hier — nur Confirm-Dialoge (Kit) und Notice
 // duerfen UI anfassen, alles andere ist reine Ablauflogik ueber core/*.
 import { Notice, type App } from "obsidian";
 import { confirmAction } from "../../../kit-obsidian/confirm";
 import { promptText } from "../../../kit-obsidian/prompt-text";
-import { parseRepoUrl } from "../core/forge/detect";
 import { detectForge, fetchLatestRelease, fetchPluginFiles, fetchReleasesSince, type FetchedPlugin } from "../core/source";
 import { installError, samePluginId } from "../core/install";
 import { pluginFolderPath } from "../../../kit/plugin-manifest";
-import type { HttpPort, ReleaseInfo, RepoRef } from "../core/forge/types";
+import { forgeAuthHeaders, parseRepoUrl, type HttpPort, type ReleaseInfo, type RepoRef } from "../../../code-kit/forge";
 import type { ManagedPlugin, ReleasePin, SideloaderSettings } from "../core/settings";
 import { fasseFehlerZusammen, planUpdates, recordLatest, releaseBaseline, releaseReplaced, type UpdateCheckResult } from "../core/plan";
 import { parseCatalog, type CatalogEntry } from "../core/catalog";
-import * as gitea from "../core/forge/gitea";
-import { compareVersions } from "../core/version";
+import { compareVersions } from "../../../code-kit/version-compare";
 import { sha256Hex } from "../../../code-kit/sha256";
 import { errorMessage } from "../../../code-kit/error-message";
 import { t } from "../strings";
@@ -166,6 +164,12 @@ export interface CatalogLoad {
   errors: Array<{ url: string; error: unknown }>;
 }
 
+/** Kopf für einen Katalog: wie bei einer Forge `Authorization: token …`. Ob der Token über http gehen darf, entscheidet `obsidian/http.ts`. */
+function catalogHeaders(url: string, token: string | null): Record<string, string> {
+  const u = new URL(url);
+  return forgeAuthHeaders({ kind: "gitea", baseUrl: `${u.protocol}//${u.host}`, owner: "", repo: "", allowInsecureHttp: true }, token, url);
+}
+
 /** Lädt die abonnierten Kataloge, der Reihe nach; das Token des Katalog-Hosts geht mit (ein privater Katalog liegt auf derselben Forge wie die
  *  Plugins). Ein toter Katalog wird gesammelt, nicht abgebrochen. Einstellungs-Tab und CLI-Aktion `catalog-list` rufen beide hier. */
 export async function fetchCatalogs(ctx: Pick<FlowContext, "http" | "settings" | "secretStore">): Promise<CatalogLoad> {
@@ -174,7 +178,7 @@ export async function fetchCatalogs(ctx: Pick<FlowContext, "http" | "settings" |
   for (const url of ctx.settings.catalogs) {
     try {
       const token = resolveHostToken(ctx.settings, ctx.secretStore, new URL(url).host);
-      const res = await ctx.http({ url, headers: gitea.authHeaders(token) });
+      const res = await ctx.http({ url, headers: catalogHeaders(url, token) });
       if (res.status !== 200) throw new Error(`HTTP ${res.status}`);
       entries.push(...parseCatalog(res.text).plugins);
     } catch (error) {

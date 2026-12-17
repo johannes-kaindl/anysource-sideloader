@@ -1,5 +1,6 @@
-// vendored from obsidian-kit@0.157.0, src/apps/anysource-sideloader/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
-import type { RepoRef } from "./forge/types";
+// vendored from obsidian-kit@0.159.2, src/apps/anysource-sideloader/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+import type { RepoRef } from "../../../code-kit/forge";
+import { parseInsecureHosts } from "../../../kit/insecure-hosts";
 import { isValidPluginId } from "./install";
 import { arrayOf, validateSettings } from "../../../code-kit/settings_schema";
 import { isRecord } from "../../../code-kit/is-record";
@@ -101,7 +102,7 @@ export function loadSettings(raw: unknown): SideloaderSettings {
     hostSecrets: stringMap,
     hostSecretsBefore: stringMap,
     secretConflictsNotified: arrayOf<string>((h) => typeof h === "string"),
-    insecureHttpHosts: (value, fallback) => Array.isArray(value) ? value.filter((h): h is string => typeof h === "string") : fallback,
+    insecureHttpHosts: parseInsecureHosts,
     vaultSalt: (value, fallback) => typeof value === "string" ? value : fallback,
   });
 }

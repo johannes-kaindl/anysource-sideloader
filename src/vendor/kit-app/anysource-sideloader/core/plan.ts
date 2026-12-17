@@ -1,7 +1,7 @@
-// vendored from obsidian-kit@0.157.0, src/apps/anysource-sideloader/core/plan.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.159.2, src/apps/anysource-sideloader/core/plan.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { ManagedPlugin, ReleasePin } from "./settings";
-import type { ReleaseInfo } from "./forge/types";
-import { compareVersions, isNewer } from "./version";
+import type { ReleaseInfo } from "../../../code-kit/forge";
+import { isNewer } from "../../../code-kit/version-compare";
 import { t } from "../strings";
 
 export interface UpdateCheckResult {
@@ -51,15 +51,6 @@ export function recordLatest(plugins: readonly ManagedPlugin[], latest: Map<stri
  *  Dateien. Ohne Pin (alte Einträge, übernommene Plugins) oder bei anderer Version gibt es nichts zu vergleichen. Dialog und CLI-Vorschau fragen hier. */
 export function releaseReplaced(known: ManagedPlugin | undefined, now: ReleasePin | undefined): boolean {
   return !!known?.pin && !!now && known.pin.version === now.version && known.pin.mainSha256 !== now.mainSha256;
-}
-
-/** Alle Releases, die NEUER sind als `installed` — neueste zuerst. Grundlage fuer die
- *  Update-Notes-Anzeige: bisher zeigte sie nur das zuletzt gefetchte Release, jetzt das
- *  ganze Versions-Delta seit der installierten Version (Quicktask 2026-09-12). */
-export function releasesSince(installed: string, releases: ReleaseInfo[]): ReleaseInfo[] {
-  return releases
-    .filter((r) => isNewer(r.version, installed))
-    .sort((a, b) => compareVersions(b.version, a.version));
 }
 
 /**
