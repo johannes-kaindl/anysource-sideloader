@@ -2249,13 +2249,19 @@ const SECTIONS: Section[] = [
         [...c.querySelectorAll(".modal button")].find((b) => b.textContent.trim() === "Install")?.click();
         return true;
       `);
-      const confirm3 = await pollUntil<string>(cdp, `
+      const erstesEreignis3 = `
         const t = [...document.querySelectorAll(".notice")].map((n) => n.textContent.trim()).join(" | ");
         if (t.length > 0) return "NOTICE: " + t;
         const m = [...document.querySelectorAll(".modal-container")].pop()?.querySelector(".modal");
         if (m && ![...m.querySelectorAll("input")].length) return "MODAL: " + m.textContent.trim().slice(0, 200);
         return null;
-      `, 15_000, 50);
+      `;
+      let confirm3 = await pollUntil<string>(cdp, erstesEreignis3, 15_000, 50);
+      // Die Dummy-Forge spricht http: das Kit fragt vor dem Laden einmal nach („plain HTTP“). Mit „Install“ bestätigen, dann kommt die Meldung.
+      if (confirm3?.startsWith("MODAL:") && /plain HTTP/i.test(confirm3)) {
+        await clickModalButton(cdp, "Install");
+        confirm3 = await pollUntil<string>(cdp, erstesEreignis3, 15_000, 50);
+      }
       const notes3 = confirm3 ?? "";
       await closeModals(cdp);
       const w3geschrieben = await fileExists(cdp, `${targetDir(cfg)}/main.js`);
