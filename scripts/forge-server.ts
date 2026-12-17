@@ -77,6 +77,10 @@ export const REPOS = {
    *  genau dieser Fall ist die offene Frage aus `forge/github.ts::assetRequest`. Aus einer
    *  303-Messung auf ihn zu schliessen waere der Nachbarzweig statt des Falls. */
   crosshost302: "crosshost302",
+  /** W48: `checksums.sha256` ist im Release gelistet, der Download antwortet 404. */
+  sumlost: "sumlost",
+  /** W48: Prüfsummen in Großbuchstaben (gültiger Hex). */
+  sumupper: "sumupper",
 } as const;
 
 export const OWNER = "smoke";
@@ -134,11 +138,11 @@ function filesFor(version: string): Record<string, string> {
   };
 }
 
-function checksumsFor(version: string, broken: boolean): string {
+function checksumsFor(version: string, broken: boolean, upper = false): string {
   const files = filesFor(version);
   return Object.entries(files)
     .map(([name, body]) => {
-      const hash = broken ? "0".repeat(64) : sha256(body);
+      const hash = broken ? "0".repeat(64) : upper ? sha256(body).toUpperCase() : sha256(body);
       return `${hash}  ${name}`;
     })
     .join("\n") + "\n";
@@ -256,8 +260,8 @@ export async function startForge(): Promise<RunningForge> {
 
   const fileBody = (repo: string, name: string): string | null => {
     if (name === "checksums.sha256") {
-      if (repo === REPOS.nosums) return null;
-      return checksumsFor(version, repo === REPOS.badsum);
+      if (repo === REPOS.nosums || repo === REPOS.sumlost) return null;
+      return checksumsFor(version, repo === REPOS.badsum, repo === REPOS.sumupper);
     }
     const files = filesFor(version);
     return files[name] ?? null;
@@ -296,6 +300,18 @@ export async function startForge(): Promise<RunningForge> {
           },
         ],
       });
+      return true;
+    }
+
+    const liste = /^\/api\/v1\/repos\/([^/]+)\/([^/]+)\/releases$/.exec(p);
+    if (liste) {
+      const repo = liste[2] ?? "";
+      sendJson(res, 200, [{
+        tag_name: `v${version}`,
+        body: `Release notes for ${repo} ${version}.\n\n- served by the GUI smoke's local forge`,
+        html_url: `${bases.gitea}/${OWNER}/${repo}`,
+        assets: assetsFor(repo),
+      }]);
       return true;
     }
 

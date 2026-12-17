@@ -155,6 +155,13 @@ const PUNKTE_JE_SEKTION = {
     "F1 requestUrl folgt dem 303 der Gitea/Forgejo-Raw-Form (Pflicht-Messpunkt)",
     "F2 Cross-Host-Redirect ist für 303 UND 302 gemessen worden",
   ],
+  w48: [
+    "W1 Token geht an die Forge, nicht an den fremden Host (303 und 302, Weg der Installation)",
+    "W2 „Aktivieren“ direkt nach der Erstinstallation schaltet das Plugin ohne Neustart ein",
+    "W3 Prüfsummen-Datei gelistet, aber nicht ladbar: Installation bricht mit Meldung ab, nichts geschrieben",
+    "W4 Prüfsummen in Großbuchstaben werden angenommen",
+    "W5 CLI outdated, release-notes, preview-update laufen gegen die Dummy-Forge",
+  ],
   live: [
     "L1 Gitea-API der echten Forge antwortet in erwarteter Form",
     "L2 Raw-Form der echten Forgejo-Instanz liefert über requestUrl den Katalog",
@@ -2125,6 +2132,159 @@ const SECTIONS: Section[] = [
       );
     },
   },
+
+  {
+    key: "w48",
+    title: "W — W48 b-klein: Token-Weiterleitung, Aktivieren nach Erstinstallation, Prüfsummen, CLI",
+    run: async (cdp, forge, cfg) => {
+      const installViaUrl = async (repo: string, bis: "confirm" | "fertig"): Promise<void> => {
+        await closeModals(cdp);
+        await clearNotices(cdp);
+        await cdp.evaluate(`
+          app.commands.executeCommandById(${JSON.stringify(`${PLUGIN_ID}:install-from-url`)});
+          await new Promise((r) => setTimeout(r, 400));
+          const c = [...document.querySelectorAll(".modal-container")].pop();
+          const input = c?.querySelector(".modal input");
+          input.value = ${JSON.stringify(forge.repoUrl(repo))};
+          input.dispatchEvent(new Event("input", { bubbles: true }));
+          await new Promise((r) => setTimeout(r, 150));
+          return true;
+        `);
+        await clickModalButton(cdp, "Install");
+        if (await waitForModal(cdp, "Install")) await clickModalButton(cdp, "Install"); // HTTP-Warnung
+        if (bis === "fertig") {
+          const confirm = await waitForModal(cdp, "Install", 8_000);
+          if (confirm) await clickModalButton(cdp, "Install");
+        }
+      };
+      await removeTargetPlugin(cdp, cfg);
+      await writeSettings(cdp, { catalogs: [], plugins: [], hostSecrets: {}, insecureHttpHosts: [] });
+      const giteaHost = new URL(forge.giteaBaseUrl).host;
+      await cdp.evaluate(`
+        const c = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].controller;
+        c.secretStore.set("w48-token-id", "w48-secret-token");
+        c.settings.hostSecrets = { [${JSON.stringify(giteaHost)}]: "w48-token-id" };
+        await c.saveSettings();
+        return c.secretStore.get("w48-token-id");
+      `).then((v) => measured("W-Token im Speicher", String(v)));
+
+      // W1: Token über 303 und 302
+      const w1: string[] = [];
+      let w1ok = true;
+      for (const repo of [REPOS.crosshost, REPOS.crosshost302]) {
+        forge.clearLog();
+        await installViaUrl(repo, "confirm");
+        const fertigC = await waitForModal(cdp, "Install", 8_000);
+        if (fertigC) await clickModalButton(cdp, "Install");
+        if (await waitForModal(cdp, "Enable", 4_000)) await clickModalButton(cdp, "Later");
+        await new Promise((r) => setTimeout(r, 800));
+        const log = forge.log();
+        const aufForge = log.filter((e) => e.role === "gitea" && e.path.startsWith("/api/v1/repos"));
+        const forgeSahToken = aufForge.length > 0 && aufForge.every((e) => e.authorization === "Bearer w48-secret-token" || e.authorization === "token w48-secret-token");
+        const fremd = log.filter((e) => e.role === "other");
+        const fremdOhne = fremd.length > 0 && fremd.every((e) => e.authorization === null);
+        const geschrieben = await fileExists(cdp, `${targetDir(cfg)}/main.js`);
+        w1ok = w1ok && forgeSahToken && fremdOhne && geschrieben;
+        w1.push(`${repo}: Forge-Anfragen ${aufForge.length} (Kopf: ${[...new Set(aufForge.map((e) => e.authorization))].join("|")}) · fremder Host ${fremd.length} Anfragen, Köpfe ${JSON.stringify([...new Set(fremd.map((e) => e.authorization))])} · main.js geschrieben ${geschrieben}`);
+        await removeTargetPlugin(cdp, cfg);
+      }
+      check("W1 Token geht an die Forge, nicht an den fremden Host (303 und 302, Weg der Installation)", w1ok, w1.join(" || "));
+      await cdp.evaluate(`
+        const c = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].controller;
+        c.settings.hostSecrets = {}; await c.saveSettings(); c.secretStore.set("w48-token-id", ""); return true;
+      `);
+
+      // W2: Aktivieren direkt nach Erstinstallation
+      await installViaUrl(REPOS.target, "confirm");
+      const w2c = await waitForModal(cdp, "Install", 8_000);
+      if (w2c) await clickModalButton(cdp, "Install");
+      const enableModal = await waitForModal(cdp, "Enable");
+      const vorher = await cdp.evaluate<boolean>(`return !!app.plugins.plugins[${JSON.stringify(TARGET_PLUGIN_ID)}];`);
+      if (enableModal) await clickModalButton(cdp, "Enable");
+      const aktiv = await pollUntil<boolean>(cdp, `return app.plugins.plugins[${JSON.stringify(TARGET_PLUGIN_ID)}] ? true : null;`, 10_000, 300);
+      const inListe = await cdp.evaluate<boolean>(`return app.plugins.enabledPlugins.has(${JSON.stringify(TARGET_PLUGIN_ID)});`);
+      check(
+        "W2 „Aktivieren“ direkt nach der Erstinstallation schaltet das Plugin ohne Neustart ein",
+        enableModal !== null && vorher === false && aktiv === true && inListe,
+        `Dialog: ${enableModal ? enableModal.buttons.join("/") : "keiner"} · vor dem Klick geladen: ${vorher} · danach geladen: ${aktiv} · in enabledPlugins: ${inListe}`,
+      );
+
+      // W5: CLI gegen die Dummy-Forge (Plugin ist jetzt verfolgt, Forge meldet 1.0.0)
+      const cli = async (name: string, params: Record<string, string>): Promise<string> =>
+        cdp.evaluate<string>(`
+          const reg = window.__w48cli ?? {};
+          const key = Object.keys(reg).find((k) => k === ${JSON.stringify(name)} || k.endsWith(":" + ${JSON.stringify(name)}) || k.endsWith("-" + ${JSON.stringify(name)}));
+          if (!key) return "KEIN HANDLER: " + Object.keys(reg).join(",");
+          return String(await reg[key](${JSON.stringify(params)}));
+        `);
+      const ausKeys = await cdp.evaluate<string>(`return Object.keys(window.__w48cli ?? {}).join(",");`);
+      const tracked = await cdp.evaluate<string>(`return JSON.stringify(app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].controller.settings.plugins.map((p) => p.id));`);
+      const aktuell = await cli("outdated", {});
+      forge.setVersion("1.1.0");
+      const veraltet = await cli("outdated", {});
+      const notes = await cli("release-notes", { id: TARGET_PLUGIN_ID });
+      const vorschau = await cli("preview-update", { id: TARGET_PLUGIN_ID });
+      forge.setVersion("1.0.0");
+      const w5ok = veraltet.includes("1.1.0") && !aktuell.includes("1.1.0") && /1\.1\.0/.test(notes) && /1\.1\.0/.test(vorschau) && !veraltet.startsWith("KEIN HANDLER");
+      check(
+        "W5 CLI outdated, release-notes, preview-update laufen gegen die Dummy-Forge",
+        w5ok,
+        `Handler: ${ausKeys} · verfolgt: ${tracked} · outdated(1.0.0): ${aktuell.replace(/\s+/g, " ").slice(0, 120)} · outdated(1.1.0): ${veraltet.replace(/\s+/g, " ").slice(0, 160)} · notes: ${notes.replace(/\s+/g, " ").slice(0, 120)} · preview: ${vorschau.replace(/\s+/g, " ").slice(0, 160)}`,
+      );
+      await removeTargetPlugin(cdp, cfg);
+      await writeSettings(cdp, { plugins: [] });
+
+      // W3: Prüfsummen gelistet, nicht ladbar
+      // Kein installViaUrl: die Fehlermeldung steht nur wenige Sekunden, ein Warten auf einen Dialog, der nie kommt, würde sie verpassen.
+      await closeModals(cdp);
+      await clearNotices(cdp);
+      await cdp.evaluate(`
+        app.commands.executeCommandById(${JSON.stringify(`${PLUGIN_ID}:install-from-url`)});
+        await new Promise((r) => setTimeout(r, 400));
+        const c = [...document.querySelectorAll(".modal-container")].pop();
+        const input = c?.querySelector(".modal input");
+        input.value = ${JSON.stringify(forge.repoUrl(REPOS.sumlost))};
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+        await new Promise((r) => setTimeout(r, 150));
+        [...c.querySelectorAll(".modal button")].find((b) => b.textContent.trim() === "Install")?.click();
+        return true;
+      `);
+      const confirm3 = await pollUntil<string>(cdp, `
+        const t = [...document.querySelectorAll(".notice")].map((n) => n.textContent.trim()).join(" | ");
+        if (t.length > 0) return "NOTICE: " + t;
+        const m = [...document.querySelectorAll(".modal-container")].pop()?.querySelector(".modal");
+        if (m && ![...m.querySelectorAll("input")].length) return "MODAL: " + m.textContent.trim().slice(0, 200);
+        return null;
+      `, 15_000, 50);
+      const notes3 = confirm3 ?? "";
+      await closeModals(cdp);
+      const w3geschrieben = await fileExists(cdp, `${targetDir(cfg)}/main.js`);
+      check(
+        "W3 Prüfsummen-Datei gelistet, aber nicht ladbar: Installation bricht mit Meldung ab, nichts geschrieben",
+        notes3.startsWith("NOTICE:") && !w3geschrieben,
+        `Erstes Ereignis nach „Install“: „${notes3.slice(0, 240)}“ · main.js auf Platte: ${w3geschrieben}`,
+      );
+      await removeTargetPlugin(cdp, cfg);
+
+      // W4: Großbuchstaben
+      await installViaUrl(REPOS.sumupper, "confirm");
+      const w4c = await waitForModal(cdp, "Install", 8_000);
+      const w4text = w4c?.text ?? "";
+      if (w4c) await clickModalButton(cdp, "Install");
+      if (await waitForModal(cdp, "Enable", 4_000)) await clickModalButton(cdp, "Later");
+      const w4geschrieben = await fileExists(cdp, `${targetDir(cfg)}/main.js`);
+      const w4notice = await cdp.evaluate<string>(`return [...document.querySelectorAll(".notice")].map((n) => n.textContent.trim()).join(" | ");`);
+      check(
+        "W4 Prüfsummen in Großbuchstaben werden angenommen",
+        w4geschrieben && !/mismatch/i.test(w4notice + w4text),
+        `Confirm: „${w4text.slice(0, 140)}“ · Meldungen: „${w4notice.slice(0, 100)}“ · main.js geschrieben: ${w4geschrieben}`,
+      );
+      await removeTargetPlugin(cdp, cfg);
+      await writeSettings(cdp, { plugins: [], hostSecrets: {} });
+      await closeModals(cdp);
+    },
+  },
+
 ];
 
 // --- Vault-Aufbau ------------------------------------------------------------
