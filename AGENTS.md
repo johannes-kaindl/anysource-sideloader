@@ -1,6 +1,6 @@
 # AGENTS — anysource-sideloader
 
-Beschaffung und Update von Plugin-Artefakten aus Git-Forges (GitHub, Forgejo, Gitea, raw URLs), inklusive subscribable Kataloge. Spec: `../../docs/superpowers/specs/2026-09-01-anysource-sideloader-design.md` (Dach).
+Beschaffung und Update von Plugin-Artefakten aus Git-Forges (GitHub, Forgejo, Gitea, raw URLs), inklusive subscribable Kataloge. Spec: `../docs/superpowers/specs/2026-09-01-anysource-sideloader-design.md` (Dach).
 
 ## Zuschnitt
 
@@ -31,7 +31,7 @@ EN/DE nach PROF-OBS-07: die App-Texte stehen in `strings.ts` der App (`ANYSOURCE
 
 ## UI-Abweichungen
 
-Deklarationspflicht nach `../../UI-STANDARD.md` §1a: abweichen ist erlaubt, stillschweigend abweichen nicht.
+Deklarationspflicht nach `../UI-STANDARD.md` §1a: abweichen ist erlaubt, stillschweigend abweichen nicht.
 
 ### Listen im Settings-Tab als Gruppe statt über `settingBodyHost`
 
@@ -43,6 +43,6 @@ Deklarationspflicht nach `../../UI-STANDARD.md` §1a: abweichen ist erlaubt, sti
 
 ## Verweise
 
-- Dach-Regeln: `../../AGENTS.md` (Kit-first, Zuständigkeits-Zuschnitt, REGISTRY, UI-STANDARD, Release-/Store-Prozess).
-- Lösungs-Registry: `../../REGISTRY.md`.
-- UI-Bausteine (Hub-Tabs, Confirm-Modal, SecretComponent-Zeile): `../../UI-STANDARD.md`.
+- Dach-Regeln: `../AGENTS.md` (Kit-first, Zuständigkeits-Zuschnitt, REGISTRY, UI-STANDARD, Release-/Store-Prozess).
+- Lösungs-Registry: `../REGISTRY.md`.
+- UI-Bausteine (Hub-Tabs, Confirm-Modal, SecretComponent-Zeile): `../UI-STANDARD.md`.
