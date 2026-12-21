@@ -53,8 +53,8 @@ import { join } from "node:path";
 // Die CDP-Brücke liegt seit 2026-08-16 zentral im Dach (tools/obsidian-cdp/) und wird
 // importiert, nicht vendored. Fehlt das Dach (fremder Checkout), bricht esbuild beim
 // Auflösen ab — das ist die gewollte Meldung. Was ihr fehlt, wird DORT ergänzt.
-import { capture } from "../../tools/obsidian-cdp/shot.js";
-import { createBilanz, parseArgs, runDriver, Vorbedingung } from "../../tools/obsidian-cdp/bilanz.js";
+import { capture } from "../../../tools/obsidian-cdp/shot.js";
+import { createBilanz, parseArgs, runDriver, Vorbedingung } from "../../../tools/obsidian-cdp/bilanz.js";
 import {
   type Cdp,
   attachTo,
@@ -69,9 +69,9 @@ import {
   releaseAlwaysOnTop,
   requireVisible,
   schliesseEinstellungen,
-} from "../../tools/obsidian-cdp/cdp.js";
-import { istZerstoerendJs } from "../../tools/obsidian-cdp/knoepfe.js";
-import { buildVault, requireEigenerBuild, stagingVaultDir } from "../../tools/obsidian-cdp/vault.js";
+} from "../../../tools/obsidian-cdp/cdp.js";
+import { istZerstoerendJs } from "../../../tools/obsidian-cdp/knoepfe.js";
+import { buildVault, requireEigenerBuild, stagingVaultDir } from "../../../tools/obsidian-cdp/vault.js";
 import {
   OWNER,
   REPOS,

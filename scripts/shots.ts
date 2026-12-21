@@ -1,7 +1,7 @@
 /**
  * Aufnahme-Treiber fuer die README-Bilder — faehrt den Vertrag aus `docs/images/README.md`
  * gegen ein **laufendes** Obsidian. Bruecke, Aufnahme-Primitive und Fixture→Vault liegen
- * zentral im Dach (`../tools/obsidian-cdp/`), hier steht nur das Rezept.
+ * zentral im Dach (`../../tools/obsidian-cdp/`), hier steht nur das Rezept.
  *
  * ## Ablauf (Zweitinstanz, eigener Port — die reguelaere Instanz auf 9222 bleibt tabu)
  *
@@ -35,9 +35,9 @@ import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import { argv, cwd, env, exit } from "node:process";
 
-import { attachTo, bereiteInstanzVor, Cdp, pollUntil, schliesseDialog, schliesseEinstellungen } from "../../tools/obsidian-cdp/cdp.js";
-import { capture, setWindowSize, writeShot, type Rect, type ShotOptions } from "../../tools/obsidian-cdp/shot.js";
-import { buildVault, stagingVaultDir } from "../../tools/obsidian-cdp/vault.js";
+import { attachTo, bereiteInstanzVor, Cdp, pollUntil, schliesseDialog, schliesseEinstellungen } from "../../../tools/obsidian-cdp/cdp.js";
+import { capture, setWindowSize, writeShot, type Rect, type ShotOptions } from "../../../tools/obsidian-cdp/shot.js";
+import { buildVault, stagingVaultDir } from "../../../tools/obsidian-cdp/vault.js";
 
 const PLUGIN_ID = "anysource-sideloader";
 const REPO_NAME = "anysource-sideloader";
