@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.15.1] — 2026-12-22
+
 ### Changed
 
 - Docs: install from the Community Store first.
