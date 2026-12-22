@@ -1,13 +1,15 @@
-// vendored from obsidian-kit@0.159.2, src/obsidian/plugin-installer.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.160.0, src/obsidian/plugin-installer.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Plugin-Dateien ablegen, lesen, entfernen und das Plugin schalten (Welle 48, D32). Vorlage: anysource-sideloader `obsidian/installer.ts`.
 // Geschrieben und gelöscht wird nur `main.js`, `manifest.json`, `styles.css` unter `<configDir>/plugins/<gültige ID>/`.
 // Ob der Nutzer das will, fragt der Aufrufer; hier wird nichts bestätigt.
+// Fehlschlag beim Schreiben: die gesicherten Bytes werden zurückgeschrieben (Code `write`); scheitert auch das, kommt `write-partial` (`toPartialError`), dann steht ein Mischstand.
+// Grenzen des Rückrollens (Review D32): ein hängender `styles.css`-Symlink des Nutzers gilt als „gab es nicht“ und wird entfernt; nach einer gescheiterten Erstinstallation kann ein leerer Ordner bleiben.
 // Symlinks werden durchgereicht (`plugins/<id>` als Link nach außen: Schreiben und Löschen wirken im Ziel; der Installer legt selbst keinen an, der Dev-Build-Link hängt daran).
 import type { App } from "obsidian";
 import { ensureDir } from "../code-kit/ensure-dir";
 import { errorMessage } from "../code-kit/error-message";
 import { disablePlugin, enablePlugin, refreshPluginManifests, reloadPlugin, type PluginSelfGuard, type PluginSwitchResult } from "./plugin-host";
-import { parsePluginManifest, pluginFileError, pluginFolderPath, type PluginManifestData, type ToPluginError } from "../kit/plugin-manifest";
+import { PluginFileError, parsePluginManifest, pluginFileError, pluginFolderPath, type PluginManifestData, type ToPluginError } from "../kit/plugin-manifest";
 
 /** Schmaler Port ueber `app.vault.adapter` — testbar mit einem In-Memory-Fake, ohne echtes
  *  Obsidian. Die Methoden bilden genau den Ausschnitt der `DataAdapter`-API ab, den dieses
@@ -62,6 +64,7 @@ export async function writePluginFiles(
   configDir: string,
   fetched: PluginPackage,
   toError: ToPluginError = pluginFileError,
+  toPartialError: (detail: string) => Error = (detail) => new PluginFileError("write-partial", detail),
 ): Promise<string> {
   // "mismatch" heißt: die Bytes sind nicht vertrauenswürdig, also wird nichts geschrieben.
   if (fetched.checksums === "mismatch") throw toError("checksum", fetched.manifest.id);
@@ -83,28 +86,52 @@ export async function writePluginFiles(
   // Alte Bytes sichern, damit ein Abbruch keine gemischte Version zurücklässt; `manifest.json` kommt zuletzt.
   const ordered = [...fetched.files].sort((x, y) => Number(x.name === "manifest.json") - Number(y.name === "manifest.json"));
   const before = new Map<string, ArrayBuffer | null>();
-  for (const file of ordered) {
-    const path = `${dir}/${file.name}`;
-    before.set(path, (await port.exists(path)) ? await port.readBinary(path) : null);
-  }
-  const touched: string[] = [];
   try {
     for (const file of ordered) {
       const path = `${dir}/${file.name}`;
+      before.set(path, (await port.exists(path)) ? await port.readBinary(path) : null);
+    }
+    // Liefert das Paket keine `styles.css`, lüde Obsidian die alte weiter (sein eigener Installer löscht sie dann).
+    if (!names.has("styles.css") && (await port.exists(`${dir}/styles.css`))) before.set(`${dir}/styles.css`, await port.readBinary(`${dir}/styles.css`));
+  } catch (error) {
+    throw toError("write", errorMessage(error)); // noch nichts geschrieben
+  }
+  const touched: string[] = [];
+  const stale = `${dir}/styles.css`;
+  try {
+    for (const file of ordered) {
+      const path = `${dir}/${file.name}`;
+      // `manifest.json` kommt zuletzt: die veraltete `styles.css` geht vorher.
+      if (file.name === "manifest.json" && !names.has("styles.css") && before.has(stale)) { touched.push(stale); await port.remove(stale); }
       touched.push(path);
       await port.writeBinary(path, file.data);
     }
   } catch (error) {
+    const unrestored: string[] = [];
     for (const path of touched.reverse()) {
       const old = before.get(path);
       try {
         if (old === null || old === undefined) { if (await port.exists(path)) await port.remove(path); }
         else await port.writeBinary(path, old);
-      } catch { /* der ursprüngliche Fehler zählt */ }
+      } catch (rollback) {
+        // Nur melden, wenn die Datei wirklich abweicht (schon das Schreiben kann gescheitert sein, ohne etwas zu ändern).
+        if (!(await unchanged(port, path, old))) unrestored.push(`${path.slice(dir.length + 1)}: ${errorMessage(rollback)}`);
+      }
     }
+    if (unrestored.length > 0) throw toPartialError(`${errorMessage(error)}; not restored: ${unrestored.join(", ")}`);
     throw toError("write", errorMessage(error));
   }
   return dir;
+}
+
+/** Steht unter `path` noch genau `old` (`null`: nichts)? Lässt sich das nicht lesen, gilt: nein. */
+async function unchanged(port: VaultFilePort, path: string, old: ArrayBuffer | null | undefined): Promise<boolean> {
+  try {
+    if (old === null || old === undefined) return !(await port.exists(path));
+    const now = new Uint8Array(await port.readBinary(path));
+    const want = new Uint8Array(old);
+    return now.length === want.length && now.every((b, i) => b === want[i]);
+  } catch { return false; }
 }
 
 export async function readInstalledManifest(

@@ -1,4 +1,4 @@
-// vendored from code-kit@0.129.2, src/ts/pure/checksum-file.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.131.0, src/ts/pure/checksum-file.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Reading a checksum file (`<sha256>  <name>` per line, the output of `sha256sum` / `shasum -a 256`) and checking bytes against it.
  *
  *  A line is a 64-digit hex sum, white space, an optional `*` (binary mode) and the name; every other line is ignored. The name is

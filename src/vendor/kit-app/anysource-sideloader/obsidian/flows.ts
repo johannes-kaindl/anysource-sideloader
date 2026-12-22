@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.159.2, src/apps/anysource-sideloader/obsidian/flows.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.160.0, src/apps/anysource-sideloader/obsidian/flows.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Anwendungsfaelle (Task-13-Brief): View und Commands rufen ausschliesslich diese
 // Funktionen auf. Kein View-/Panel-DOM-Code hier — nur Confirm-Dialoge (Kit) und Notice
 // duerfen UI anfassen, alles andere ist reine Ablauflogik ueber core/*.
@@ -332,7 +332,10 @@ export async function checkOneUpdate(ctx: FlowContext, id: string): Promise<stri
   try {
     const token = resolveToken(ctx, plugin.ref);
     const release = await fetchLatestRelease(ctx.http, plugin.ref, token);
-    recordLatest([plugin], new Map([[plugin.id, release]]));
+    // Während des Abrufs kann ein Neueinlesen (Sync) die Liste getauscht haben: in den jetzigen Eintrag schreiben.
+    const entry = ctx.settings.plugins.find((p) => p.id === id);
+    if (!entry) return null; // auf dem anderen Gerät entfernt: nicht wieder anlegen
+    recordLatest([entry], new Map([[entry.id, release]]));
     await ctx.saveSettings();
     return null;
   } catch (err) {
@@ -416,12 +419,15 @@ export async function applyUpdate(ctx: FlowContext, id: string): Promise<void> {
   const port = adapterFilePort(ctx.app);
   await writePluginFiles(port, ctx.app.vault.configDir, fetched, installError);
 
-  plugin.installedVersion = fetched.manifest.version;
+  // Während Dialog und Download kann ein Neueinlesen (Sync) die Liste getauscht haben: in den jetzigen Eintrag schreiben.
+  const entry = ctx.settings.plugins.find((p) => p.id === id) ?? plugin;
+  upsertManagedPlugin(ctx.settings, entry);
+  entry.installedVersion = fetched.manifest.version;
   const tag = differingTag(fetched);
-  if (tag === undefined) delete plugin.releaseTag; else plugin.releaseTag = tag;
-  plugin.availableVersion = null;
+  if (tag === undefined) delete entry.releaseTag; else entry.releaseTag = tag;
+  entry.availableVersion = null;
   const pin = pinOf(fetched);
-  if (pin) plugin.pin = pin; else delete plugin.pin;
+  if (pin) entry.pin = pin; else delete entry.pin;
   await ctx.saveSettings();
 
   new Notice(t("notices.updated", fetched.manifest.name, fetched.manifest.version));

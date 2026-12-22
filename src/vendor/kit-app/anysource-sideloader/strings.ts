@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.159.2, src/apps/anysource-sideloader/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.160.0, src/apps/anysource-sideloader/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { defineStrings, t as kitT } from "../../code-kit/i18n";
 
 /**
@@ -50,7 +50,9 @@ export const ANYSOURCE_SIDELOADER_STRINGS_EN = {
   "errors.downloadFailed": "Download failed for {0}: HTTP {1}",
   "errors.downloadFailedAt": "Download failed for {0} ({1}): HTTP {2}",
   "errors.what.githubRelease": "GitHub release",
+  "errors.what.gitlabRelease": "GitLab release",
   "errors.what.githubReleaseList": "GitHub release list",
+  "errors.what.gitlabReleaseList": "GitLab release list",
   "errors.what.giteaRelease": "Gitea release",
   "errors.what.giteaReleaseList": "Gitea release list",
   "errors.requiredAssetMissing": "Required asset missing from the release: {0}",
@@ -181,7 +183,9 @@ export const ANYSOURCE_SIDELOADER_STRINGS_DE: Record<StringKey, string> = {
   "errors.downloadFailed": "Download von {0} fehlgeschlagen: HTTP {1}",
   "errors.downloadFailedAt": "Download von {0} ({1}) fehlgeschlagen: HTTP {2}",
   "errors.what.githubRelease": "GitHub-Release",
+  "errors.what.gitlabRelease": "GitLab-Release",
   "errors.what.githubReleaseList": "GitHub-Release-Liste",
+  "errors.what.gitlabReleaseList": "GitLab-Release-Liste",
   "errors.what.giteaRelease": "Gitea-Release",
   "errors.what.giteaReleaseList": "Gitea-Release-Liste",
   "errors.requiredAssetMissing": "Im Release fehlt eine benötigte Datei: {0}",

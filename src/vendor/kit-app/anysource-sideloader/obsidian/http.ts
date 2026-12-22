@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.159.2, src/apps/anysource-sideloader/obsidian/http.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.160.0, src/apps/anysource-sideloader/obsidian/http.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** `HttpPort` des Kerns über das Kit: `requestWithTimeout` statt rohem `requestUrl`, damit ein stockender Download nicht ewig hängt und Fehlertexte ohne Token ankommen. Ein Status außerhalb 2xx ist eine Antwort (der Kern liest den Status), Netzfehler und Frist werfen. */
 import { createSafeRedirectRequest } from "../../../kit-obsidian/safe-redirect-request";
 import { requestWithTimeout, type RequestWithTimeoutOptions } from "../../../kit-obsidian/request";

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.159.2, src/apps/anysource-sideloader/core/catalog-match.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.160.0, src/apps/anysource-sideloader/core/catalog-match.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { CatalogEntry } from "./catalog";
 import { parseRepoUrl, type RepoRef } from "../../../code-kit/forge";
 import type { ManagedPlugin } from "./settings";

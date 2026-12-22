@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.159.2, src/apps/anysource-sideloader/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.160.0, src/apps/anysource-sideloader/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die Befehle der App am Obsidian-CLI (Vertrag: code-kit `cli-contract`, Anmeldung: obsidian-kit `cli-actions`). Jede Aktion übersetzt nur:
  *  gefragt und geprüft wird mit denselben Funktionen wie in der Oberfläche (`lookUpLatest`, `planUpdates`, `fetchReleaseNotesFor`,
  *  `inspectUpdate`, `inspectInstall`, `fetchCatalogs`, `readDiskState`). Geschrieben wird nur von `check-updates`, und nur das Prüfergebnis
@@ -9,7 +9,7 @@
  *  Versionen), läuft vor der Antwort durch `redactKeys` mit den Werten der beteiligten Hosts, und Adressen stehen ohne Benutzer und Passwort da. */
 import { registerCliActions, type CliAction, type CliCall, type CliRegistration } from "../../../kit-obsidian/cli-actions";
 import { realClock } from "../../../kit-obsidian/clock";
-import { CliActionError, cliNumberParam, cliStateText, type CliOutcome, type CliParamSpec } from "../../../code-kit/cli-contract";
+import { CliActionError, cliCount, cliNumberParam, cliStateText, type CliOutcome, type CliParamSpec } from "../../../code-kit/cli-contract";
 import { MemorySecretStore } from "../../../code-kit/secrets";
 import { errorMessage } from "../../../code-kit/error-message";
 import { redactKeys, redactKeysInValue, redactUrlCredentials } from "../../../code-kit/redact";
@@ -44,7 +44,6 @@ const ID: CliParamSpec = { name: "id", value: "<plugin-id>", description: "The t
 const ONLY_ID: CliParamSpec = { ...ID, description: "Only this tracked plugin." };
 const limitParam = (what: string, fallback: number): CliParamSpec => ({ name: "limit", value: "<n>", description: `At most this many ${what} (default ${fallback}).` });
 
-const count = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
 const limitOf = (call: CliCall, fallback: number): number => cliNumberParam(call.values, "limit", { fallback, min: 1, whole: true });
 
 /** Der Zustand, den der Statusbefehl zeigt: Zahlen, ein Schalter und die IDs mit bekanntem Update. Keine Adressen, kein Schlüsselbund-Inhalt. */
@@ -170,7 +169,7 @@ async function list(host: SideloaderController, call: CliCall): Promise<CliOutco
   const due = plugins.filter((p) => p.availableVersion !== null).length;
   const summary = plugins.length === 0
     ? "No plugin is tracked yet."
-    : `${count(plugins.length, "tracked plugin")}; ${due} with an update known from the last check.`;
+    : `${cliCount(plugins.length, "tracked plugin")}; ${due} with an update known from the last check.`;
   return {
     summary,
     effect: "none",
@@ -194,7 +193,7 @@ async function lookUp(ctx: FlowContext, plugins: readonly ManagedPlugin[], keys:
     const first = failed[0];
     throw new CliActionError(
       "failed",
-      `no source could be asked (${count(failed.length, "plugin")}); first: "${first?.id ?? ""}": ${first?.error ?? ""}`,
+      `no source could be asked (${cliCount(failed.length, "plugin")}); first: "${first?.id ?? ""}": ${first?.error ?? ""}`,
       "Check the network and the access tokens in the settings.",
       { data: { checked: 0, failed } },
     );
@@ -208,7 +207,7 @@ const lookedLines = (looked: Looked): string[] => [
   ...looked.failed.map((f) => `${f.id}: not checked, ${f.error}`),
 ];
 const lookedSummary = (looked: Looked): string =>
-  `Checked ${count(looked.checked, "plugin")}, newer releases found: ${looked.updates.length}${looked.failed.length === 0 ? "" : `; ${count(looked.failed.length, "plugin")} could not be checked`}.`;
+  `Checked ${cliCount(looked.checked, "plugin")}, newer releases found: ${looked.updates.length}${looked.failed.length === 0 ? "" : `; ${cliCount(looked.failed.length, "plugin")} could not be checked`}.`;
 
 async function outdated(host: SideloaderController, call: CliCall): Promise<CliOutcome> {
   const plugins = chosen(host, call);
@@ -244,7 +243,7 @@ async function checkUpdates(host: SideloaderController, call: CliCall, dry: bool
   }
   const note = recorded.length === 0
     ? "Nothing changed in the recorded state."
-    : `${dry ? "The run would record" : "Recorded"} a new state for ${count(recorded.length, "plugin")}.`;
+    : `${dry ? "The run would record" : "Recorded"} a new state for ${cliCount(recorded.length, "plugin")}.`;
   return {
     ...answer,
     summary: `${answer.summary} ${note}`,
@@ -269,7 +268,7 @@ async function releaseNotes(host: SideloaderController, call: CliCall): Promise<
     return {
       summary: all.length === 0
         ? `No release of ${plugin.id} is newer than ${since}.`
-        : `${count(all.length, "release")} of ${plugin.id} ${all.length === 1 ? "is" : "are"} newer than ${since}.`,
+        : `${cliCount(all.length, "release")} of ${plugin.id} ${all.length === 1 ? "is" : "are"} newer than ${since}.`,
       effect: "none",
       details: [
         ...releases.flatMap((r) => [`== ${r.version} ==`, ...(r.notes.trim() === "" ? ["(no release notes)"] : r.notes.split(/\r?\n/))]),
@@ -461,9 +460,9 @@ async function catalogList(host: SideloaderController, call: CliCall): Promise<C
     const found = filterCatalogEntries(entries, call.values.query ?? "");
     const items: Awaited<ReturnType<typeof catalogRow>>[] = [];
     for (const entry of found.slice(0, limit)) items.push(await catalogRow(ctx, entry, keys));
-    const missed = failed.length === 0 ? "" : `; ${count(failed.length, "catalog")} could not be read`;
+    const missed = failed.length === 0 ? "" : `; ${cliCount(failed.length, "catalog")} could not be read`;
     return {
-      summary: `${count(found.length, "catalog entry", "catalog entries")}${missed}.`,
+      summary: `${cliCount(found.length, "catalog entry", "catalog entries")}${missed}.`,
       effect: "none",
       details: [
         ...items.map((i) => `${i.id}: ${i.state}${i.installed_version === null ? "" : ` ${i.installed_version}`}${i.known_update === null ? "" : `, update to ${i.known_update} known`}, ${i.repository ?? "no valid address"} - ${i.description}`),

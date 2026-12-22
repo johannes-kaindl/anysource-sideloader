@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.159.2, src/apps/anysource-sideloader/core/source.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.160.0, src/apps/anysource-sideloader/core/source.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import {
   ForgeError,
   detectForge as kitDetectForge,
@@ -19,7 +19,7 @@ import { appError, type SideloaderError } from "../strings";
 function localized(e: unknown): unknown {
   if (!(e instanceof ForgeError)) return e;
   const [a, b] = e.args;
-  const at = (what: "githubRelease" | "githubReleaseList" | "giteaRelease" | "giteaReleaseList"): SideloaderError =>
+  const at = (what: "githubRelease" | "githubReleaseList" | "gitlabRelease" | "gitlabReleaseList" | "giteaRelease" | "giteaReleaseList"): SideloaderError =>
     appError("errors.downloadFailedAt", { key: `errors.what.${what}` }, String(a), Number(b));
   const byCode: Record<ForgeErrorCode, () => SideloaderError> = {
     "not-json": () => appError("errors.notJson"),
@@ -27,6 +27,8 @@ function localized(e: unknown): unknown {
     "not-a-release-list": () => appError("errors.notAReleaseList"),
     "github-release-failed": () => at("githubRelease"),
     "github-list-failed": () => at("githubReleaseList"),
+    "gitlab-release-failed": () => at("gitlabRelease"),
+    "gitlab-list-failed": () => at("gitlabReleaseList"),
     "gitea-release-failed": () => at("giteaRelease"),
     "gitea-list-failed": () => at("giteaReleaseList"),
     "manifest-failed": () => appError("errors.downloadFailedAt", "manifest.json", String(a), Number(b)),

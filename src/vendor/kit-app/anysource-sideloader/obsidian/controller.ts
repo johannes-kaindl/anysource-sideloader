@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.159.2, src/apps/anysource-sideloader/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.160.0, src/apps/anysource-sideloader/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Zustand und Verdrahtung der App: Einstellungen, Schlüsselbund, HTTP-Port, Befehle, Einstellungs-Tab und Startprüfung. Aus anysource-sideloader@0.7.0 `src/main.ts` gehoben (Welle 41). */
 import { Notice, type Plugin } from "obsidian";
 import { openPluginSettings } from "../../../kit-obsidian/plugin-settings";
@@ -61,6 +61,22 @@ export class SideloaderController implements SettingsHost {
         plugin.register(() => window.clearTimeout(timer));
       });
     }
+  }
+
+  /** data.json kam von außen (Sync): derselbe Prüfweg wie beim Start; abhängige Zustände und der Einstellungs-Tab ziehen nach. */
+  async reloadSettings(data: Record<string, unknown>): Promise<void> {
+    const next = loadSettings(data);
+    // Das Salz bleibt, wenn die fremde Datei keins trägt: daran hängen die Kennungen im Schlüsselbund.
+    next.vaultSalt = ensureVaultSalt(next.vaultSalt || this.settings.vaultSalt).salt;
+    // Bringt die fremde Datei ein anderes Salz mit, liegt der Wert dieses Geräts noch unter der bisherigen Kennung: als `previous` mitgeben.
+    if (next.vaultSalt !== this.settings.vaultSalt) {
+      for (const [host, id] of Object.entries(this.settings.hostSecrets)) {
+        if (next.hostSecrets[host] !== undefined && next.hostSecrets[host] !== id && (this.keychain?.get(id) ?? "") !== "") next.hostSecretsBefore[host] = id;
+      }
+    }
+    Object.assign(this.settings, next);
+    await this.adoptHostSecrets();
+    this.redrawSettings();
   }
 
   async saveSettings(): Promise<void> { await this.plugin.saveData(this.settings); }
