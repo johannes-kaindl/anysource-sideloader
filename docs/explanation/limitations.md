@@ -6,6 +6,12 @@
 
 Obsidian's `requestUrl` passes the `Authorization` header on to a redirect target, even on another host (measured for 302 and 303, Obsidian 1.15.1, 2026-12-15). Since 0.14.0 the plugin follows redirects itself with its own certificate check and drops the token header when the target is another origin. Still enter tokens only for hosts you trust and give them as little scope as possible.
 
+## GitLab
+
+On mobile no access token is sent to GitLab: without the desktop certificate and redirect handling, `requestUrl` could carry the `PRIVATE-TOKEN` header to another host, and this has not been measured on a phone yet. Public GitLab projects work on mobile. On desktop the token is dropped on a redirect to another origin, like the others.
+
+Not measured: a private project with a token, and a self-managed instance. A private **catalog** hosted on GitLab is not supported, because catalogs are requested with `Authorization`, which GitLab does not take.
+
 ## Private GitHub sources are experimental
 
 One half of why is measured; the other half is not, and the distinction matters.

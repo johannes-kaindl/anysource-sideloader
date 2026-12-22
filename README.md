@@ -4,7 +4,7 @@
 
 <p align="center"><img src="https://raw.githubusercontent.com/johannes-kaindl/anysource-sideloader/main/docs/images/hero.png" width="820" alt="The plugin's settings tab: two pending updates with Update and Release notes buttons, and a list of installed plugins with their versions and forge hosts"></p>
 
-Install and update Obsidian plugins from any git forge — GitHub, Forgejo, Gitea, or raw URLs — including subscribable plugin catalogs, without waiting on the Community Store.
+Install and update Obsidian plugins from any git forge — GitHub, GitLab, Forgejo, Gitea, or raw URLs — including subscribable plugin catalogs, without waiting on the Community Store.
 
 *Auch auf Deutsch verfügbar: [`README.de.md`](https://github.com/johannes-kaindl/anysource-sideloader/blob/main/README.de.md).*
 
@@ -18,7 +18,7 @@ The full trade-off, including what a single self-hosted channel costs, is in [Wh
 
 ## Features
 
-- **Any git forge as a source** — GitHub, Forgejo, Gitea, or a plain raw-file URL. The forge type is detected from a pasted repo URL; nothing needs to be configured per source.
+- **Any git forge as a source** — GitHub, GitLab (gitlab.com or your own instance, also below a subpath), Forgejo, Gitea, or a plain raw-file URL. The forge type is detected from a pasted repo URL; nothing needs to be configured per source.
 - **Subscribable catalogs** — a catalog is one JSON file listing plugins. Versions always come live from each plugin's own forge, never from the catalog.
 - **Everything lives in the settings tab**, where Obsidian manages plugins anyway — no extra sidebar view, and the layout is Obsidian's own.
 - **Tracks plugins you already have.** Installed but unmanaged plugins are recognised and can be adopted with one click, or all at once — no reinstall, no version loss.
@@ -147,7 +147,7 @@ $ obsidian anysource-sideloader:preview-update id=broken format=json
 
 Two things are configurable, both in the plugin's settings tab:
 
-- **Access tokens**, per forge host. Private repos and private catalogs need one. You type the token into a masked field; it goes into Obsidian's own keychain — never into `data.json`, never in plain text. The plugin attaches a token only to requests addressed to the host it belongs to (for GitHub: `api.github.com`). If that host answers with a redirect to another origin, the token is not forwarded; the plugin follows the redirect itself and drops the token header ([Limitations](https://github.com/johannes-kaindl/anysource-sideloader/blob/main/docs/explanation/limitations.md)). Over unencrypted `http` a token is sent only to this computer (`localhost`, `127.0.0.1`, `[::1]`). **If your forge on the home network is reached over `http` and needs a token, turn on “Allow unencrypted on the home network” for that host** (section **Connection**, off by default); without it those requests are not sent. With it on, anyone on that network can read the token, so prefer `https`. This is what makes the organisation case work: a private Forgejo/Gitea instance with internal plugins and one catalog, and members authenticating with a host-scoped token.
+- **Access tokens**, per forge host. Private repos and private catalogs need one. You type the token into a masked field; it goes into Obsidian's own keychain — never into `data.json`, never in plain text. The plugin attaches a token only to requests addressed to the host it belongs to (for GitHub: `api.github.com`). GitLab takes it as `PRIVATE-TOKEN`; on mobile no token is sent to GitLab yet, so only public GitLab projects work there. If that host answers with a redirect to another origin, the token is not forwarded; the plugin follows the redirect itself and drops the token header ([Limitations](https://github.com/johannes-kaindl/anysource-sideloader/blob/main/docs/explanation/limitations.md)). Over unencrypted `http` a token is sent only to this computer (`localhost`, `127.0.0.1`, `[::1]`). **If your forge on the home network is reached over `http` and needs a token, turn on “Allow unencrypted on the home network” for that host** (section **Connection**, off by default); without it those requests are not sent. With it on, anyone on that network can read the token, so prefer `https`. This is what makes the organisation case work: a private Forgejo/Gitea instance with internal plugins and one catalog, and members authenticating with a host-scoped token.
 - **Check for updates on startup** (on by default). Runs one check shortly after Obsidian starts. It reads only; nothing is ever applied without confirmation.
 
 Full list of settings, commands and what is written to `data.json`: [Settings and commands](https://github.com/johannes-kaindl/anysource-sideloader/blob/main/docs/reference/settings-and-commands.md).

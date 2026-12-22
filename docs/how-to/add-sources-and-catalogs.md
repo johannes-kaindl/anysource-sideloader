@@ -14,9 +14,9 @@ https://git.jkaindl.de/jkaindl/some-plugin
 https://gitea.example.org/team/plugin
 ```
 
-The forge type is detected from the URL, so nothing has to be configured per source. GitHub, Forgejo and Gitea each expose releases and assets slightly differently, and the right adapter is chosen automatically. Which shapes work where is listed in [Forge support](../reference/forge-support.md).
+The forge type is detected from the URL, so nothing has to be configured per source. GitHub, GitLab, Forgejo and Gitea each expose releases and assets slightly differently, and the right adapter is chosen automatically. Which shapes work where is listed in [Forge support](../reference/forge-support.md).
 
-A repository whose forge has no Gitea-compatible API is still usable: the plugin then reads the files straight from the default branch instead of from a release. This fallback has real limits — it only knows the branch names `main` and `master`, and there is no tag selection. See [Limitations](../explanation/limitations.md).
+A repository whose forge has neither a Gitea-compatible nor a GitLab API is still usable: the plugin then reads the files straight from the default branch instead of from a release. This fallback has real limits — it only knows the branch names `main` and `master`, and there is no tag selection. See [Limitations](../explanation/limitations.md).
 
 ## Subscribe to a catalog
 

@@ -45,7 +45,7 @@ Open the command palette and run **Install plugin from URL…**. A dialog asks f
 https://git.jkaindl.de/jkaindl/vault-rag
 ```
 
-The plugin works out which kind of forge that is on its own (GitHub, Forgejo and Gitea each answer differently) and finds the latest release. Confirm the install as before.
+The plugin works out which kind of forge that is on its own (GitHub, GitLab, Forgejo and Gitea each answer differently) and finds the latest release. Confirm the install as before.
 
 ## Step 5 — Check for updates
 

@@ -18,7 +18,11 @@
 
 ## Adding a plugin
 
-### "Could not detect a supported source (GitHub, Forgejo/Gitea, or a raw file URL) from this address."
+### "The access token for … was not sent: on mobile …"
+
+**Cause:** on a phone or tablet no token is sent to GitLab (see [Limitations](../explanation/limitations.md)). **Fix:** a public GitLab project needs no token there; for a private one, install and update on a desktop.
+
+### "Could not detect a supported source (GitHub, GitLab, Forgejo/Gitea, or a raw file URL) from this address."
 
 **Cause:** the address is not the front page of a repository, or the forge could not be recognised. Links to a release, a tag or a single file do not work; neither does an address with a typo in the host.
 

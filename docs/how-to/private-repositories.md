@@ -4,6 +4,10 @@
 
 Private repositories and private catalogs need authentication. Tokens are stored **per forge host**, not per repository.
 
+## GitLab
+
+For GitLab the token is sent as `PRIVATE-TOKEN` (use a project or personal access token that can only read). This has not been measured against a private project yet, and on mobile no token is sent to GitLab.
+
 ## Add a token
 
 In the plugin's settings, add the host you need a token for — for example `git.example.org` — and paste the token.

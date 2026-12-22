@@ -4,7 +4,7 @@
 
 <p align="center"><img src="https://raw.githubusercontent.com/johannes-kaindl/anysource-sideloader/main/docs/images/hero.png" width="820" alt="The plugin's settings tab: two pending updates with Update and Release notes buttons, and a list of installed plugins with their versions and forge hosts"></p>
 
-Obsidian-Plugins von jeder Git-Forge installieren und aktualisieren — GitHub, Forgejo, Gitea oder rohe URLs — inklusive abonnierbarer Plugin-Kataloge, ohne auf den Community Store zu warten.
+Obsidian-Plugins von jeder Git-Forge installieren und aktualisieren — GitHub, GitLab, Forgejo, Gitea oder rohe URLs — inklusive abonnierbarer Plugin-Kataloge, ohne auf den Community Store zu warten.
 
 *Also available in English: [`README.md`](https://github.com/johannes-kaindl/anysource-sideloader/blob/main/README.md).*
 
@@ -18,7 +18,7 @@ Die vollständige Abwägung, samt dem Preis eines einzigen selbst gehosteten Kan
 
 ## Funktionen
 
-- **Jede Git-Forge als Quelle** — GitHub, Forgejo, Gitea oder eine rohe Datei-URL. Der Forge-Typ wird aus der eingefügten Repo-URL erkannt; pro Quelle ist nichts zu konfigurieren.
+- **Jede Git-Forge als Quelle** — GitHub, GitLab (gitlab.com oder eine eigene Instanz, auch unter einem Unterpfad), Forgejo, Gitea oder eine rohe Datei-URL. Der Forge-Typ wird aus der eingefügten Repo-URL erkannt; pro Quelle ist nichts zu konfigurieren.
 - **Abonnierbare Kataloge** — ein Katalog ist eine JSON-Datei, die Plugins auflistet. Versionen kommen immer live von der Forge des jeweiligen Plugins, nie aus dem Katalog.
 - **Alles liegt im Einstellungs-Tab**, wo Obsidian Plugins ohnehin verwaltet — keine zusätzliche Seitenleiste, und das Layout ist Obsidians eigenes.
 - **Erkennt Plugins, die schon da sind.** Installierte, aber unverwaltete Plugins werden erkannt und lassen sich mit einem Klick übernehmen, oder alle auf einmal — ohne Neuinstallation, ohne Versionsverlust.
@@ -147,7 +147,7 @@ $ obsidian anysource-sideloader:preview-update id=broken format=json
 
 Konfigurierbar ist zweierlei, beides im Einstellungs-Tab des Plugins:
 
-- **Zugriffstokens**, pro Forge-Host. Private Repos und private Kataloge brauchen einen. Du tippst das Token in ein verdecktes Feld; es landet in Obsidians eigenem Schlüsselbund — nie in `data.json`, nie im Klartext. Das Plugin hängt ein Token nur an Anfragen an den Host, zu dem es gehört (bei GitHub: `api.github.com`). Antwortet dieser Host mit einer Weiterleitung, gibt Obsidian das Token an das Ziel weiter, auch auf einem anderen Host. Trage deshalb nur Tokens für Hosts ein, denen du vertraust, und gib ihnen so wenig Rechte wie möglich ([Limitations](https://github.com/johannes-kaindl/anysource-sideloader/blob/main/docs/explanation/limitations.md)). Über unverschlüsseltes `http` geht ein Token nur an diesen Rechner (`localhost`, `127.0.0.1`, `[::1]`). **Wird deine Forge im Heimnetz über `http` erreicht und braucht sie ein Token, schalte bei diesem Host „Unverschlüsselt im Heimnetz erlauben“ ein** (Abschnitt **Verbindung**, ab Werk aus); ohne den Schalter werden diese Anfragen nicht gesendet. Mit Schalter kann jeder im selben Netz das Token mitlesen, nimm deshalb wenn möglich `https`. Genau das trägt den Organisations-Fall: eine private Forgejo-/Gitea-Instanz mit internen Plugins und einem Katalog, und Mitglieder authentifizieren sich mit einem Token, der auf diesen Host begrenzt ist.
+- **Zugriffstokens**, pro Forge-Host. Private Repos und private Kataloge brauchen einen. Du tippst das Token in ein verdecktes Feld; es landet in Obsidians eigenem Schlüsselbund — nie in `data.json`, nie im Klartext. Das Plugin hängt ein Token nur an Anfragen an den Host, zu dem es gehört (bei GitHub: `api.github.com`). GitLab bekommt es als `PRIVATE-TOKEN`; mobil wird bei GitLab noch kein Token geschickt, dort gehen also nur öffentliche GitLab-Projekte. Antwortet dieser Host mit einer Weiterleitung auf einen anderen Ursprung, wird das Token nicht mitgeschickt: Das Plugin folgt der Weiterleitung selbst und lässt den Token-Kopf weg. Trage trotzdem nur Tokens für Hosts ein, denen du vertraust, und gib ihnen so wenig Rechte wie möglich ([Limitations](https://github.com/johannes-kaindl/anysource-sideloader/blob/main/docs/explanation/limitations.md)). Über unverschlüsseltes `http` geht ein Token nur an diesen Rechner (`localhost`, `127.0.0.1`, `[::1]`). **Wird deine Forge im Heimnetz über `http` erreicht und braucht sie ein Token, schalte bei diesem Host „Unverschlüsselt im Heimnetz erlauben“ ein** (Abschnitt **Verbindung**, ab Werk aus); ohne den Schalter werden diese Anfragen nicht gesendet. Mit Schalter kann jeder im selben Netz das Token mitlesen, nimm deshalb wenn möglich `https`. Genau das trägt den Organisations-Fall: eine private Forgejo-/Gitea-Instanz mit internen Plugins und einem Katalog, und Mitglieder authentifizieren sich mit einem Token, der auf diesen Host begrenzt ist.
 - **Beim Start nach Updates suchen** (standardmäßig an). Führt kurz nach dem Start eine Prüfung aus. Sie liest nur; angewendet wird ohne Bestätigung nie etwas.
 
 Vollständige Liste der Einstellungen, Kommandos und dessen, was in `data.json` steht: [Settings and commands](https://github.com/johannes-kaindl/anysource-sideloader/blob/main/docs/reference/settings-and-commands.md).

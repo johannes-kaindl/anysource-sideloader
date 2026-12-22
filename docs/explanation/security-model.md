@@ -34,7 +34,7 @@ This closes one specific hole: a repository you tracked for plugin A cannot quie
 
 ## Tokens
 
-Access tokens are stored per host in Obsidian's keychain via the built-in `SecretComponent` — never in `data.json`, never in plain text. The settings file holds only the identifier of the keychain entry.
+Access tokens are stored per host in Obsidian's keychain — typed into a masked field with a show button, under an entry the plugin names itself per host and vault — never in `data.json`, never in plain text. The settings file holds only the identifier of the keychain entry.
 
 Tokens are scoped by host, so a token for your organisation's Forgejo is never sent to another forge. Note that a token is sent to **every** source on the host it belongs to.
 
@@ -50,4 +50,4 @@ This is a design position rather than an implementation detail: an unattended up
 
 ## Release notes are remote content
 
-The release notes shown before an update are Markdown from the remote release, rendered — including any images it embeds. Opening release notes therefore loads images from that plugin's own source, which is an outbound request to that host.
+The release notes shown before an update are Markdown from the remote release, written by whoever publishes it. Before rendering, images become plain text and code elements are removed; after rendering, remote sources and dangerous link targets (`javascript:`, `data:`, `file:`, `app:`, `obsidian:`) are stripped. Opening release notes therefore loads nothing; an ordinary `https` link stays clickable.
