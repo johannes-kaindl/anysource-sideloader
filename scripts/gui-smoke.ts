@@ -2213,6 +2213,18 @@ const SECTIONS: Section[] = [
       );
 
       // W5: CLI gegen die Dummy-Forge (Plugin ist jetzt verfolgt, Forge meldet 1.0.0)
+      // Die Handler nimmt das Plugin beim Laden an (`registerCliHandler`); deshalb wird die Methode der Klasse für ein Neuladen mitgeschnitten.
+      await cdp.evaluate(`
+        const id = ${JSON.stringify(PLUGIN_ID)};
+        const proto = Object.getPrototypeOf(Object.getPrototypeOf(app.plugins.plugins[id]));
+        const orig = proto.registerCliHandler;
+        window.__w48cli = {};
+        proto.registerCliHandler = function (command, description, flags, handler) { window.__w48cli[command] = handler; return orig.call(this, command, description, flags, handler); };
+        try { await app.plugins.disablePlugin(id); await app.plugins.enablePlugin(id); } finally { proto.registerCliHandler = orig; }
+        await new Promise((r) => setTimeout(r, 800));
+        return true;
+      `);
+      const ausKeys = await cdp.evaluate<string>(`return Object.keys(window.__w48cli ?? {}).join(",");`);
       const cli = async (name: string, params: Record<string, string>): Promise<string> =>
         cdp.evaluate<string>(`
           const reg = window.__w48cli ?? {};
@@ -2220,7 +2232,6 @@ const SECTIONS: Section[] = [
           if (!key) return "KEIN HANDLER: " + Object.keys(reg).join(",");
           return String(await reg[key](${JSON.stringify(params)}));
         `);
-      const ausKeys = await cdp.evaluate<string>(`return Object.keys(window.__w48cli ?? {}).join(",");`);
       const tracked = await cdp.evaluate<string>(`return JSON.stringify(app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].controller.settings.plugins.map((p) => p.id));`);
       const aktuell = await cli("outdated", {});
       forge.setVersion("1.1.0");

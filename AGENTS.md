@@ -1,6 +1,6 @@
 # AGENTS — anysource-sideloader
 
-Beschaffung und Update von Plugin-Artefakten aus Git-Forges (GitHub, Forgejo, Gitea, raw URLs), inklusive subscribable Kataloge. Spec: `../../docs/superpowers/specs/2026-09-01-anysource-sideloader-design.md` (Dach).
+Beschaffung und Update von Plugin-Artefakten aus Git-Forges (GitHub, GitLab, Forgejo, Gitea, raw URLs), inklusive subscribable Kataloge. Spec: `../../docs/superpowers/specs/2026-09-01-anysource-sideloader-design.md` (Dach).
 
 ## Zuschnitt
 
@@ -11,7 +11,7 @@ Dieses Plugin **besitzt** Beschaffung & Update von Plugin-Artefakten — Erkennu
 Der ganze Code liegt als App im Kit: `obsidian-kit` `src/apps/anysource-sideloader/`, hier vendort unter `src/vendor/kit-app/anysource-sideloader/`. Eigen sind nur `src/main.ts` (Klasse `extends Plugin`, ruft `mountAnysourceSideloader`), Manifest, `styles.css`, Doku, GUI-Smoke und der Verdrahtungstest `tests/obsidian/wiring.test.ts`. Eigener Plugin-Code trägt die Beweislast (Dach-`AGENTS.md`).
 
 - App `core/` ist obsidian-/DOM-/node-frei; Netzwerk läuft ausschließlich über einen injizierten `HttpPort`, Forge-Adapter (`core/forge/`) sind pure URL-Bau-/Parse-Funktionen (`npm run check:pure` prüft die vendorte Kopie).
-- App `obsidian/` ist die dünne Schale: `controller.ts` (Zustand, Befehle, Startprüfung), `http.ts` (`requestWithTimeout`, Frist 60 s), `SecretComponent` für Tokens im Schlüsselbund, Settings-Tab, Flows. GUI-Smoke und Aufnahmen greifen über `app.plugins.plugins["anysource-sideloader"].controller` zu.
+- App `obsidian/` ist die dünne Schale: `controller.ts` (Zustand, Befehle, Startprüfung), `http.ts` (`requestWithTimeout`, Frist 60 s), die Geheimnis-Zeile des Kits (`secret-setting`, Kennung je Host mit Vault-Salz) für Tokens im Schlüsselbund, Settings-Tab, Flows. GUI-Smoke und Aufnahmen greifen über `app.plugins.plugins["anysource-sideloader"].controller` zu.
 
 Befehle am Obsidian-CLI gebaut und bewiesen (2026-12-04, 41 von 41 Aufrufen in einer Zweitinstanz, `plugin-check` sechs von sechs), ungetaggt; Release liegt beim Dach. Sie leben in der App (`obsidian/cli.ts`) und lesen nur: Installieren, Aktualisieren, Entfernen und das Eintragen eines Prüfergebnisses bleiben in der Oberfläche; README § „Command line“.
 
@@ -45,4 +45,4 @@ Deklarationspflicht nach `../../UI-STANDARD.md` §1a: abweichen ist erlaubt, sti
 
 - Dach-Regeln: `../../AGENTS.md` (Kit-first, Zuständigkeits-Zuschnitt, REGISTRY, UI-STANDARD, Release-/Store-Prozess).
 - Lösungs-Registry: `../../REGISTRY.md`.
-- UI-Bausteine (Hub-Tabs, Confirm-Modal, SecretComponent-Zeile): `../../UI-STANDARD.md`.
+- UI-Bausteine (Hub-Tabs, Confirm-Modal, Geheimnis-Zeile): `../../UI-STANDARD.md`.
