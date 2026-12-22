@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- GitLab (gitlab.com and self-managed, subgroups and subpaths) is now a source; no token is sent to GitLab on mobile.
+
+### Changed
+
+- Command-line answers word cut lists and timeouts differently.
+
 ## [0.14.0] — 2026-12-17
 
 ### Security
