@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.160.0, src/apps/anysource-sideloader/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.0, src/apps/anysource-sideloader/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { defineStrings, t as kitT } from "../../code-kit/i18n";
 
 /**
@@ -34,6 +34,7 @@ export const ANYSOURCE_SIDELOADER_STRINGS_EN = {
   "settings.insecureHttp": "Allow unencrypted on the home network ({0})",
   "settings.insecureHttpDesc": "Warning: the token then travels unencrypted over http, and anyone on the network can read it. Only for a server in your own home network. Addresses on this computer work without it.",
   "errors.insecureToken": "The token for {0} was not sent over unencrypted http. If this is a server in your own home network, turn on “Allow unencrypted on the home network” for this host under Settings → AnySource Sideloader → Tokens.",
+  "errors.gitlabTokenMobile": "The access token for {0} was not sent: on mobile, AnySource Sideloader does not use tokens with GitLab yet. Public GitLab projects work without a token; use the desktop app for private ones.",
   "settings.checkUpdates.name": "Check for updates now",
   "settings.checkUpdates.desc": "Compares every tracked plugin against the newest release of its source. Only plugins you track are checked — track them under \"Browse catalogs\".",
   "settings.checkUpdatesButton": "Check now",
@@ -78,7 +79,7 @@ export const ANYSOURCE_SIDELOADER_STRINGS_EN = {
   "notices.updated": "Updated {0} to {1}.",
   "notices.checksumMismatch": "Checksum mismatch — installation aborted.",
   "notices.secretConflict": "AnySource Sideloader: enter the access token for {0} again in the settings. The keychain already holds a different value under the plugin's own entry, so the entry you picked earlier stays in use.",
-  "notices.invalidSource": "Could not detect a supported source (GitHub, Forgejo/Gitea, or a raw file URL) from this address.",
+  "notices.invalidSource": "Could not detect a supported source (GitHub, GitLab, Forgejo/Gitea, or a raw file URL) from this address.",
   "notices.checkFailed": "Update check for \"{0}\" failed: {1}",
   "notices.checkFailedMany": "{0} update checks failed (first: \"{1}\" — {2})",
   "notices.actionFailed": "The action failed: {0}",
@@ -116,7 +117,7 @@ export const ANYSOURCE_SIDELOADER_STRINGS_EN = {
 
   "installUrl.title": "Install plugin from URL",
   "installUrl.placeholder": "https://github.com/owner/repo",
-  "installUrl.fieldDesc": "The front page of the repository, not a link to a release or a file. GitHub, Forgejo, Gitea and raw file URLs are recognised.",
+  "installUrl.fieldDesc": "The front page of the repository, not a link to a release or a file. GitHub, GitLab, Forgejo, Gitea and raw file URLs are recognised.",
 
   "releaseNotes.empty": "This release has no notes.",
 
@@ -167,6 +168,7 @@ export const ANYSOURCE_SIDELOADER_STRINGS_DE: Record<StringKey, string> = {
   "settings.insecureHttp": "Unverschlüsselt im Heimnetz erlauben ({0})",
   "settings.insecureHttpDesc": "Warnung: Der Token geht dann unverschlüsselt über http, jeder im selben Netz kann ihn mitlesen. Nur für einen Server im eigenen Heimnetz. Adressen auf diesem Rechner gehen auch ohne.",
   "errors.insecureToken": "Der Token für {0} wurde nicht unverschlüsselt über http geschickt. Ist das ein Server im eigenen Heimnetz, schalte unter Einstellungen → AnySource Sideloader → Tokens bei diesem Host „Unverschlüsselt im Heimnetz erlauben“ ein.",
+  "errors.gitlabTokenMobile": "Der Token für {0} wurde nicht geschickt: Mobil nutzt AnySource Sideloader bei GitLab noch keine Token. Öffentliche GitLab-Projekte gehen ohne Token; für private nimm die Desktop-App.",
   "settings.checkUpdates.name": "Jetzt auf Updates prüfen",
   "settings.checkUpdates.desc": "Vergleicht jedes verfolgte Plugin mit dem neuesten Release seiner Quelle. Geprüft werden nur Plugins, die du verfolgst — das richtest du unter „Kataloge durchsuchen“ ein.",
   "settings.checkUpdatesButton": "Jetzt prüfen",
@@ -211,7 +213,7 @@ export const ANYSOURCE_SIDELOADER_STRINGS_DE: Record<StringKey, string> = {
   "notices.updated": "{0} auf {1} aktualisiert.",
   "notices.checksumMismatch": "Prüfsumme stimmt nicht überein — Installation abgebrochen.",
   "notices.secretConflict": "AnySource Sideloader: Gib den Zugriffstoken für {0} in den Einstellungen neu ein. Im Schlüsselbund steht unter dem eigenen Eintrag des Plugins schon ein anderer Wert, deshalb gilt weiter der früher ausgewählte.",
-  "notices.invalidSource": "Aus dieser Adresse ließ sich keine unterstützte Quelle erkennen (GitHub, Forgejo/Gitea oder eine rohe Datei-URL).",
+  "notices.invalidSource": "Aus dieser Adresse ließ sich keine unterstützte Quelle erkennen (GitHub, GitLab, Forgejo/Gitea oder eine rohe Datei-URL).",
   "notices.checkFailed": "Update-Prüfung für „{0}“ fehlgeschlagen: {1}",
   "notices.checkFailedMany": "{0} Update-Prüfungen fehlgeschlagen (erste: „{1}“ — {2})",
   "notices.actionFailed": "Die Aktion ist fehlgeschlagen: {0}",
@@ -249,7 +251,7 @@ export const ANYSOURCE_SIDELOADER_STRINGS_DE: Record<StringKey, string> = {
 
   "installUrl.title": "Plugin von URL installieren",
   "installUrl.placeholder": "https://github.com/owner/repo",
-  "installUrl.fieldDesc": "Die Startseite des Repositorys, nicht ein Link auf ein Release oder eine Datei. GitHub, Forgejo, Gitea und rohe Datei-URLs werden erkannt.",
+  "installUrl.fieldDesc": "Die Startseite des Repositorys, nicht ein Link auf ein Release oder eine Datei. GitHub, GitLab, Forgejo, Gitea und rohe Datei-URLs werden erkannt.",
 
   "releaseNotes.empty": "Dieses Release hat keine Release-Notes.",
 

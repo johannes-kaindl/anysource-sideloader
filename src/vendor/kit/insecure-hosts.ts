@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.160.0, src/pure/insecure-hosts.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.0, src/pure/insecure-hosts.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { mayCarryCredentials } from "../code-kit/loopback";
 
 // Lifted out of wikijs-maintainer and anysource-sideloader (Welle 48), which answered the same question with the same settings field

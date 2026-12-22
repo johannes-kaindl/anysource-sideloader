@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.160.0, src/obsidian/plugin-installer.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.0, src/obsidian/plugin-installer.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Plugin-Dateien ablegen, lesen, entfernen und das Plugin schalten (Welle 48, D32). Vorlage: anysource-sideloader `obsidian/installer.ts`.
 // Geschrieben und gelöscht wird nur `main.js`, `manifest.json`, `styles.css` unter `<configDir>/plugins/<gültige ID>/`.
 // Ob der Nutzer das will, fragt der Aufrufer; hier wird nichts bestätigt.

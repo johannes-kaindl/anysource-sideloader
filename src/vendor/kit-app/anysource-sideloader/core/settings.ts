@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.160.0, src/apps/anysource-sideloader/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.0, src/apps/anysource-sideloader/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { RepoRef } from "../../../code-kit/forge";
 import { parseInsecureHosts } from "../../../kit/insecure-hosts";
 import { isValidPluginId } from "./install";
@@ -63,7 +63,7 @@ export const DEFAULT_SETTINGS: SideloaderSettings = {
 function isRepoRef(v: unknown): v is RepoRef {
   if (!isRecord(v)) return false;
   return (
-    (v.kind === "github" || v.kind === "gitea" || v.kind === "raw") &&
+    (v.kind === "github" || v.kind === "gitea" || v.kind === "gitlab" || v.kind === "raw") &&
     typeof v.baseUrl === "string" &&
     typeof v.owner === "string" &&
     typeof v.repo === "string"

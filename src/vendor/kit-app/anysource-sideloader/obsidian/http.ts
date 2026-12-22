@@ -1,6 +1,7 @@
-// vendored from obsidian-kit@0.160.0, src/apps/anysource-sideloader/obsidian/http.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.0, src/apps/anysource-sideloader/obsidian/http.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** `HttpPort` des Kerns über das Kit: `requestWithTimeout` statt rohem `requestUrl`, damit ein stockender Download nicht ewig hängt und Fehlertexte ohne Token ankommen. Ein Status außerhalb 2xx ist eine Antwort (der Kern liest den Status), Netzfehler und Frist werfen. */
-import { createSafeRedirectRequest } from "../../../kit-obsidian/safe-redirect-request";
+import { Platform } from "obsidian";
+import { createSafeRedirectRequest, hasCredentials } from "../../../kit-obsidian/safe-redirect-request";
 import { requestWithTimeout, type RequestWithTimeoutOptions } from "../../../kit-obsidian/request";
 import type { HttpPort } from "../../../code-kit/forge";
 import { mayCarryCredentials } from "../../../code-kit/loopback";
@@ -19,9 +20,12 @@ export function obsidianHttp({ insecureHosts, ...opts }: Pick<RequestWithTimeout
   const request = opts.request ?? createSafeRedirectRequest();
   return async (req) => {
     // Die eine Stelle, durch die jede Anfrage geht: hier endet ein Token, der sonst im Klartext ins Netz ginge.
-    if (req.headers?.["Authorization"] !== undefined) {
+    if (hasCredentials({ url: req.url, headers: req.headers })) {
       const host = URL.canParse(req.url) ? new URL(req.url).host : "";
       if (!mayCarryCredentials(req.url, allowsInsecureHttp(req.url, insecureHosts?.() ?? []))) throw appError("errors.insecureToken", host);
+      // GitLab trägt den Token als PRIVATE-TOKEN. Ohne Node (mobil) folgt `requestUrl` Weiterleitungen selbst und kann ihn an einen
+      // fremden Host mitnehmen; bis das am Gerät gemessen ist, geht er dort nicht hinaus (Review Welle 49).
+      if (req.headers?.["PRIVATE-TOKEN"] !== undefined && !Platform.isDesktopApp) throw appError("errors.gitlabTokenMobile", host);
     }
     const res = await requestWithTimeout({ url: req.url, method: req.method ?? "GET", headers: req.headers }, { ...opts, request, timeoutMs: HTTP_TIMEOUT_MS });
     if (res.ok) return { status: res.status, text: res.text, arrayBuffer: res.arrayBuffer };

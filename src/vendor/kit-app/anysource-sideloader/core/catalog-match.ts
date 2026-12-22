@@ -1,6 +1,6 @@
-// vendored from obsidian-kit@0.160.0, src/apps/anysource-sideloader/core/catalog-match.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.0, src/apps/anysource-sideloader/core/catalog-match.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { CatalogEntry } from "./catalog";
-import { parseRepoUrl, type RepoRef } from "../../../code-kit/forge";
+import { parseGitlabUrl, parseRepoUrl, type RepoRef } from "../../../code-kit/forge";
 import type { ManagedPlugin } from "./settings";
 
 /** Vergleichsschluessel fuer "dieselbe Quelle" — case-insensitiv, unabhaengig davon, ob
@@ -14,14 +14,28 @@ function refKey(ref: RepoRef): string {
   return repoKey(ref.baseUrl, ref.owner, ref.repo);
 }
 
+/** Adresse eines Katalog-Eintrags so zerlegt, wie die Forge sie liest: GitLab zählt jedes Pfad-Segment (Untergruppen, Unterpfad der
+ *  Instanz aus `ref`). Ohne `ref` ist nur gitlab.com als GitLab erkennbar. */
+function parseEntryUrl(repoUrl: string, ref?: RepoRef): { baseUrl: string; owner: string; repo: string } | null {
+  if (ref?.kind === "gitlab") return parseGitlabUrl(repoUrl, ref.baseUrl);
+  const plain = parseRepoUrl(repoUrl);
+  return plain && /^https?:\/\/gitlab\.com$/i.test(plain.baseUrl) ? parseGitlabUrl(repoUrl) : plain;
+}
+
 /** Findet, ob ein Katalog-Eintrag (`entry.repo`) bereits als `ManagedPlugin` installiert
  *  ist — Browse-Panel zeigt dann die Version statt eines Install-Knopfs. Reine Funktion:
  *  kein Netzwerk, kein Obsidian, mit einem Standard-`vitest`-Test abgedeckt. */
 export function matchInstalledPlugin(plugins: readonly ManagedPlugin[], repoUrl: string): ManagedPlugin | undefined {
-  const parsed = parseRepoUrl(repoUrl);
-  if (!parsed) return undefined;
-  const key = repoKey(parsed.baseUrl, parsed.owner, parsed.repo);
-  return plugins.find((p) => refKey(p.ref) === key);
+  return plugins.find((p) => {
+    const parsed = parseEntryUrl(repoUrl, p.ref);
+    return parsed !== null && refKey(p.ref) === repoKey(parsed.baseUrl, parsed.owner, parsed.repo);
+  });
+}
+
+/** Die Repository-Adresse eines Katalog-Eintrags für eine Antwort, ohne Zugangsdaten; `null`, wenn er keine nennt. */
+export function entryRepository(entry: CatalogEntry, managed: readonly ManagedPlugin[]): string | null {
+  const parsed = parseEntryUrl(entry.repo, matchInstalledPlugin(managed, entry.repo)?.ref);
+  return parsed ? `${parsed.baseUrl}/${parsed.owner}/${parsed.repo}` : null;
 }
 
 /** Suchfeld-Filter des Browse-Panels: Treffer ueber Name, Beschreibung ODER einen Tag,

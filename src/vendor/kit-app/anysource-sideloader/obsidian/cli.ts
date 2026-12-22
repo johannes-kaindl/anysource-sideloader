@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.160.0, src/apps/anysource-sideloader/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.0, src/apps/anysource-sideloader/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die Befehle der App am Obsidian-CLI (Vertrag: code-kit `cli-contract`, Anmeldung: obsidian-kit `cli-actions`). Jede Aktion übersetzt nur:
  *  gefragt und geprüft wird mit denselben Funktionen wie in der Oberfläche (`lookUpLatest`, `planUpdates`, `fetchReleaseNotesFor`,
  *  `inspectUpdate`, `inspectInstall`, `fetchCatalogs`, `readDiskState`). Geschrieben wird nur von `check-updates`, und nur das Prüfergebnis
@@ -9,30 +9,28 @@
  *  Versionen), läuft vor der Antwort durch `redactKeys` mit den Werten der beteiligten Hosts, und Adressen stehen ohne Benutzer und Passwort da. */
 import { registerCliActions, type CliAction, type CliCall, type CliRegistration } from "../../../kit-obsidian/cli-actions";
 import { realClock } from "../../../kit-obsidian/clock";
-import { CliActionError, cliCount, cliNumberParam, cliStateText, type CliOutcome, type CliParamSpec } from "../../../code-kit/cli-contract";
+import { CLI_DEADLINE_MS, CliActionError, cliCount, cliLimit, cliShown, cliStateText, cliWithDeadline, type CliOutcome, type CliParamSpec } from "../../../code-kit/cli-contract";
 import { MemorySecretStore } from "../../../code-kit/secrets";
 import { errorMessage } from "../../../code-kit/error-message";
 import { redactKeys, redactKeysInValue, redactUrlCredentials } from "../../../code-kit/redact";
-import { withTimeout } from "../../../code-kit/timeout";
 import { planUpdates, recordLatest, releaseBaseline } from "../core/plan";
-import { filterCatalogEntries, catalogEntryState, type CatalogEntryState } from "../core/catalog-match";
+import { filterCatalogEntries, catalogEntryState, entryRepository, type CatalogEntryState } from "../core/catalog-match";
 import type { CatalogEntry } from "../core/catalog";
 import { parseRepoUrl, repositoryUrl, type ReleaseInfo } from "../../../code-kit/forge";
-import { detectForge } from "../core/source";
 import type { ManagedPlugin, SideloaderSettings } from "../core/settings";
 import { compareVersions, isNewer } from "../../../code-kit/version-compare";
 import { SideloaderError } from "../strings";
 import type { SideloaderController } from "./controller";
-import { excerpt, fetchCatalogs, fetchReleaseNotesFor, inspectInstall, inspectUpdate, lookUpLatest, type FlowContext } from "./flows";
+import { detectSource, excerpt, fetchCatalogs, fetchReleaseNotesFor, inspectInstall, inspectUpdate, lookUpLatest, type FlowContext } from "./flows";
 import { adapterFilePort, readDiskState, type DiskState } from "../../../kit-obsidian/plugin-installer";
 import { resolveHostToken } from "./tokens";
 
-/** Längstens so lange wartet eine Aktion, die eine Forge fragt (Rahmen R7: Dauer am echten Dienst nicht gemessen). */
-export const CLI_DEADLINE_MS = 240_000;
+/** Längstens so lange wartet eine Aktion, die eine Forge fragt (Frist des Vertrags). */
+export { CLI_DEADLINE_MS };
 
-const DEFAULT_PLUGINS = 50;
-const DEFAULT_RELEASES = 10;
-const DEFAULT_ENTRIES = 50;
+const PLUGINS = cliLimit("plugins", { fallback: 50 });
+const RELEASES = cliLimit("releases", { fallback: 10 });
+const ENTRIES = cliLimit("entries", { fallback: 50 });
 /** Fremder Text aus Katalog oder Manifest steht in einer Zeile, höchstens so lang. */
 const TEXT_LIMIT = 200;
 /** Je Release höchstens so viele Zeichen Notizen. */
@@ -42,10 +40,6 @@ const LIST_HINT = "anysource-sideloader:list names the tracked plugins.";
 
 const ID: CliParamSpec = { name: "id", value: "<plugin-id>", description: "The tracked plugin, by its id." };
 const ONLY_ID: CliParamSpec = { ...ID, description: "Only this tracked plugin." };
-const limitParam = (what: string, fallback: number): CliParamSpec => ({ name: "limit", value: "<n>", description: `At most this many ${what} (default ${fallback}).` });
-
-const limitOf = (call: CliCall, fallback: number): number => cliNumberParam(call.values, "limit", { fallback, min: 1, whole: true });
-
 /** Der Zustand, den der Statusbefehl zeigt: Zahlen, ein Schalter und die IDs mit bekanntem Update. Keine Adressen, kein Schlüsselbund-Inhalt. */
 export function sideloaderState(settings: SideloaderSettings): Record<string, unknown> {
   const due = settings.plugins.filter((p) => p.availableVersion !== null);
@@ -109,19 +103,15 @@ async function asking(
   work: (ctx: FlowContext, keys: readonly string[]) => Promise<CliOutcome>,
 ): Promise<CliOutcome> {
   const base = host.flowContext();
-  let expired = false;
-  const ctx: FlowContext = {
-    ...base,
-    http: (request) => (expired ? Promise.reject(new Error("the deadline of the command has passed")) : base.http(request)),
-    saveSettings: () => Promise.reject(new Error("a reading command saves nothing")),
-  };
   let keys: string[] = [];
   try {
-    keys = keysFor(ctx, asked.addresses);
-    const raced = await withTimeout(work(ctx, keys), CLI_DEADLINE_MS, realClock);
-    if (!raced.timedOut) return cleanOutcome(raced.value, keys);
-    expired = true;
-    throw new CliActionError("failed", `no complete answer from the forge within ${CLI_DEADLINE_MS / 1000} s; nothing was written`, "Try again later.");
+    keys = keysFor(base, asked.addresses);
+    const raced = await cliWithDeadline((signal) => work({
+      ...base,
+      http: (request) => (signal.aborted ? Promise.reject(new Error("the deadline of the command has passed")) : base.http(request)),
+      saveSettings: () => Promise.reject(new Error("a reading command saves nothing")),
+    }, keys), { what: `asking ${asked.what}`, timers: realClock, note: "nothing was written", hint: "Try again later." });
+    return cleanOutcome(raced, keys);
   } catch (error) {
     if (error instanceof CliActionError) throw error;
     throw new CliActionError("failed", `could not read ${asked.what}: ${cleanError(error, keys)}`);
@@ -147,11 +137,12 @@ function rowLine(row: Row): string {
 }
 
 async function list(host: SideloaderController, call: CliCall): Promise<CliOutcome> {
-  const limit = limitOf(call, DEFAULT_PLUGINS);
+  const limit = PLUGINS.read(call.values);
   const plugins = chosen(host, call);
   const port = adapterFilePort(call.app);
   const rows: Row[] = [];
-  for (const plugin of plugins.slice(0, limit)) {
+  const { shown, truncated, more } = cliShown(plugins, limit);
+  for (const plugin of shown) {
     const disk = await readDiskState(port, call.app.vault.configDir, plugin.id);
     const repository = repositoryUrl(plugin.ref);
     rows.push({
@@ -173,8 +164,8 @@ async function list(host: SideloaderController, call: CliCall): Promise<CliOutco
   return {
     summary,
     effect: "none",
-    details: [...rows.map(rowLine), ...(plugins.length > rows.length ? [`${plugins.length - rows.length} more not shown (limit=${limit})`] : [])],
-    data: { total: plugins.length, with_known_update: due, truncated: plugins.length > rows.length, items: rows },
+    details: [...rows.map(rowLine), ...more],
+    data: { total: plugins.length, with_known_update: due, truncated, items: rows },
   };
 }
 
@@ -253,12 +244,13 @@ async function checkUpdates(host: SideloaderController, call: CliCall, dry: bool
 }
 
 async function releaseNotes(host: SideloaderController, call: CliCall): Promise<CliOutcome> {
-  const limit = limitOf(call, DEFAULT_RELEASES);
+  const limit = RELEASES.read(call.values);
   const plugin = tracked(host, call.values.id ?? "");
   return asking(host, sourcesOf([plugin]), async (ctx, keys) => {
     const all = await fetchReleaseNotesFor(ctx, plugin.id);
     // Erst schwärzen, dann kürzen: ein an der Schnittkante geteiltes Token fände die Schwärzung sonst nicht.
-    const releases = all.slice(0, limit).map((r) => {
+    const cut = cliShown(all, limit, { older: true });
+    const releases = cut.shown.map((r) => {
       const notes = redactKeys(r.notes, keys);
       return notes.length > NOTES_LIMIT ? { version: r.version, notes: notes.slice(0, NOTES_LIMIT), notes_truncated: true } : { version: r.version, notes };
     });
@@ -272,9 +264,9 @@ async function releaseNotes(host: SideloaderController, call: CliCall): Promise<
       effect: "none",
       details: [
         ...releases.flatMap((r) => [`== ${r.version} ==`, ...(r.notes.trim() === "" ? ["(no release notes)"] : r.notes.split(/\r?\n/))]),
-        ...(all.length > releases.length ? [`${all.length - releases.length} more not shown (limit=${limit})`] : []),
+        ...cut.more,
       ],
-      data: { id: plugin.id, recorded_version: plugin.installedVersion, total: all.length, truncated: all.length > releases.length, releases },
+      data: { id: plugin.id, recorded_version: plugin.installedVersion, total: cut.total, truncated: cut.truncated, releases },
     };
   });
 }
@@ -348,14 +340,17 @@ async function previewInstall(host: SideloaderController, call: CliCall): Promis
   if (!parsed) throw notARepository();
   const expected = call.values.id;
   if (expected !== undefined && expected.trim() === "") throw new CliActionError("usage", 'parameter "id" is empty', "Leave it out to accept any plugin id.");
-  const repository = `${parsed.baseUrl}/${parsed.owner}/${parsed.repo}`;
   const insecure = parsed.baseUrl.startsWith("http:");
+  const asked: Asked = { addresses: [parsed.baseUrl], what: `${parsed.baseUrl}/${parsed.owner}/${parsed.repo}` };
 
-  return asking(host, { addresses: [parsed.baseUrl], what: repository }, async (base, keys) => {
+  return asking(host, asked, async (base, keys) => {
     // Über http fragt die App, bevor sie irgendetwas sendet; hier fragt niemand, also bleibt das Token zu Hause.
     const ctx: FlowContext = insecure ? { ...base, secretStore: new MemorySecretStore() } : base;
-    const ref = await detectForge(ctx.http, url);
+    const ref = await detectSource(ctx, url);
     if (!ref) throw notARepository();
+    // Bei GitLab zählt jedes Pfad-Segment (Untergruppen): Adresse der erkannten Quelle nennen, nicht die gekürzte Eingabe.
+    const repository = repositoryUrl(ref) ?? asked.what;
+    asked.what = repository;
     const { fetched, idChanged, checksumMismatch, known, overwrites, replaced } = await inspectInstall(ctx, ref, expected);
     const disk = await readDiskState(adapterFilePort(ctx.app), ctx.app.vault.configDir, fetched.manifest.id);
     const id = fetched.manifest.id;
@@ -421,13 +416,12 @@ const STATE_NAMES: Record<CatalogEntryState["kind"], string> = { "not-installed"
 async function catalogRow(ctx: FlowContext, entry: CatalogEntry, keys: readonly string[]) {
   const disk = await readDiskState(adapterFilePort(ctx.app), ctx.app.vault.configDir, entry.id);
   const state = catalogEntryState(entry, disk.version, ctx.settings.plugins);
-  const repo = parseRepoUrl(entry.repo);
   return {
     id: entry.id,
     name: oneLine(entry.name, keys),
     description: oneLine(entry.description, keys),
     author: oneLine(entry.author, keys),
-    repository: repo ? `${repo.baseUrl}/${repo.owner}/${repo.repo}` : null,
+    repository: entryRepository(entry, ctx.settings.plugins),
     state: STATE_NAMES[state.kind],
     installed_version: state.kind === "not-installed" ? null : state.installedVersion,
     known_update: state.kind === "managed" ? state.availableVersion : null,
@@ -435,7 +429,7 @@ async function catalogRow(ctx: FlowContext, entry: CatalogEntry, keys: readonly 
 }
 
 async function catalogList(host: SideloaderController, call: CliCall): Promise<CliOutcome> {
-  const limit = limitOf(call, DEFAULT_ENTRIES);
+  const limit = ENTRIES.read(call.values);
   const catalogs = [...host.settings.catalogs];
   if (catalogs.length === 0) {
     return { summary: "No catalog is subscribed.", effect: "none", data: { total: 0, truncated: false, items: [], failed: [] } };
@@ -459,17 +453,18 @@ async function catalogList(host: SideloaderController, call: CliCall): Promise<C
     }
     const found = filterCatalogEntries(entries, call.values.query ?? "");
     const items: Awaited<ReturnType<typeof catalogRow>>[] = [];
-    for (const entry of found.slice(0, limit)) items.push(await catalogRow(ctx, entry, keys));
+    const cut = cliShown(found, limit);
+    for (const entry of cut.shown) items.push(await catalogRow(ctx, entry, keys));
     const missed = failed.length === 0 ? "" : `; ${cliCount(failed.length, "catalog")} could not be read`;
     return {
       summary: `${cliCount(found.length, "catalog entry", "catalog entries")}${missed}.`,
       effect: "none",
       details: [
         ...items.map((i) => `${i.id}: ${i.state}${i.installed_version === null ? "" : ` ${i.installed_version}`}${i.known_update === null ? "" : `, update to ${i.known_update} known`}, ${i.repository ?? "no valid address"} - ${i.description}`),
-        ...(found.length > items.length ? [`${found.length - items.length} more not shown (limit=${limit})`] : []),
+        ...cut.more,
         ...failed.map((f) => `${f.catalog}: not read, ${f.error}`),
       ],
-      data: { total: found.length, truncated: found.length > items.length, items, failed },
+      data: { total: cut.total, truncated: cut.truncated, items, failed },
     };
   });
 }
@@ -480,7 +475,7 @@ export function sideloaderCliActions(host: SideloaderController): CliAction[] {
       name: "list",
       description: "The tracked plugins with the version on disk, the recorded version, an update known from the last check and the source. Local, no request.",
       writes: false,
-      params: [ONLY_ID, limitParam("plugins", DEFAULT_PLUGINS)],
+      params: [ONLY_ID, PLUGINS.param],
       run: (call) => list(host, call),
     },
     {
@@ -494,7 +489,7 @@ export function sideloaderCliActions(host: SideloaderController): CliAction[] {
       name: "release-notes",
       description: `The notes of every release newer than the recorded version of one tracked plugin, as its publisher wrote them. ${WAITS}`,
       writes: false,
-      params: [{ ...ID, required: true }, limitParam("releases", DEFAULT_RELEASES)],
+      params: [{ ...ID, required: true }, RELEASES.param],
       run: (call) => releaseNotes(host, call),
     },
     {
@@ -528,7 +523,7 @@ export function sideloaderCliActions(host: SideloaderController): CliAction[] {
       name: "catalog-list",
       description: `The entries of the subscribed catalogs with what the vault already has of each. Loads the catalogs and writes nothing; installing and tracking stay in the app. ${WAITS}`,
       writes: false,
-      params: [{ name: "query", value: "<text>", description: "Only entries whose name, description or tags contain this." }, limitParam("entries", DEFAULT_ENTRIES)],
+      params: [{ name: "query", value: "<text>", description: "Only entries whose name, description or tags contain this." }, ENTRIES.param],
       run: (call) => catalogList(host, call),
     },
   ];

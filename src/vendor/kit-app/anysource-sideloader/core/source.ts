@@ -1,10 +1,11 @@
-// vendored from obsidian-kit@0.160.0, src/apps/anysource-sideloader/core/source.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.0, src/apps/anysource-sideloader/core/source.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import {
   ForgeError,
   detectForge as kitDetectForge,
   fetchLatestRelease as kitFetchLatestRelease,
   fetchReleaseFiles,
   fetchReleasesSince as kitFetchReleasesSince,
+  type DetectOptions,
   type ForgeErrorCode,
   type HttpPort,
   type ReleaseInfo,
@@ -51,7 +52,15 @@ async function guarded<T>(run: () => Promise<T>): Promise<T> {
   }
 }
 
-export const detectForge = (http: HttpPort, url: string): Promise<RepoRef | null> => guarded(() => kitDetectForge(http, url));
+/** `token` braucht nur die GitLab-Probe (ein privates Projekt einer eigenen Instanz ist ohne ihn unsichtbar). Die http-Freigabe des Kits
+ *  ist hier wie in `open` immer gesetzt und wandert nicht in die gespeicherte Quelle. */
+export const detectForge = (http: HttpPort, url: string, token: DetectOptions["token"] = null): Promise<RepoRef | null> =>
+  guarded(async () => {
+    const ref = await kitDetectForge(http, url, { token, allowInsecureHttp: true });
+    if (!ref) return null;
+    const { allowInsecureHttp: _allowed, ...source } = ref;
+    return source;
+  });
 
 export const fetchLatestRelease = (http: HttpPort, ref: RepoRef, token: string | null): Promise<ReleaseInfo> =>
   guarded(() => kitFetchLatestRelease(http, open(ref), token));

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.160.0, src/apps/anysource-sideloader/obsidian/flows.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.0, src/apps/anysource-sideloader/obsidian/flows.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Anwendungsfaelle (Task-13-Brief): View und Commands rufen ausschliesslich diese
 // Funktionen auf. Kein View-/Panel-DOM-Code hier — nur Confirm-Dialoge (Kit) und Notice
 // duerfen UI anfassen, alles andere ist reine Ablauflogik ueber core/*.
@@ -46,6 +46,12 @@ export interface FlowContext {
  *  Wert heisst: unauthentifiziert anfragen (oeffentliche Repos/Kataloge). */
 function resolveToken(ctx: FlowContext, ref: RepoRef): string | null {
   return resolveHostToken(ctx.settings, ctx.secretStore, new URL(ref.baseUrl).host);
+}
+
+/** Die Quelle zu einer Adresse, mit dem Token des Hosts für die GitLab-Probe. Installieren, Übernehmen und `preview-install` rufen hier. */
+export function detectSource(ctx: Pick<FlowContext, "http" | "settings" | "secretStore">, url: string): Promise<RepoRef | null> {
+  const host = URL.canParse(url) ? new URL(url).host : "";
+  return detectForge(ctx.http, url, resolveHostToken(ctx.settings, ctx.secretStore, host));
 }
 
 export function excerpt(notes: string, maxLen = 240): string {
@@ -199,7 +205,7 @@ export async function fetchCatalogs(ctx: Pick<FlowContext, "http" | "settings" |
  *  tatsaechlich gelieferte id ab, bricht der Flow VOR jedem Schreiben mit einer Notice ab
  *  (derselbe idChanged-Text wie beim Update-Pfad). */
 export async function installFromUrl(ctx: FlowContext, url: string, expectedId?: string): Promise<void> {
-  const ref = await detectForge(ctx.http, url);
+  const ref = await detectSource(ctx, url);
   if (!ref) {
     new Notice(t("notices.invalidSource"));
     return;
@@ -475,7 +481,7 @@ export async function adoptFromCatalog(
   entry: { id: string; name: string; repo: string },
   installedVersion: string,
 ): Promise<boolean> {
-  const ref = await detectForge(ctx.http, entry.repo);
+  const ref = await detectSource(ctx, entry.repo);
   if (!ref) {
     new Notice(t("notices.adoptFailed", entry.name, t("notices.invalidSource")));
     return false;
