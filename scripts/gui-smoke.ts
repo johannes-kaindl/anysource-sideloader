@@ -1895,8 +1895,11 @@ const SECTIONS: Section[] = [
           alt: app.secretStorage.getSecret("smoke-picked"),
           gelesen: c.secretStore.get(neueId),
         };
-        app.secretStorage.setSecret("smoke-picked", "");
-        app.secretStorage.setSecret(neueId, "");
+        // `deleteSecret` statt `setSecret(id, "")`: das Leeren lässt den Meta-Eintrag im Schlüsselbund stehen.
+        for (const eintrag of ["smoke-picked", neueId]) {
+          if (typeof app.secretStorage.deleteSecret === "function") await app.secretStorage.deleteSecret(eintrag);
+          else await app.secretStorage.setSecret(eintrag, "");
+        }
         c.settings.hostSecrets = {};
         c.settings.hostSecretsBefore = {};
         await c.saveSettings();
