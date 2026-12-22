@@ -10,9 +10,7 @@ You need Obsidian **1.15.1** or newer and a vault you do not mind experimenting 
 
 ## Step 1 — Install the Sideloader itself
 
-This is the one manual step, and it is written out in full in [How to install AnySource Sideloader by hand](how-to/manual-install.md). Follow it, then come back here.
-
-Short version: exit Restricted mode, download `main.js`, `manifest.json` and `styles.css` from the latest release, click the folder icon next to *Installed plugins*, put the three files into a new folder `anysource-sideloader` there, click *Reload plugins*, switch it on.
+Open **Settings → Community plugins → Browse**, search for **AnySource Sideloader**, then install and enable it. If the Store cannot deliver it, follow [How to install AnySource Sideloader by hand](how-to/manual-install.md) instead, then come back here.
 
 When you can open **Settings → AnySource Sideloader** and see a **Check now** button, you are done with step 1.
 
@@ -66,4 +64,4 @@ Nothing updates on its own. There is no silent auto-update in this plugin, by de
 - [Add sources and catalogs](how-to/add-sources-and-catalogs.md) — the full set of URL shapes that work.
 - [Adopt plugins you already have](how-to/adopt-existing-plugins.md) — the important one if this is not a fresh vault; update checks only cover tracked plugins.
 - [Private repositories](how-to/private-repositories.md) — tokens, and what an organisation can do with them.
-- [Why there is only one distribution channel](explanation/why-one-channel.md) — the reason this plugin exists at all.
+- [Why releases should not depend on one place](explanation/why-one-channel.md) — the reason this plugin exists at all.

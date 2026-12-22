@@ -14,7 +14,7 @@ Nicht jedes Plugin, das man nutzen will, steht im Community Store: eigene Plugin
 
 Es nimmt außerdem einen einzelnen Ausfallpunkt heraus. Der Store hängt an GitHub, und wird das Konto eines Maintainers geflaggt, können seine Plugins über Nacht unauffindbar werden — ein solcher Flag hat an einem einzigen Tag 21 Plugins verschwinden lassen, keines davon mit einem Code-Problem. Ein Plugin, dessen Release auch auf einer anderen Forge liegt, bleibt installierbar.
 
-Die vollständige Abwägung, samt dem Preis eines einzigen selbst gehosteten Kanals, steht in [Warum es nur einen Vertriebsweg gibt](https://github.com/johannes-kaindl/anysource-sideloader/blob/main/docs/explanation/why-one-channel.md) (englisch).
+Warum dieser zweite Weg zählt und was er kostet, steht in [Why releases should not depend on one place](https://github.com/johannes-kaindl/anysource-sideloader/blob/main/docs/explanation/why-one-channel.md) (englisch).
 
 ## Funktionen
 
@@ -34,7 +34,9 @@ Die vollständige Abwägung, samt dem Preis eines einzigen selbst gehosteten Kan
 
 ## Installation
 
-Weil der ganze Zweck dieses Plugins darin besteht, ohne den Community Store auszukommen, ist seine eigene Erstinstallation manuell. Es ist die einzige — ab dann installiert und aktualisiert das Plugin alles andere, sich selbst eingeschlossen.
+**Community-Plugin-Liste (empfohlen):** *Einstellungen* → *Community-Plugins* → *Durchsuchen* → nach **AnySource Sideloader** suchen → installieren und aktivieren. Obsidian hält es dann aktuell.
+
+**Von Hand**, falls der Store es nicht liefern kann: die Schritte unten. Eine so installierte Kopie aktualisiert sich selbst, sobald du für sie **Track for updates** wählst.
 
 Die Schritte sind auf **macOS, Linux und Windows dieselben**. Du musst deinen Vault nicht auf der Festplatte suchen und keine versteckten Ordner sichtbar machen.
 

@@ -1,8 +1,8 @@
 # How to install AnySource Sideloader by hand
 
-> **Diátaxis: How-to.** Task-oriented — the one installation you have to do yourself.
+> **Diátaxis: How-to.** Task-oriented — installing without the Community Store.
 
-This plugin is not in the Obsidian Community Store, so its own first install is manual. It is the only manual install you will do: from then on the plugin installs and updates everything else, including itself.
+The usual way is the Community Store: *Settings* → *Community plugins* → *Browse* → search for **AnySource Sideloader** → install and enable. Use this page when the Store cannot deliver it. A copy installed by hand updates itself once you choose **Track for updates** for it.
 
 The steps below are **identical on macOS, Linux and Windows**. You never need to know where your vault lives on disk, and you never need to make hidden folders visible — Obsidian opens the right folder for you.
 

@@ -1,4 +1,4 @@
-# Why there is only one distribution channel
+# Why releases should not depend on one place
 
 > **Diátaxis: Explanation.** Understanding-oriented — background and trade-offs.
 
@@ -14,21 +14,17 @@ There is no appeal path that runs on a useful timescale, and no way for a user w
 
 It removes the assumption that a plugin's releases live in one particular place. A release can sit on GitHub, on a self-hosted Forgejo or Gitea, or behind a plain HTTP(S) URL, and the plugin installs and updates from there directly — regardless of whether the Community Store lists it at all.
 
-## The trade this makes, in both directions
+## Where this plugin and its catalog come from
 
-Distribution for these plugins now runs entirely over `git.jkaindl.de` — the catalog, every plugin release, and this plugin's own bootstrap download. There is no second channel: they are not in the Community Store, and the GitHub mirrors are gone.
+AnySource Sideloader itself is listed in the Community Store, and that is the recommended way to install it. Its releases are also on GitHub.
 
-**What that buys:** the failure mode above cannot happen again. No third party can make these plugins uninstallable by a decision about an account.
+The catalog that is subscribed out of the box lists the author's plugins with their releases on `git.jkaindl.de`, a self-hosted Forgejo. Installing from that catalog therefore does not depend on GitHub or on the Store.
 
-**What it costs:** if `git.jkaindl.de` does not answer, nothing installs and nothing updates until it does. That is one server rather than one of the largest hosting providers, and it is honest to say so.
+## What the second path costs
 
-**What it does not touch:** plugins you already have keep working. They live in your vault, not on a server. An outage delays new installs and updates; it takes nothing away.
+A self-hosted forge is one server, not one of the largest hosting providers: if it does not answer, nothing installs or updates from it until it does. Plugins you already have keep working; they live in your vault, not on a server.
 
-## Why the answer is not "both channels"
-
-Two channels sound strictly better, and for a while there were two. The cost shows up not in the good case but in the drift: two release paths mean two places a version can exist, two places a manifest can be read from, and a set of failure modes where they disagree — usually silently, because both answer successfully.
-
-Given that one of the two channels is the one whose failure started this project, keeping it as a fallback would mean maintaining the drift in order to preserve the option of depending again on the thing that failed.
+Two release paths can also drift apart: a version can exist in one place and not yet in the other. The Sideloader follows the source recorded for each tracked plugin.
 
 ## What this means for you
 

@@ -14,7 +14,7 @@ Not every plugin you want to use is in the Community Store: your own plugins, an
 
 It also removes a single point of failure. The Store depends on GitHub, and when a maintainer's account is flagged, their plugins can become uninstallable overnight — one such flag made 21 plugins disappear in a single day, none of them with a code problem. A plugin whose release also lives on another forge stays installable.
 
-The full trade-off, including what a single self-hosted channel costs, is in [Why there is only one distribution channel](https://github.com/johannes-kaindl/anysource-sideloader/blob/main/docs/explanation/why-one-channel.md).
+Why that second path matters, and what it costs, is in [Why releases should not depend on one place](https://github.com/johannes-kaindl/anysource-sideloader/blob/main/docs/explanation/why-one-channel.md).
 
 ## Features
 
@@ -34,7 +34,9 @@ The full trade-off, including what a single self-hosted channel costs, is in [Wh
 
 ## Install
 
-Because this plugin's whole purpose is working without the Community Store, its own first install is manual. It is the only one — from then on the plugin installs and updates everything else, including itself.
+**Community plugin list (recommended):** *Settings* → *Community plugins* → *Browse* → search for **AnySource Sideloader** → install and enable. Obsidian then keeps it up to date.
+
+**Manual install**, for when the Store cannot deliver it: the steps below. A copy installed this way updates itself once you choose **Track for updates** for it.
 
 The steps are the same on **macOS, Linux and Windows**. You do not need to find your vault on disk and you do not need to unhide hidden folders.
 
