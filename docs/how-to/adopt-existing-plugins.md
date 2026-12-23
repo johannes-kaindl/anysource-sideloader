@@ -1,3 +1,9 @@
+---
+plugin: anysource-sideloader
+bereich: how-to
+summary: "The Sideloader reads what is actually in your vault, not only what it installed itself."
+---
+
 # How to adopt plugins you already have
 
 > **Diátaxis: How-to.** Task-oriented. Read this if you are not starting from an empty vault.

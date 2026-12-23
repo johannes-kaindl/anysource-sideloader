@@ -1,3 +1,9 @@
+---
+plugin: anysource-sideloader
+bereich: how-to
+summary: "There are two ways to get a plugin into the list: point at one repository, or subscribe to a catalog that lists many."
+---
+
 # How to add sources and catalogs
 
 > **Diátaxis: How-to.** Task-oriented. Assumes the plugin is installed and enabled.

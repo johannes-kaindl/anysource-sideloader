@@ -1,3 +1,9 @@
+---
+plugin: anysource-sideloader
+bereich: tutorial
+summary: "By the end of this you will have AnySource Sideloader running and one plugin installed through it."
+---
+
 # Tutorial — from nothing to your first sideloaded plugin
 
 > **Diátaxis: Tutorial.** Learning-oriented — one guaranteed-to-work run through, start to finish. Not a complete reference.

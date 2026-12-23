@@ -1,3 +1,9 @@
+---
+plugin: anysource-sideloader
+bereich: explanation
+summary: "Obsidian's requestUrl passes the Authorization header on to a redirect target, even on another host (measured for 302 and 303, Obsidian 1.15.1, 2026-12-15)."
+---
+
 # Known limitations
 
 > **Diátaxis: Explanation.** Understanding-oriented — what is not solved, and how well it is understood.

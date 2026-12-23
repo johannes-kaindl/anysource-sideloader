@@ -1,3 +1,9 @@
+---
+plugin: anysource-sideloader
+bereich: explanation
+summary: "This page is deliberately about what the plugin does not protect you from, because that is the part checksums and confirmation dialogs make easy to misjudge."
+---
+
 # The security model
 
 > **Diátaxis: Explanation.** Understanding-oriented. Read this before installing anything you did not write.

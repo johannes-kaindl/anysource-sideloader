@@ -1,3 +1,9 @@
+---
+plugin: anysource-sideloader
+bereich: how-to
+summary: "If none of this matches, open an issue at and include the exact message, the source address (without any token) and your Obsidian version."
+---
+
 # Troubleshooting
 
 > **Diátaxis: How-to.** Task-oriented — you see a message or a symptom, this page tells you what it means and what to do. Messages are quoted exactly as the plugin shows them with Obsidian set to English; with Obsidian set to German the plugin shows the same messages in German.

@@ -1,3 +1,9 @@
+---
+plugin: anysource-sideloader
+bereich: internal
+summary: "Die Prüfliste, die scripts/gui-smoke.ts gegen ein laufendes Obsidian fährt (CORE-TEST-02 b)."
+---
+
 # GUI-Smoke — anysource-sideloader
 
 Die Prüfliste, die `scripts/gui-smoke.ts` gegen ein **laufendes** Obsidian fährt (CORE-TEST-02 b). Was gegen einen Mock geprüft ist, ist spezifiziert, nicht getestet — dieses Dokument sagt, was hier tatsächlich am echten Wirt gemessen wird und was nicht.

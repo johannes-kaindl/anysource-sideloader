@@ -1,3 +1,9 @@
+---
+plugin: anysource-sideloader
+bereich: reference
+summary: "The forge type is detected from a pasted repository URL; nothing is configured per source."
+---
+
 # Reference — forge support
 
 > **Diátaxis: Reference.** Information-oriented.

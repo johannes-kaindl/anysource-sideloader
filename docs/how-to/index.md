@@ -1,3 +1,9 @@
+---
+plugin: anysource-sideloader
+bereich: how-to
+summary: "Index of the how-to guides for concrete tasks."
+---
+
 # How-to Guides
 
 > **Diátaxis: How-to.** Task-oriented — answers "how do I do X?" for concrete tasks. Assumes you know the basics; start with the [tutorial](../tutorial.md) if you do not.

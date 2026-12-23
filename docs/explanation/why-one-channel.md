@@ -1,3 +1,9 @@
+---
+plugin: anysource-sideloader
+bereich: explanation
+summary: "The Obsidian Community Store depends on GitHub as a single point of failure."
+---
+
 # Why releases should not depend on one place
 
 > **Diátaxis: Explanation.** Understanding-oriented — background and trade-offs.

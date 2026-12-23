@@ -1,3 +1,9 @@
+---
+plugin: anysource-sideloader
+bereich: how-to
+summary: "Check for and install plugin updates, since nothing updates on its own."
+---
+
 # How to keep plugins up to date
 
 > **Diátaxis: How-to.** Task-oriented.

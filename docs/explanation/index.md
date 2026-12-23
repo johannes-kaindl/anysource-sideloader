@@ -1,3 +1,9 @@
+---
+plugin: anysource-sideloader
+bereich: explanation
+summary: "Index of the explanation pages: background, design decisions and trade-offs."
+---
+
 # Explanation
 
 > **Diátaxis: Explanation.** Understanding-oriented — background, design decisions, trade-offs. Discussion rather than instruction.

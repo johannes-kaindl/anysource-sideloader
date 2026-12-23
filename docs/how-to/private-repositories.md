@@ -1,3 +1,9 @@
+---
+plugin: anysource-sideloader
+bereich: how-to
+summary: "Private repositories and private catalogs need authentication."
+---
+
 # How to use private repositories
 
 > **Diátaxis: How-to.** Task-oriented.

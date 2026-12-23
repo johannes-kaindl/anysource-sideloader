@@ -1,3 +1,9 @@
+---
+plugin: anysource-sideloader
+bereich: reference
+summary: "Index of the reference pages with the precise technical descriptions."
+---
+
 # Reference
 
 > **Diátaxis: Reference.** Information-oriented — precise technical description. For "how do I…", see the [how-to guides](../how-to/index.md).

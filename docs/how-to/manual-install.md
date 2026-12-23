@@ -1,3 +1,9 @@
+---
+plugin: anysource-sideloader
+bereich: how-to
+summary: "The usual way is the Community Store: Settings → Community plugins → Browse → search for AnySource Sideloader → install and enable."
+---
+
 # How to install AnySource Sideloader by hand
 
 > **Diátaxis: How-to.** Task-oriented — installing without the Community Store.

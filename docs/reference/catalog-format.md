@@ -1,3 +1,9 @@
+---
+plugin: anysource-sideloader
+bereich: reference
+summary: "A catalog is a single JSON document served over HTTP(S)."
+---
+
 # Reference — catalog format
 
 > **Diátaxis: Reference.** Information-oriented. Precise and dry.

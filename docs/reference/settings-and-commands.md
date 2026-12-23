@@ -1,3 +1,9 @@
+---
+plugin: anysource-sideloader
+bereich: reference
+summary: "Everything lives in the plugin's own tab under Settings → AnySource Sideloader."
+---
+
 # Reference — settings and commands
 
 > **Diátaxis: Reference.** Information-oriented.
