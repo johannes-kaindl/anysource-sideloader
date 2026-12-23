@@ -42,6 +42,8 @@ This closes one specific hole: a repository you tracked for plugin A cannot quie
 
 Access tokens are stored per host in Obsidian's keychain — typed into a masked field with a show button, under an entry the plugin names itself per host and vault — never in `data.json`, never in plain text. The settings file holds only the identifier of the keychain entry.
 
+On mobile no token is sent unless you allowed it for that host, on that device, for a limited time (see [Limitations](limitations.md)).
+
 Tokens are scoped by host, so a token for your organisation's Forgejo is never sent to another forge. Note that a token is sent to **every** source on the host it belongs to.
 
 Over unencrypted `http` a token is sent only to this computer, or to hosts for which you turned on **Allow unencrypted on the home network** (off by default).

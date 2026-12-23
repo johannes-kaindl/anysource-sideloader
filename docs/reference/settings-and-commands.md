@@ -43,6 +43,7 @@ The plugin also adds commands to Obsidian's command line interface. All but `che
 | Catalogs | one entry | Subscribed catalog URLs. Removable, including the preinstalled one. |
 | Access tokens | none | Per **host**, stored in Obsidian's keychain. |
 | Allow unencrypted on the home network | off, per host | Lets the token of that host travel over `http` to another machine. Not needed for `https` or for this computer. |
+| Send the token without redirect protection | off, per host and device (mobile only) | Allows the token to leave a phone or tablet for 1 hour, 24 hours or 7 days, after typing “Yes”. Not synced. |
 
 ## Stored data
 

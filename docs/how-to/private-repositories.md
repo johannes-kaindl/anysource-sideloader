@@ -12,7 +12,11 @@ Private repositories and private catalogs need authentication. Tokens are stored
 
 ## GitLab
 
-For GitLab the token is sent as `PRIVATE-TOKEN` (use a project or personal access token that can only read). This has not been measured against a private project yet, and on mobile no token is sent to GitLab.
+For GitLab the token is sent as `PRIVATE-TOKEN` (use a project or personal access token that can only read). This has not been measured against a private project yet, and on mobile no token is sent unless you allowed it, see below.
+
+## Phone and tablet
+
+On mobile no token is sent by default, because the system follows redirects itself. To allow it for one host on one device, open the **Connection** section, switch on **Send the token without redirect protection**, choose 1 hour, 24 hours or 7 days and type “Yes”. The permission is stored on that device only, ends by itself and can be switched off there.
 
 ## Add a token
 

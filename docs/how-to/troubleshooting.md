@@ -26,7 +26,9 @@ summary: "If none of this matches, open an issue at and include the exact messag
 
 ### "The access token for … was not sent: on mobile …"
 
-**Cause:** on a phone or tablet no token is sent to GitLab (see [Limitations](../explanation/limitations.md)). **Fix:** a public GitLab project needs no token there; for a private one, install and update on a desktop.
+**Cause:** on a phone or tablet the system follows redirects itself and could carry the token to another host, so no token is sent by default.
+
+**Fix:** for a public project, remove the token entry of that host. For a private one, use a desktop, or switch on **Send the token without redirect protection** for that host in the **Connection** section and type “Yes”. It ends by itself after the time you chose.
 
 ### "Could not detect a supported source (GitHub, GitLab, Forgejo/Gitea, or a raw file URL) from this address."
 
@@ -41,7 +43,7 @@ summary: "If none of this matches, open an issue at and include the exact messag
 **Fix:**
 
 1. Open the address in a browser and check that the repository has a release and that `manifest.json` sits at its top level.
-2. If the repository is private, add a token for its host under **Access tokens** in the plugin's settings — see [Use private repositories](private-repositories.md).
+2. If the repository is private, add a token for its host under **Connection** in the plugin's settings — see [Use private repositories](private-repositories.md).
 3. If the default branch has another name, the raw path cannot install it. Publish a release instead, which does not depend on the branch name.
 
 ### "Required asset missing from the release: main.js" (or `manifest.json`)
@@ -54,7 +56,7 @@ summary: "If none of this matches, open an issue at and include the exact messag
 
 **Cause:** without a token the forge answers as if a private repository did not exist. With a token, it may be one that lacks read access, or one stored for a different host.
 
-**Fix:** check that the host under **Access tokens** matches the host of the source exactly, and that the token can read the repository. Private **GitHub** sources are experimental; see [Known limitations](../explanation/limitations.md).
+**Fix:** check that the host under **Connection** matches the host of the source exactly, and that the token can read the repository. Private **GitHub** sources are experimental; see [Known limitations](../explanation/limitations.md).
 
 ### The confirmation dialog warns "This release carries no checksum file; the download cannot be verified."
 

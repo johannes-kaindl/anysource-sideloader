@@ -15,7 +15,7 @@ The forge type is detected from a pasted repository URL; nothing is configured p
 | Kind | Detected from | Releases read via | Private repos |
 |---|---|---|---|
 | `github` | `github.com` URLs | GitHub releases API | **Experimental** — see [Limitations](../explanation/limitations.md) |
-| `gitlab` | `gitlab.com` URLs, or a host answering the GitLab project API (also below a subpath) | GitLab releases API; files are the release links | Public projects measured against gitlab.com. Private projects and self-managed instances with a token are not measured; on mobile no token is sent |
+| `gitlab` | `gitlab.com` URLs, or a host answering the GitLab project API (also below a subpath) | GitLab releases API; files are the release links | Public projects measured against gitlab.com. Private projects and self-managed instances with a token are not measured; on mobile no token is sent unless allowed for a limited time |
 | `gitea` | any host answering `/api/v1/version` (Forgejo and Gitea both) | Gitea-compatible releases API | Supported, covered by an integration test against a real private repo |
 | `raw` | fallback when neither a Gitea-compatible nor a GitLab API answers | files read from the default branch | Needs a token like any other source |
 

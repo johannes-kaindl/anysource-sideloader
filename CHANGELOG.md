@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- On phones and tablets no access token is sent any more (GitHub, Forgejo, Gitea, GitLab and private catalogs), unless you allow it per host for 1 hour, 24 hours or 7 days under Settings → Connection by typing “Yes”.
+- Installing or tracking a plugin id you already track from another repository now asks first and names both sources.
+
+### Fixed
+
+- A failed write that could not be rolled back is now reported as such instead of claiming the previous version was restored.
+- Redirect, certificate and timeout errors are shown in your language, and the unencrypted-http message names the Connection section.
+
 ## [0.15.2] — 2026-12-23
 
 ### Changed
