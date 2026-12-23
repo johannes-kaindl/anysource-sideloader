@@ -26,9 +26,9 @@ summary: "If none of this matches, open an issue at and include the exact messag
 
 ### "The access token for … was not sent: on mobile …"
 
-**Cause:** on a phone or tablet the system follows redirects itself and could carry the token to another host, so no token is sent by default.
+**Cause:** on a phone or tablet the system follows redirects itself and could carry the token to another host, so the request went out without it and the server refused it.
 
-**Fix:** for a public project, remove the token entry of that host. For a private one, use a desktop, or switch on **Send the token without redirect protection** for that host in the **Connection** section and type “Yes”. It ends by itself after the time you chose.
+**Fix:** use a desktop, or switch on **Send the token without redirect protection** for that host in the **Connection** section and type “Yes”. It ends by itself after the time you chose. Keep the token entry: it syncs, and your desktop needs it. Public projects work on a phone without any change.
 
 ### "Could not detect a supported source (GitHub, GitLab, Forgejo/Gitea, or a raw file URL) from this address."
 

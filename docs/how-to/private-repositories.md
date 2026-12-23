@@ -16,7 +16,7 @@ For GitLab the token is sent as `PRIVATE-TOKEN` (use a project or personal acces
 
 ## Phone and tablet
 
-On mobile no token is sent by default, because the system follows redirects itself. To allow it for one host on one device, open the **Connection** section, switch on **Send the token without redirect protection**, choose 1 hour, 24 hours or 7 days and type “Yes”. The permission is stored on that device only, ends by itself and can be switched off there.
+On mobile no token is sent by default, because the system follows redirects itself; requests go out without it, so only public sources work. To allow it for one host on one device, open the **Connection** section, switch on **Send the token without redirect protection**, choose 1 hour, 24 hours or 7 days and type “Yes”. The permission is stored on that device only, ends by itself and can be switched off there.
 
 ## Add a token
 
