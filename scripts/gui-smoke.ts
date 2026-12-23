@@ -160,6 +160,7 @@ const PUNKTE_JE_SEKTION = {
     "W2 „Aktivieren“ direkt nach der Erstinstallation schaltet das Plugin ohne Neustart ein",
     "W3 Prüfsummen-Datei gelistet, aber nicht ladbar: Installation bricht mit Meldung ab, nichts geschrieben",
     "W4 Prüfsummen in Großbuchstaben werden angenommen",
+    "W6 zweite Quelle mit bekannter id warnt vor dem Quellentausch; Abbrechen ändert nichts",
     "W5 CLI outdated, release-notes, preview-update laufen gegen die Dummy-Forge",
   ],
   live: [
@@ -2190,6 +2191,22 @@ const SECTIONS: Section[] = [
         w1ok = w1ok && forgeSahToken && fremdOhne && geschrieben;
         w1.push(`${repo}: Forge-Anfragen ${aufForge.length} (Kopf: ${[...new Set(aufForge.map((e) => e.authorization))].join("|")}) · fremder Host ${fremd.length} Anfragen, Köpfe ${JSON.stringify([...new Set(fremd.map((e) => e.authorization))])} · main.js geschrieben ${geschrieben}`);
         await removeTargetPlugin(cdp, cfg);
+        if (repo === REPOS.crosshost) {
+          // W6: der Eintrag aus dieser Quelle steht noch; eine zweite Quelle mit derselben id muss warnen und darf abgebrochen nichts ändern.
+          await installViaUrl(REPOS.crosshost302, "confirm");
+          const warnung = await waitForModal(cdp, "Install", 8_000);
+          if (warnung) await clickModalButton(cdp, "Cancel");
+          await new Promise((r) => setTimeout(r, 800));
+          const quellen = await cdp.evaluate<string>(`return JSON.stringify(app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].controller.settings.plugins.map((p) => p.ref.repo));`);
+          const da = await fileExists(cdp, `${targetDir(cfg)}/main.js`);
+          check(
+            "W6 zweite Quelle mit bekannter id warnt vor dem Quellentausch; Abbrechen ändert nichts",
+            warnung !== null && /Change the source/.test(warnung.title) && /is tracked from/.test(warnung.text) && !quellen.includes("crosshost302") && !da,
+            `Dialog: ${warnung ? warnung.title : "keiner"} · verfolgt: ${quellen} · main.js geschrieben: ${da}`,
+          );
+        }
+        // Jede Quelle beginnt ohne verfolgten Eintrag, sonst steht vor „Install“ die Quellentausch-Warnung.
+        await writeSettings(cdp, { plugins: [] });
       }
       check("W1 Token geht an die Forge, nicht an den fremden Host (303 und 302, Weg der Installation)", w1ok, w1.join(" || "));
       await cdp.evaluate(`
