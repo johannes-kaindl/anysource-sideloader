@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- Requires Obsidian 1.16.2 or later.
+
+### Fixed
+
+- Docs: the README now states that checksums are only checked when a release ships them, names the catalog hosts the plugin contacts, and limits the redirect token protection to desktop.
+
 ## [0.15.1] — 2026-12-22
 
 ### Changed

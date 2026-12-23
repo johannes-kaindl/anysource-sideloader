@@ -1,6 +1,6 @@
 # AnySource Sideloader
 
-[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](https://github.com/johannes-kaindl/anysource-sideloader/blob/main/LICENSE) [![Release](https://img.shields.io/github/v/release/johannes-kaindl/anysource-sideloader)](https://github.com/johannes-kaindl/anysource-sideloader/releases/latest) ![Obsidian](https://img.shields.io/badge/obsidian-1.15.1%2B%20%C2%B7%20desktop%20%26%20mobile-7c3aed)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](https://github.com/johannes-kaindl/anysource-sideloader/blob/main/LICENSE) [![Release](https://img.shields.io/github/v/release/johannes-kaindl/anysource-sideloader)](https://github.com/johannes-kaindl/anysource-sideloader/releases/latest) ![Obsidian](https://img.shields.io/badge/obsidian-1.16.2%2B%20%C2%B7%20desktop%20%26%20mobile-7c3aed)
 
 <p align="center"><img src="https://raw.githubusercontent.com/johannes-kaindl/anysource-sideloader/main/docs/images/hero.png" width="820" alt="The plugin's settings tab: two pending updates with Update and Release notes buttons, and a list of installed plugins with their versions and forge hosts"></p>
 
@@ -28,7 +28,7 @@ Warum dieser zweite Weg zählt und was er kostet, steht in [Why releases should 
 
 ## Voraussetzungen
 
-- Obsidian **1.15.1** oder neuer.
+- Obsidian **1.16.2** oder neuer.
 - Läuft auf **Desktop und Mobile**; kein Node, keine Laufzeit-Abhängigkeiten, keine externen Binaries.
 - Eine Netzwerkverbindung zu der Forge, die die Plugins hostet, und zu den Hosts deiner Kataloge (ein Katalog auf `git.jkaindl.de` ist ab Werk abonniert; du kannst ihn entfernen). Sonst sendet das Plugin nirgendwohin etwas; eine Forge kann einen Download an ihren Dateispeicher weiterleiten.
 
@@ -83,7 +83,7 @@ Er liegt in einem eigenen Repository statt in diesem: Ein Katalog listet, *was e
 
 ## Kommandozeile
 
-Das Plugin ergänzt Befehle in der Kommandozeilen-Schnittstelle von Obsidian (sie muss in den allgemeinen Einstellungen von Obsidian eingeschaltet sein; die Schnittstelle gibt es seit Obsidian 1.12.2, dieses Plugin braucht ohnehin 1.15.1). Sie laufen als `obsidian <befehl>`, arbeiten gegen die laufende Desktop-App und antworten auf Englisch. Für einen Vault, der nicht der Standard-Vault ist, steht `vault=<Name>` **vor** dem Befehl, sonst kommt `Error: Command … not found`. Der Exit-Code des Kommandozeilen-Werkzeugs ist auch bei Fehlern 0: Ein Fehler ist eine Zeile, die mit `Error: ` beginnt, oder mit `format=json` eine Antwort mit `ok: false`.
+Das Plugin ergänzt Befehle in der Kommandozeilen-Schnittstelle von Obsidian (sie muss in den allgemeinen Einstellungen von Obsidian eingeschaltet sein; die Schnittstelle gibt es seit Obsidian 1.12.2, dieses Plugin braucht ohnehin 1.16.2). Sie laufen als `obsidian <befehl>`, arbeiten gegen die laufende Desktop-App und antworten auf Englisch. Für einen Vault, der nicht der Standard-Vault ist, steht `vault=<Name>` **vor** dem Befehl, sonst kommt `Error: Command … not found`. Der Exit-Code des Kommandozeilen-Werkzeugs ist auch bei Fehlern 0: Ein Fehler ist eine Zeile, die mit `Error: ` beginnt, oder mit `format=json` eine Antwort mit `ok: false`.
 
 **Alle Befehle außer `check-updates` lesen nur.** Installieren, Aktualisieren, Entfernen, Verfolgen und die Katalogliste bleiben in der App, wo die heiklen Schritte bestätigt werden. `check-updates` schreibt genau eines: welche verfolgten Plugins ein neueres Release haben, in die Einstellungen des Plugins.
 

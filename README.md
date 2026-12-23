@@ -1,6 +1,6 @@
 # AnySource Sideloader
 
-[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](https://github.com/johannes-kaindl/anysource-sideloader/blob/main/LICENSE) [![Release](https://img.shields.io/github/v/release/johannes-kaindl/anysource-sideloader)](https://github.com/johannes-kaindl/anysource-sideloader/releases/latest) ![Obsidian](https://img.shields.io/badge/obsidian-1.15.1%2B%20%C2%B7%20desktop%20%26%20mobile-7c3aed)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](https://github.com/johannes-kaindl/anysource-sideloader/blob/main/LICENSE) [![Release](https://img.shields.io/github/v/release/johannes-kaindl/anysource-sideloader)](https://github.com/johannes-kaindl/anysource-sideloader/releases/latest) ![Obsidian](https://img.shields.io/badge/obsidian-1.16.2%2B%20%C2%B7%20desktop%20%26%20mobile-7c3aed)
 
 <p align="center"><img src="https://raw.githubusercontent.com/johannes-kaindl/anysource-sideloader/main/docs/images/hero.png" width="820" alt="The plugin's settings tab: two pending updates with Update and Release notes buttons, and a list of installed plugins with their versions and forge hosts"></p>
 
@@ -28,7 +28,7 @@ Why that second path matters, and what it costs, is in [Why releases should not 
 
 ## Requirements
 
-- Obsidian **1.15.1** or newer.
+- Obsidian **1.16.2** or newer.
 - Works on **desktop and mobile**; no Node, no runtime dependencies, no external binaries.
 - A network connection to whichever forge hosts the plugins you install, and to the hosts of your catalogs (one catalog on `git.jkaindl.de` is subscribed out of the box; you can remove it). The plugin sends nothing anywhere else; a forge may redirect a download to its file storage.
 
@@ -83,7 +83,7 @@ It lives in its own repository rather than in this one: a catalog lists what exi
 
 ## Command line
 
-The plugin adds commands to Obsidian's command line interface (it has to be switched on in Obsidian's general settings; the interface exists since Obsidian 1.12.2, and this plugin needs 1.15.1 anyway). They run as `obsidian <command>`, work against the running desktop app and answer in English. For a vault that is not the default one, put `vault=<name>` **in front of** the command, otherwise the answer is `Error: Command … not found`. The exit code of the command line tool is 0 even when a command fails: an error is a line that starts with `Error: `, or with `format=json` an answer with `ok: false`.
+The plugin adds commands to Obsidian's command line interface (it has to be switched on in Obsidian's general settings; the interface exists since Obsidian 1.12.2, and this plugin needs 1.16.2 anyway). They run as `obsidian <command>`, work against the running desktop app and answer in English. For a vault that is not the default one, put `vault=<name>` **in front of** the command, otherwise the answer is `Error: Command … not found`. The exit code of the command line tool is 0 even when a command fails: an error is a line that starts with `Error: `, or with `format=json` an answer with `ok: false`.
 
 **All commands but `check-updates` only read.** Installing, updating and removing plugins, tracking them and changing the catalog list stay in the app, where the risky steps are confirmed. `check-updates` writes one thing: which tracked plugins have a newer release, in the plugin's own settings.
 
