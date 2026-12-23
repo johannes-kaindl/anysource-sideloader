@@ -2,9 +2,9 @@
 
 > **Diátaxis: Explanation.** Understanding-oriented — what is not solved, and how well it is understood.
 
-## A redirect no longer carries the access token to another host
+## On desktop, a redirect no longer carries the access token to another host
 
-Obsidian's `requestUrl` passes the `Authorization` header on to a redirect target, even on another host (measured for 302 and 303, Obsidian 1.15.1, 2026-12-15). Since 0.14.0 the plugin follows redirects itself with its own certificate check and drops the token header when the target is another origin. Still enter tokens only for hosts you trust and give them as little scope as possible.
+Obsidian's `requestUrl` passes the `Authorization` header on to a redirect target, even on another host (measured for 302 and 303, Obsidian 1.15.1, 2026-12-15). Since 0.14.0 the plugin follows redirects itself with its own certificate check and drops the token header when the target is another origin. This needs the desktop app: on mobile `requestUrl` follows redirects itself, and whether it then carries a GitHub, Forgejo or Gitea token to the other host has not been measured. Still enter tokens only for hosts you trust and give them as little scope as possible.
 
 ## GitLab
 
