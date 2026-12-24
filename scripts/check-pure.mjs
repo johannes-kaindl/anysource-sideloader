@@ -7,7 +7,8 @@ import { join } from "node:path";
 
 const ROOTS = ["src/vendor/kit-app/anysource-sideloader/core", "src/vendor/code-kit"];
 const FORBIDDEN_IMPORT = /(?:from|import)\s*\(?\s*["'](obsidian|electron|node:[a-z_]+|fs|path|http|https|net|tls|child_process)(\/[^"']*)?["']/;
-const FORBIDDEN_GLOBAL = /\b(document|window|navigator|DOMParser|XMLHttpRequest|localStorage|activeWindow|activeDocument|process)\b/;
+// `process\.env` in einem Regex-Literal (redact) ist ein Muster, kein Zugriff.
+const FORBIDDEN_GLOBAL = /\b(document|window|navigator|DOMParser|XMLHttpRequest|localStorage|activeWindow|activeDocument|process(?!\\\.))\b/;
 
 function walk(dir) {
   return readdirSync(dir).flatMap((entry) => {

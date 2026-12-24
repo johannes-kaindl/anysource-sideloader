@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.0, src/apps/anysource-sideloader/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.3, src/apps/anysource-sideloader/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { defineStrings, t as kitT } from "../../code-kit/i18n";
 
 /**
@@ -33,8 +33,30 @@ export const ANYSOURCE_SIDELOADER_STRINGS_EN = {
   "settings.tokenRemove": "Remove this host (the keychain entry itself is kept by Obsidian)",
   "settings.insecureHttp": "Allow unencrypted on the home network ({0})",
   "settings.insecureHttpDesc": "Warning: the token then travels unencrypted over http, and anyone on the network can read it. Only for a server in your own home network. Addresses on this computer work without it.",
-  "errors.insecureToken": "The token for {0} was not sent over unencrypted http. If this is a server in your own home network, turn on “Allow unencrypted on the home network” for this host under Settings → AnySource Sideloader → Tokens.",
-  "errors.gitlabTokenMobile": "The access token for {0} was not sent: on mobile, AnySource Sideloader does not use tokens with GitLab yet. Public GitLab projects work without a token; use the desktop app for private ones.",
+  "errors.insecureToken": "The token for {0} was not sent over unencrypted http. If this is a server in your own home network, turn on “Allow unencrypted on the home network” for this host under Settings → AnySource Sideloader → Connection.",
+  "errors.tokenMobile": "The access token for {0} was not sent: on mobile, the system follows redirects itself and could hand it to another host, and without it the server refused the request. Use the desktop app, or allow it for a limited time on this device under Settings → AnySource Sideloader → Connection.",
+  "errors.noSafeTransport": "The request carries an access token and this app cannot protect it on a redirect, so it was not sent",
+  "errors.redirectDowngrade": "The server redirected from https to unencrypted http, so the request was stopped",
+  "errors.redirectLoop": "The server redirected more than {0} times, so the request was stopped",
+  "errors.redirectUnusable": "The server redirected to an unusable address, so the request was stopped",
+  "errors.certificate": "The certificate of {0} is not trusted ({1}); the request carries a token and was not sent another way",
+  "errors.timeout": "No answer within {0} ms",
+  "errors.pluginWritePartial": "Writing the plugin files failed and the previous version could not be fully restored, so reinstall the plugin: {0}",
+  "consent.title": "Send the token for {0} from this device?",
+  "consent.risk": "Without redirect protection, the server of {0} can redirect a request and the token is then sent to another host.",
+  "consent.howLong": "How long should this device allow it?",
+  "consent.hours.1": "1 hour",
+  "consent.hours.24": "24 hours",
+  "consent.hours.168": "7 days",
+  "consent.type": "Type “Yes” to confirm that you accept this risk.",
+  "consent.typeWrong": "Type “Yes” exactly.",
+  "consent.allow": "Allow",
+  "settings.consent": "Send the token without redirect protection ({0})",
+  "settings.consentDesc": "Off: no token leaves this device for private repositories and catalogs. Turning it on asks first and ends by itself.",
+  "settings.consentActive": "Allowed on this device until {0}.",
+  "confirm.sourceChangeTitle": "Change the source of \"{0}\"?",
+  "confirm.sourceChangeMessage": "\"{0}\" is tracked from {1}. If you continue, {2} takes it over and all future updates come from there.",
+  "confirm.takeOver": "Take over",
   "settings.checkUpdates.name": "Check for updates now",
   "settings.checkUpdates.desc": "Compares every tracked plugin against the newest release of its source. Only plugins you track are checked — track them under \"Browse catalogs\".",
   "settings.checkUpdatesButton": "Check now",
@@ -167,8 +189,30 @@ export const ANYSOURCE_SIDELOADER_STRINGS_DE: Record<StringKey, string> = {
   "settings.tokenRemove": "Diesen Host entfernen (den Schlüsselbund-Eintrag selbst behält Obsidian)",
   "settings.insecureHttp": "Unverschlüsselt im Heimnetz erlauben ({0})",
   "settings.insecureHttpDesc": "Warnung: Der Token geht dann unverschlüsselt über http, jeder im selben Netz kann ihn mitlesen. Nur für einen Server im eigenen Heimnetz. Adressen auf diesem Rechner gehen auch ohne.",
-  "errors.insecureToken": "Der Token für {0} wurde nicht unverschlüsselt über http geschickt. Ist das ein Server im eigenen Heimnetz, schalte unter Einstellungen → AnySource Sideloader → Tokens bei diesem Host „Unverschlüsselt im Heimnetz erlauben“ ein.",
-  "errors.gitlabTokenMobile": "Der Token für {0} wurde nicht geschickt: Mobil nutzt AnySource Sideloader bei GitLab noch keine Token. Öffentliche GitLab-Projekte gehen ohne Token; für private nimm die Desktop-App.",
+  "errors.insecureToken": "Der Token für {0} wurde nicht unverschlüsselt über http geschickt. Ist das ein Server im eigenen Heimnetz, schalte unter Einstellungen → AnySource Sideloader → Verbindung bei diesem Host „Unverschlüsselt im Heimnetz erlauben“ ein.",
+  "errors.tokenMobile": "Der Token für {0} wurde nicht geschickt: Mobil folgt das System Weiterleitungen selbst und könnte ihn an einen anderen Host mitgeben, und ohne ihn hat der Server die Anfrage abgelehnt. Nimm die Desktop-App, oder erlaube es befristet auf diesem Gerät unter Einstellungen → AnySource Sideloader → Verbindung.",
+  "errors.noSafeTransport": "Die Anfrage trägt einen Token, und diese App kann ihn bei einer Weiterleitung nicht schützen, deshalb ging sie nicht hinaus",
+  "errors.redirectDowngrade": "Der Server leitete von https auf unverschlüsseltes http weiter, deshalb wurde die Anfrage abgebrochen",
+  "errors.redirectLoop": "Der Server leitete mehr als {0}-mal weiter, deshalb wurde die Anfrage abgebrochen",
+  "errors.redirectUnusable": "Der Server leitete an eine unbrauchbare Adresse weiter, deshalb wurde die Anfrage abgebrochen",
+  "errors.certificate": "Dem Zertifikat von {0} wird nicht vertraut ({1}); die Anfrage trägt einen Token und ging auf keinem anderen Weg hinaus",
+  "errors.timeout": "Keine Antwort innerhalb von {0} ms",
+  "errors.pluginWritePartial": "Die Plugin-Dateien ließen sich nicht schreiben, und die vorige Fassung steht nicht vollständig wieder, installiere das Plugin deshalb neu: {0}",
+  "consent.title": "Token für {0} von diesem Gerät senden?",
+  "consent.risk": "Ohne Schutz vor Weiterleitungen kann der Server von {0} eine Anfrage umleiten, und der Token geht dann an einen anderen Host.",
+  "consent.howLong": "Wie lange soll dieses Gerät das erlauben?",
+  "consent.hours.1": "1 Stunde",
+  "consent.hours.24": "24 Stunden",
+  "consent.hours.168": "7 Tage",
+  "consent.type": "Tippe „Ja“, um zu bestätigen, dass du dieses Risiko annimmst.",
+  "consent.typeWrong": "Tippe genau „Ja“.",
+  "consent.allow": "Erlauben",
+  "settings.consent": "Token ohne Schutz vor Weiterleitungen senden ({0})",
+  "settings.consentDesc": "Aus: für private Repositories und Kataloge verlässt kein Token dieses Gerät. Einschalten fragt vorher und endet von selbst.",
+  "settings.consentActive": "Auf diesem Gerät erlaubt bis {0}.",
+  "confirm.sourceChangeTitle": "Quelle von „{0}“ wechseln?",
+  "confirm.sourceChangeMessage": "„{0}“ wird aus {1} verfolgt. Wenn du fortfährst, übernimmt {2} das Plugin, und alle künftigen Updates kommen von dort.",
+  "confirm.takeOver": "Übernehmen",
   "settings.checkUpdates.name": "Jetzt auf Updates prüfen",
   "settings.checkUpdates.desc": "Vergleicht jedes verfolgte Plugin mit dem neuesten Release seiner Quelle. Geprüft werden nur Plugins, die du verfolgst — das richtest du unter „Kataloge durchsuchen“ ein.",
   "settings.checkUpdatesButton": "Jetzt prüfen",
@@ -286,7 +330,7 @@ defineStrings(ANYSOURCE_SIDELOADER_STRINGS);
 /** Ein Fehler der App. `message` steht in der Sprache der Oberfläche (Notice), `english` ist derselbe Text auf Englisch für das Obsidian-CLI,
  *  dessen Texte nicht über die Sprache des Plugins laufen. Ein Argument `{ key }` ist selbst ein Sprachtext und wird je Sprache eingesetzt. */
 export class SideloaderError extends Error {
-  constructor(message: string, readonly english: string) {
+  constructor(message: string, readonly english: string, readonly key?: StringKey) {
     super(message);
     this.name = "SideloaderError";
   }
@@ -299,7 +343,7 @@ export function appError(key: StringKey, ...args: (string | number | { key: Stri
     if (a === undefined) return hole;
     return typeof a === "object" ? ANYSOURCE_SIDELOADER_STRINGS_EN[a.key] : String(a);
   });
-  return new SideloaderError(message, english);
+  return new SideloaderError(message, english, key);
 }
 
 /** Typisierter Zugang zum Kit-`t`: der Schlüssel muss in `ANYSOURCE_SIDELOADER_STRINGS_EN` stehen; `{0}`, `{1}` … kommen aus `args`. */

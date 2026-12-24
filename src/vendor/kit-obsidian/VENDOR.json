@@ -1,7 +1,7 @@
 {
   "source": "obsidian-kit",
-  "version": "0.161.0",
-  "sha": "4e7e2ea",
-  "vendored": "confirm.ts, settings_walker.ts, setting-body-host.ts, folder-suggest.ts, secrets.ts, help-setting.ts, status-indicator.ts, prompt-text.ts, plugin-settings.ts, plugin-language.ts, dom-guard.ts, clock.ts, request.ts, cli-actions.ts, named-list-settings.ts, settings-overview.ts, keep-view.ts, plugin-installer.ts, plugin-host.ts, secret-setting.ts, secret-link.ts, setting-status.ts, plugin-api.ts, shared-settings.ts, desktop-require.ts, safe-redirect-request.ts, external-settings.ts",
+  "version": "0.164.3",
+  "sha": "aa8b1f2",
+  "vendored": "confirm.ts, settings_walker.ts, setting-body-host.ts, folder-suggest.ts, secrets.ts, help-setting.ts, status-indicator.ts, prompt-text.ts, plugin-settings.ts, plugin-language.ts, dom-guard.ts, clock.ts, request.ts, cli-actions.ts, named-list-settings.ts, settings-overview.ts, keep-view.ts, plugin-installer.ts, plugin-host.ts, secret-setting.ts, secret-link.ts, setting-status.ts, plugin-api.ts, shared-settings.ts, desktop-require.ts, safe-redirect-request.ts, external-settings.ts, choice-modal.ts, device-store.ts",
   "license": "AGPL-3.0-or-later"
 }

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.0, src/apps/anysource-sideloader/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.3, src/apps/anysource-sideloader/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Zustand und Verdrahtung der App: Einstellungen, Schlüsselbund, HTTP-Port, Befehle, Einstellungs-Tab und Startprüfung. Aus anysource-sideloader@0.7.0 `src/main.ts` gehoben (Welle 41). */
 import { Notice, type Plugin } from "obsidian";
 import { openPluginSettings } from "../../../kit-obsidian/plugin-settings";
@@ -9,9 +9,11 @@ import { installUpdateOnShow } from "../../../kit-obsidian/settings_walker";
 import { MemorySecretStore, type SecretStore } from "../../../code-kit/secrets";
 import type { HttpPort } from "../../../code-kit/forge";
 import { DEFAULT_SETTINGS, loadSettings, type SideloaderSettings } from "../core/settings";
+import { fasseFehlerZusammen } from "../core/plan";
 import { t } from "../strings";
 import { registerSideloaderCli } from "./cli";
 import { askInstallUrl, checkAllUpdates, checkUpdatesWithNotices, installFromUrl, reportFlowError, type FlowContext } from "./flows";
+import { tokenConsent } from "./consent";
 import { obsidianHttp } from "./http";
 import { HOST_SECRET_PREFIX } from "./tokens";
 import { SideloaderSettingTab, type SettingsHost } from "./settings-tab";
@@ -24,7 +26,7 @@ export class SideloaderController implements SettingsHost {
   secretStore: SecretStore = new MemorySecretStore();
   /** Der echte Schlüsselbund, sonst `null`: die Geheimnis-Zeile schreibt nie in den Ersatzspeicher. */
   keychain: SecretStore | null = null;
-  private http: HttpPort = obsidianHttp({ insecureHosts: () => this.settings.insecureHttpHosts });
+  private http: HttpPort = obsidianHttp({ insecureHosts: () => this.settings.insecureHttpHosts, mobileConsent: (host) => tokenConsent(this.plugin.app).until(host) !== null });
   /** Referenz, um den Tab nach Ablaeufen ausserhalb der UI neu zeichnen zu lassen. */
   private settingsTab: SideloaderSettingTab | null = null;
   /** Ergebnis der Anmeldung am Obsidian-CLI; unter 1.12.2 `available: false`. */
@@ -74,6 +76,9 @@ export class SideloaderController implements SettingsHost {
         if (next.hostSecrets[host] !== undefined && next.hostSecrets[host] !== id && (this.keychain?.get(id) ?? "") !== "") next.hostSecretsBefore[host] = id;
       }
     }
+    // Ein per Sync entfernter Host verliert die Einwilligung dieses Geräts, sonst gälte sie nach dem Wiederanlegen weiter.
+    const consent = tokenConsent(this.plugin.app);
+    for (const host of Object.keys(this.settings.hostSecrets)) if (next.hostSecrets[host] === undefined) consent.revoke(host);
     Object.assign(this.settings, next);
     await this.adoptHostSecrets();
     this.redrawSettings();
@@ -171,9 +176,12 @@ export class SideloaderController implements SettingsHost {
   }
 
   private async runStartupCheck(): Promise<void> {
-    const { results } = await checkAllUpdates(this.flowContext());
+    const { results, errors } = await checkAllUpdates(this.flowContext());
     this.settingsTab?.aktualisieren();
     // n === 0: bewusst still, keine Notice bei jedem Start.
     if (results.length > 0) new Notice(t(results.length === 1 ? "notices.updatesAvailable.one" : "notices.updatesAvailable.many", results.length), 10000);
+    // Netzfehler beim Start bleiben still; ein zurückgehaltener Token nicht, sonst erführe man am Telefon nie von Updates.
+    const withheld = fasseFehlerZusammen(errors.filter((e) => e.tokenWithheld === true));
+    if (withheld) new Notice(withheld, 10000);
   }
 }

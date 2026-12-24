@@ -1,7 +1,8 @@
-// vendored from obsidian-kit@0.161.0, src/apps/anysource-sideloader/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.3, src/apps/anysource-sideloader/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Einstellungs-Tab: `getSettingDefinitions()` ist die einzige Struktur, der Host zeichnet daraus (Floor 1.15.1, kein `display()`).
 import {
   App,
+  Platform,
   PluginSettingTab,
   Setting,
   type Plugin,
@@ -14,6 +15,7 @@ import { catalogEntryState, filterCatalogEntries, type CatalogEntryState } from 
 import { issuesUrl, type RepoRef } from "../../../code-kit/forge";
 import { adapterFilePort, readDiskState } from "../../../kit-obsidian/plugin-installer";
 import { HOST_SECRET_PREFIX } from "./tokens";
+import { askMobileConsent, tokenConsent } from "./consent";
 import type { SecretStore } from "../../../code-kit/secrets";
 import {
   adoptFromCatalog,
@@ -275,13 +277,13 @@ export class SideloaderSettingTab extends PluginSettingTab {
         },
         this.checkNowItem(),
         ...this.updateItems(),
-      ] },
+      ] satisfies SettingDefinitionItem<keyof SideloaderSettings>[] },
       { kind: "fach", name: t("settings.area.installed"), desc: t("settings.area.installedDesc"), items: this.installedItems() },
       { kind: "fach", name: t("settings.catalogs.name"), desc: t("settings.area.catalogsDesc"), items: [
         this.descItem(t("settings.catalogs.desc")),
-        this.catalogList(),
+        this.catalogList() as SettingDefinitionItem<keyof SideloaderSettings>, // die Liste trägt keine Schlüssel
         this.browseRow(),
-      ] },
+      ] satisfies SettingDefinitionItem<keyof SideloaderSettings>[] },
       { kind: "connection", items: this.tokenItems() },
     ] as SettingsArea[];
   }
@@ -694,7 +696,8 @@ export class SideloaderSettingTab extends PluginSettingTab {
         placeholder: "https://example.com/catalog.json",
         required: true,
         wide: true,
-        validate: (value) => (/^https?:\/\/\S+$/i.test(value) ? null : t("settings.catalogs.invalid")),
+        // Ein schon gespeicherter Eintrag darf unverändert bleiben, auch wenn er keine http-Adresse ist (sonst ließe er sich nicht mehr speichern); neue und geänderte brauchen eine.
+        validate: (value) => (this.host.settings.catalogs.includes(value) || /^https?:\/\/\S+$/i.test(value) ? null : t("settings.catalogs.invalid")),
       }],
       createItem: () => ({ url: "" }),
       texts: {
@@ -719,6 +722,8 @@ export class SideloaderSettingTab extends PluginSettingTab {
     for (const host of Object.keys(this.host.settings.hostSecrets)) {
       items.push({ name: "", render: (row: Setting) => this.hostSecretRow(row, host) });
       items.push({ name: "", render: (row: Setting) => this.insecureHttpRow(row, host) });
+      // Die Einwilligung gibt es nur, wo sie zählt: ohne Node (mobil).
+      if (!Platform.isDesktopApp) items.push({ name: "", render: (row: Setting) => this.consentRow(row, host) });
     }
 
     items.push({
@@ -760,6 +765,20 @@ export class SideloaderSettingTab extends PluginSettingTab {
     );
   }
 
+  /** Die befristete Einwilligung dieses Geräts, den Token ohne Weiterleitungs-Schutz zu senden (`consent.ts`): sehen, erteilen, zurücknehmen. */
+  private consentRow(row: Setting, host: string): void {
+    const consent = tokenConsent(this.app);
+    const until = consent.until(host);
+    row.setName(t("settings.consent", host))
+      .setDesc(until === null ? t("settings.consentDesc") : t("settings.consentActive", new Date(until).toLocaleString(getLang())))
+      .addToggle((toggle) =>
+        toggle.setValue(until !== null).onChange((on) => {
+          if (!on) { consent.revoke(host); this.refresh(); return; }
+          void askMobileConsent(this.app, host, consent).then(() => { this.refresh(); }).catch(reportFlowError);
+        }),
+      );
+  }
+
   /** Die Token-Zeile eines Hosts: die Geheimnis-Zeile des Kits unter einer festen Kennung je Host. Gelesen wird, was `hostSecrets` nennt (auch ein
    *  früher gewählter Eintrag, den `adoptHostSecrets` nicht übernehmen konnte); eine Eingabe schreibt unter die feste Kennung. */
   private hostSecretRow(row: Setting, host: string): () => void {
@@ -797,6 +816,7 @@ export class SideloaderSettingTab extends PluginSettingTab {
             teardown();
             delete settings.hostSecrets[host];
             delete settings.hostSecretsBefore[host];
+            tokenConsent(this.app).revoke(host);
             settings.insecureHttpHosts = settings.insecureHttpHosts.filter((h) => h !== host);
             settings.secretConflictsNotified = settings.secretConflictsNotified.filter((h) => h !== host);
             this.forgetSecret(fixed);

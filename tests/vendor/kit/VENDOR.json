@@ -1,9 +1,9 @@
 {
   "source": "obsidian-kit",
-  "version": "0.161.0",
-  "sha": "4e7e2ea",
+  "version": "0.164.3",
+  "sha": "aa8b1f2",
   "modules": "obsidian-mock.ts",
   "note": "Verbatim snapshot. Never hand-edit. Re-vendor via tools/sync-kit.sh.",
-  "vendored": "obsidian-mock.ts, linear-probe.ts (obsidian-kit@0.139.0, 920195b), kit-css.ts",
+  "vendored": "obsidian-mock.ts, linear-probe.ts, kit-css.ts",
   "license": "AGPL-3.0-or-later"
 }

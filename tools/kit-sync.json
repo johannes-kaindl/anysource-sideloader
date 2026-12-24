@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.161.0"
+      "ref": "0.164.3"
     },
     "code-kit": {
-      "ref": "0.131.0"
+      "ref": "0.136.0"
     }
   },
   "targets": [
@@ -70,10 +70,7 @@
       "from": "src/testing",
       "modules": [
         "obsidian-mock",
-        {
-          "name": "linear-probe",
-          "ref": "0.139.0"
-        },
+        "linear-probe",
         "kit-css"
       ]
     },
@@ -108,7 +105,9 @@
         "shared-settings",
         "desktop-require",
         "safe-redirect-request",
-        "external-settings"
+        "external-settings",
+        "choice-modal",
+        "device-store"
       ],
       "rewrite": [
         [
@@ -135,12 +134,17 @@
         "output-target",
         "shared-settings",
         "vault-path",
-        "insecure-hosts"
+        "insecure-hosts",
+        "same-source"
       ],
       "rewrite": [
         [
           "../vendor/code-kit/pure/",
           "../code-kit/"
+        ],
+        [
+          "../vendor/code-kit/web/",
+          "./"
         ]
       ]
     },
@@ -199,7 +203,8 @@
         "http",
         "release-notes-modal",
         "settings-tab",
-        "tokens"
+        "tokens",
+        "consent"
       ],
       "vendorJson": "src/vendor/kit-app/anysource-sideloader",
       "rewrite": [
@@ -214,6 +219,18 @@
         [
           "../../../pure/",
           "../../../kit/"
+        ]
+      ]
+    },
+    {
+      "dir": "src/vendor/kit",
+      "source": "code-kit",
+      "from": "src/ts/web",
+      "modules": [],
+      "rewrite": [
+        [
+          "../pure/",
+          "./"
         ]
       ]
     }

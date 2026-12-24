@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.0, src/apps/anysource-sideloader/obsidian/flows.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.3, src/apps/anysource-sideloader/obsidian/flows.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Anwendungsfaelle (Task-13-Brief): View und Commands rufen ausschliesslich diese
 // Funktionen auf. Kein View-/Panel-DOM-Code hier — nur Confirm-Dialoge (Kit) und Notice
 // duerfen UI anfassen, alles andere ist reine Ablauflogik ueber core/*.
@@ -12,10 +12,11 @@ import { forgeAuthHeaders, parseRepoUrl, type HttpPort, type ReleaseInfo, type R
 import type { ManagedPlugin, ReleasePin, SideloaderSettings } from "../core/settings";
 import { fasseFehlerZusammen, planUpdates, recordLatest, releaseBaseline, releaseReplaced, type UpdateCheckResult } from "../core/plan";
 import { parseCatalog, type CatalogEntry } from "../core/catalog";
+import { sameSource } from "../../../kit/same-source";
 import { compareVersions } from "../../../code-kit/version-compare";
 import { sha256Hex } from "../../../code-kit/sha256";
 import { errorMessage } from "../../../code-kit/error-message";
-import { t } from "../strings";
+import { appError, SideloaderError, t } from "../strings";
 import type { SecretStore } from "../../../code-kit/secrets";
 import { resolveHostToken } from "./tokens";
 import { adapterFilePort, disableAndForgetPlugin, enableInstalledPlugin, reloadManifests, reloadPluginIfEnabled, removePlugin, writePluginFiles } from "../../../kit-obsidian/plugin-installer";
@@ -89,7 +90,7 @@ function upsertManagedPlugin(settings: SideloaderSettings, plugin: ManagedPlugin
 }
 
 function sourceLine(ref: RepoRef): string {
-  return t("confirm.sourceLine", `${ref.baseUrl}/${ref.owner}/${ref.repo}`);
+  return t("confirm.sourceLine", sourceUrl(ref));
 }
 
 async function confirmChecksumAwareInstall(
@@ -116,6 +117,23 @@ async function confirmChecksumAwareInstall(
     warning: false,
   });
 }
+
+const sourceUrl = (ref: RepoRef): string => `${ref.baseUrl}/${ref.owner}/${ref.repo}`;
+
+/** Kommt die `id` eines verwalteten Plugins jetzt aus einer anderen Quelle, übernähme sie still alle künftigen Updates: eigene Warnung. */
+async function confirmSourceChange(ctx: FlowContext, known: ManagedPlugin | undefined, ref: RepoRef, confirmLabel: string): Promise<boolean> {
+  if (!known || sameSource(known.ref, ref)) return true;
+  return confirmAction(ctx.app, {
+    title: t("confirm.sourceChangeTitle", known.id),
+    message: [t("confirm.sourceChangeMessage", known.id, sourceUrl(known.ref), sourceUrl(ref))],
+    confirmLabel,
+    cancelLabel: t("confirm.cancel"),
+    warning: true,
+  });
+}
+
+/** Das Rückschreiben scheiterte: die vorige Fassung steht nicht sicher wieder. */
+const partialWrite = (detail: string): Error => appError("errors.pluginWritePartial", detail);
 
 /** Fragt die Repository-Adresse für „Install plugin from URL“ ab (Kit-Baustein `promptText`; ersetzt das eigene `InstallUrlModal`).
  *  Eine Adresse, aus der `parseRepoUrl` nichts macht (kein http(s), weniger als Besitzer und Repo), meldet der Dialog selbst und
@@ -144,6 +162,8 @@ export interface InstallInspection {
   overwrites: boolean;
   /** Gleiche Version, andere `main.js` als beim letzten Installieren: die Oberfläche fragt eigens nach. */
   replaced: boolean;
+  /** Die ID gehört zu einem verwalteten Plugin mit anderer Quelle: die Oberfläche warnt eigens. */
+  sourceChanged: boolean;
 }
 
 /** Die Befunde vor jeder Installation. `installFromUrl` und die CLI-Vorschau `preview-install` rufen beide hier. */
@@ -162,6 +182,7 @@ export async function inspectInstall(ctx: FlowContext, ref: RepoRef, expectedId?
     known,
     overwrites: dirExists && !known,
     replaced: releaseReplaced(known, pinOf(fetched)),
+    sourceChanged: !!known && !sameSource(known.ref, ref),
   };
 }
 
@@ -249,7 +270,12 @@ export async function installFromUrl(ctx: FlowContext, url: string, expectedId?:
     if (!proceedOverwrite) return;
   }
 
-  if (!(await confirmReleaseUnchanged(ctx, ctx.settings.plugins.find((p) => samePluginId(p.id, fetched.manifest.id)), fetched, t("confirm.install")))) return;
+  // Der Eintrag kann während jedes Dialogs per Sync kommen oder wechseln: erst hier suchen, nicht vor den Dialogen.
+  const lookUp = (): ManagedPlugin | undefined => ctx.settings.plugins.find((p) => samePluginId(p.id, fetched.manifest.id));
+  const confirmKnown = async (known: ManagedPlugin | undefined): Promise<boolean> =>
+    (await confirmSourceChange(ctx, known, ref, t("confirm.install"))) && (await confirmReleaseUnchanged(ctx, known, fetched, t("confirm.install")));
+  const checked = lookUp();
+  if (!(await confirmKnown(checked))) return;
 
   const confirmed = await confirmChecksumAwareInstall(ctx, {
     title: t("confirm.installTitle", fetched.manifest.name),
@@ -262,7 +288,13 @@ export async function installFromUrl(ctx: FlowContext, url: string, expectedId?:
   });
   if (!confirmed) return;
 
-  await writePluginFiles(adapterFilePort(ctx.app), ctx.app.vault.configDir, fetched, installError);
+  // Noch einmal, falls sich Quelle oder Pin seit der Prüfung geändert haben.
+  for (let seen = checked, late = lookUp(); late && !(seen && sameSource(seen.ref, late.ref) && seen.pin?.mainSha256 === late.pin?.mainSha256); late = lookUp()) {
+    if (!(await confirmKnown(late))) return;
+    seen = late;
+  }
+
+  await writePluginFiles(adapterFilePort(ctx.app), ctx.app.vault.configDir, fetched, installError, partialWrite);
 
   const tag = differingTag(fetched);
   upsertManagedPlugin(ctx.settings, {
@@ -290,7 +322,7 @@ export async function installFromUrl(ctx: FlowContext, url: string, expectedId?:
 
 export interface CheckAllUpdatesResult {
   results: UpdateCheckResult[];
-  errors: Array<{ id: string; message: string }>;
+  errors: Array<{ id: string; message: string; tokenWithheld?: boolean }>;
 }
 
 export interface LatestReleases {
@@ -326,7 +358,7 @@ export async function checkAllUpdates(ctx: FlowContext): Promise<CheckAllUpdates
   recordLatest(ctx.settings.plugins, latest);
   await ctx.saveSettings();
 
-  return { results, errors: errors.map((e) => ({ id: e.id, message: errorMessage(e.error) })) };
+  return { results, errors: errors.map((e) => ({ id: e.id, message: errorMessage(e.error), ...(e.error instanceof SideloaderError && e.error.key === "errors.tokenMobile" ? { tokenWithheld: true } : {}) })) };
 }
 
 /** Check-Knopf einer einzelnen Zeile im Bereich der installierten Plugins: derselbe Fetch wie
@@ -423,7 +455,7 @@ export async function applyUpdate(ctx: FlowContext, id: string): Promise<void> {
   if (!confirmed) return;
 
   const port = adapterFilePort(ctx.app);
-  await writePluginFiles(port, ctx.app.vault.configDir, fetched, installError);
+  await writePluginFiles(port, ctx.app.vault.configDir, fetched, installError, partialWrite);
 
   // Während Dialog und Download kann ein Neueinlesen (Sync) die Liste getauscht haben: in den jetzigen Eintrag schreiben.
   const entry = ctx.settings.plugins.find((p) => p.id === id) ?? plugin;
@@ -472,7 +504,7 @@ export async function removeInstalled(ctx: FlowContext, id: string): Promise<voi
  * hat, bekam von ihm nie einen Update-Hinweis — nicht weil die Pruefung fehlschlug,
  * sondern weil sie ueber eine leere Liste lief.
  *
- * Bewusst **ohne Confirm**: es wird nichts heruntergeladen und nichts auf die Platte
+ * Ohne Confirm, außer die id gehört schon zu einem verwalteten Plugin mit anderer Quelle (`confirmSourceChange`): es wird nichts heruntergeladen und nichts auf die Platte
  * geschrieben, nur ein Eintrag in den Einstellungen angelegt. Die Bestaetigung sitzt dort,
  * wo sie hingehoert — beim spaeteren Update, das Code schreibt.
  */
@@ -486,6 +518,8 @@ export async function adoptFromCatalog(
     new Notice(t("notices.adoptFailed", entry.name, t("notices.invalidSource")));
     return false;
   }
+  const known = ctx.settings.plugins.find((p) => samePluginId(p.id, entry.id));
+  if (!(await confirmSourceChange(ctx, known, ref, t("confirm.takeOver")))) return false;
   upsertManagedPlugin(ctx.settings, {
     id: entry.id,
     repoUrl: entry.repo,

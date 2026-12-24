@@ -1,18 +1,8 @@
-// vendored from obsidian-kit@0.161.0, src/apps/anysource-sideloader/core/catalog-match.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.3, src/apps/anysource-sideloader/core/catalog-match.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { CatalogEntry } from "./catalog";
 import { parseGitlabUrl, parseRepoUrl, type RepoRef } from "../../../code-kit/forge";
 import type { ManagedPlugin } from "./settings";
-
-/** Vergleichsschluessel fuer "dieselbe Quelle" — case-insensitiv, unabhaengig davon, ob
- *  die URL ueber `parseRepoUrl` (Katalog-Eintrag) oder ein aufgeloestes `RepoRef`
- *  (installiertes Plugin) kam. */
-function repoKey(baseUrl: string, owner: string, repo: string): string {
-  return `${baseUrl}/${owner}/${repo}`.toLowerCase();
-}
-
-function refKey(ref: RepoRef): string {
-  return repoKey(ref.baseUrl, ref.owner, ref.repo);
-}
+import { sameSource } from "../../../kit/same-source";
 
 /** Adresse eines Katalog-Eintrags so zerlegt, wie die Forge sie liest: GitLab zählt jedes Pfad-Segment (Untergruppen, Unterpfad der
  *  Instanz aus `ref`). Ohne `ref` ist nur gitlab.com als GitLab erkennbar. */
@@ -28,7 +18,7 @@ function parseEntryUrl(repoUrl: string, ref?: RepoRef): { baseUrl: string; owner
 export function matchInstalledPlugin(plugins: readonly ManagedPlugin[], repoUrl: string): ManagedPlugin | undefined {
   return plugins.find((p) => {
     const parsed = parseEntryUrl(repoUrl, p.ref);
-    return parsed !== null && refKey(p.ref) === repoKey(parsed.baseUrl, parsed.owner, parsed.repo);
+    return parsed !== null && sameSource(p.ref, parsed);
   });
 }
 

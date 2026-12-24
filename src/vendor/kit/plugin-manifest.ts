@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.0, src/pure/plugin-manifest.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.3, src/pure/plugin-manifest.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Manifest und Ordnerpfad eines fremden Plugins prüfen, bevor etwas geschrieben wird (Welle 48, D32). Vorlage: anysource-sideloader `core/install.ts`.
 // Die ID kommt aus fremdem JSON und wird Ordnername: ohne `isValidPluginId` kein Pfad.
 import { isValidPluginId } from "./plugin-id";

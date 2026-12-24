@@ -1,5 +1,6 @@
-// vendored from obsidian-kit@0.161.0, src/apps/anysource-sideloader/css.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.3, src/apps/anysource-sideloader/css.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Das Stylesheet des Sideloaders (Präfix `asl-`, nur Theme-Variablen). Das Plugin kopiert `ANYSOURCE_SIDELOADER_CSS` in seine `styles.css`; die eigenen Regeln stehen als Literal, die Kit-Blöcke werden zusammengesetzt statt abgeschrieben. */
+import { MODAL_TITLE_CSS } from "../../kit-obsidian/confirm";
 import { NAMED_LIST_SETTINGS_CSS } from "../../kit-obsidian/named-list-settings";
 import { PROMPT_TEXT_CSS } from "../../kit-obsidian/prompt-text";
 import { SETTING_BODY_HOST_CSS } from "../../kit-obsidian/setting-body-host";
@@ -30,6 +31,7 @@ export const SIDELOADER_OWN_CSS = `/* Installation und Updates leben im Einstell
 .setting-item.asl-empty .setting-item-description { color: var(--text-muted); }`;
 
 export const ANYSOURCE_SIDELOADER_CSS: string = [
+  MODAL_TITLE_CSS.trim(),
   "/* Status-Indikator (Kit: STATUS_INDICATOR_CSS). */",
   STATUS_INDICATOR_CSS.trim(),
   "/* Meldung unter dem Token-Feld (Kit: SETTING_STATUS_CSS). */",

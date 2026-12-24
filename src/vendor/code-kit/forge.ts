@@ -1,4 +1,4 @@
-// vendored from code-kit@0.131.0, src/ts/pure/forge.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.136.0, src/ts/pure/forge.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Reading the releases of a code forge (GitHub, Gitea/Forgejo, GitLab, or bare raw files): take a repository address apart, tell the
  *  forge apart, fetch the latest release or those newer than a version, and load the files of a release with their checksum
  *  verdict. All traffic goes through the injected {@link HttpPort}; this module opens no connection and writes nothing.

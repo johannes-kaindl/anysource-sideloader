@@ -1,4 +1,4 @@
-// vendored from code-kit@0.131.0, src/ts/pure/version-compare.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.136.0, src/ts/pure/version-compare.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Comparing version strings of the form `x.y.z`, with an optional `v` in front (a release tag).
  *
  *  Each dot-separated part is read with `parseInt`; a part that is missing or not a number counts as 0, so `1.2` equals `1.2.0`.

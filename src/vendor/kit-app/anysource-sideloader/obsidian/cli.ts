@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.0, src/apps/anysource-sideloader/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.3, src/apps/anysource-sideloader/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die Befehle der App am Obsidian-CLI (Vertrag: code-kit `cli-contract`, Anmeldung: obsidian-kit `cli-actions`). Jede Aktion übersetzt nur:
  *  gefragt und geprüft wird mit denselben Funktionen wie in der Oberfläche (`lookUpLatest`, `planUpdates`, `fetchReleaseNotesFor`,
  *  `inspectUpdate`, `inspectInstall`, `fetchCatalogs`, `readDiskState`). Geschrieben wird nur von `check-updates`, und nur das Prüfergebnis
@@ -9,7 +9,7 @@
  *  Versionen), läuft vor der Antwort durch `redactKeys` mit den Werten der beteiligten Hosts, und Adressen stehen ohne Benutzer und Passwort da. */
 import { registerCliActions, type CliAction, type CliCall, type CliRegistration } from "../../../kit-obsidian/cli-actions";
 import { realClock } from "../../../kit-obsidian/clock";
-import { CLI_DEADLINE_MS, CliActionError, cliCount, cliLimit, cliShown, cliStateText, cliWithDeadline, type CliOutcome, type CliParamSpec } from "../../../code-kit/cli-contract";
+import { CLI_DEADLINE_MS, CliActionError, cliCount, cliLimit, cliRequiredParam, cliShown, cliStateText, cliTextParam, cliWithDeadline, type CliOutcome, type CliParamSpec } from "../../../code-kit/cli-contract";
 import { MemorySecretStore } from "../../../code-kit/secrets";
 import { errorMessage } from "../../../code-kit/error-message";
 import { redactKeys, redactKeysInValue, redactUrlCredentials } from "../../../code-kit/redact";
@@ -62,10 +62,8 @@ function tracked(host: SideloaderController, id: string): ManagedPlugin {
 /** `id=` als wahlfreier Parameter: fehlt er, gilt jedes verfolgte Plugin. Ein leerer Wert kommt durch die Prüfung des Vertrags und wird hier
  *  abgelehnt, sonst bliebe er still ohne Wirkung. */
 function chosen(host: SideloaderController, call: CliCall): ManagedPlugin[] {
-  const id = call.values.id;
-  if (id === undefined) return [...host.settings.plugins];
-  if (id.trim() === "") throw new CliActionError("usage", 'parameter "id" is empty', `Leave it out to take every tracked plugin. ${LIST_HINT}`);
-  return [tracked(host, id)];
+  const id = cliTextParam(call.values, "id", { hint: `Leave it out to take every tracked plugin. ${LIST_HINT}` });
+  return id === undefined ? [...host.settings.plugins] : [tracked(host, id)];
 }
 
 /** Wen ein Aufruf fragt: die Adressen (für die Schwärzung der Tokens ihrer Hosts) und der Name in der Fehlermeldung. */
@@ -331,15 +329,13 @@ async function previewUpdate(host: SideloaderController, call: CliCall): Promise
 const oneLine = (text: string, keys: readonly string[]): string => excerpt(redactKeys(text, keys).replace(/\s+/g, " "), TEXT_LIMIT);
 
 async function previewInstall(host: SideloaderController, call: CliCall): Promise<CliOutcome> {
-  const url = (call.values.url ?? "").trim();
-  if (url === "") throw new CliActionError("usage", 'parameter "url" is empty');
+  const url = cliRequiredParam(call.values, "url");
   const parsed = parseRepoUrl(url);
   // Die Eingabe steht nie in einer Antwort: sie kann Benutzer und Passwort tragen.
   const notARepository = (): CliActionError =>
     new CliActionError("usage", 'parameter "url" is no repository address', "Give an http(s) address with owner and repository, such as https://host/owner/repo.");
   if (!parsed) throw notARepository();
-  const expected = call.values.id;
-  if (expected !== undefined && expected.trim() === "") throw new CliActionError("usage", 'parameter "id" is empty', "Leave it out to accept any plugin id.");
+  const expected = cliTextParam(call.values, "id", { hint: "Leave it out to accept any plugin id." });
   const insecure = parsed.baseUrl.startsWith("http:");
   const asked: Asked = { addresses: [parsed.baseUrl], what: `${parsed.baseUrl}/${parsed.owner}/${parsed.repo}` };
 
@@ -351,7 +347,7 @@ async function previewInstall(host: SideloaderController, call: CliCall): Promis
     // Bei GitLab zählt jedes Pfad-Segment (Untergruppen): Adresse der erkannten Quelle nennen, nicht die gekürzte Eingabe.
     const repository = repositoryUrl(ref) ?? asked.what;
     asked.what = repository;
-    const { fetched, idChanged, checksumMismatch, known, overwrites, replaced } = await inspectInstall(ctx, ref, expected);
+    const { fetched, idChanged, checksumMismatch, known, overwrites, replaced, sourceChanged } = await inspectInstall(ctx, ref, expected);
     const disk = await readDiskState(adapterFilePort(ctx.app), ctx.app.vault.configDir, fetched.manifest.id);
     const id = fetched.manifest.id;
     const version = fetched.manifest.version;
@@ -361,6 +357,7 @@ async function previewInstall(host: SideloaderController, call: CliCall): Promis
     const asks = refusal !== null ? [] : [
       ...(insecure ? ["unencrypted source"] : []),
       ...(overwrites ? ["overwrite an untracked plugin folder"] : []),
+      ...(sourceChanged ? ["take over a tracked plugin from another source"] : []),
       ...(replaced ? ["release exchanged under the same version"] : []),
       "install",
     ];
