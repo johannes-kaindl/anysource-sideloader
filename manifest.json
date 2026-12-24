@@ -3,7 +3,7 @@
   "name": "AnySource Sideloader",
   "version": "0.16.0",
   "minAppVersion": "1.16.2",
-  "description": "Install and update plugins from any git forge (GitHub, Forgejo, Gitea, raw URLs) with subscribable catalogs.",
+  "description": "Install and update plugins from any git forge (GitHub, GitLab, Forgejo, Gitea, raw URLs) with subscribable catalogs.",
   "author": "Johannes Kaindl",
   "authorUrl": "https://github.com/johannes-kaindl",
   "isDesktopOnly": false

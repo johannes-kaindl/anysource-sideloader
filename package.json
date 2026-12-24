@@ -1,7 +1,7 @@
 {
   "name": "anysource-sideloader",
   "version": "0.16.0",
-  "description": "Install and update Obsidian plugins from any git forge - GitHub, Forgejo, Gitea, or raw URLs. Includes subscribable plugin catalogs.",
+  "description": "Install and update Obsidian plugins from any git forge - GitHub, GitLab, Forgejo, Gitea, or raw URLs. Includes subscribable plugin catalogs.",
   "type": "module",
   "scripts": {
     "dev": "node esbuild.config.mjs",

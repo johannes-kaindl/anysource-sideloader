@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- The install and update dialogs say so when the plugin asks for a newer Obsidian than yours, or is marked as desktop only and you are on a phone or tablet.
+
+### Fixed
+
+- On a phone or tablet, a used-up request limit has its own message instead of the one about the withheld token, and a sign-in page in place of an answer now leads to the message about the withheld token.
+
 ## [0.16.0] — 2026-12-24
 
 

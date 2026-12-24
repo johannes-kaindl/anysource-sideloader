@@ -30,6 +30,12 @@ summary: "If none of this matches, open an issue at and include the exact messag
 
 **Fix:** use a desktop, or switch on **Send the token without redirect protection** for that host in the **Connection** section and type “Yes”. It ends by itself after the time you chose. Keep the token entry: it syncs, and your desktop needs it. Public projects work on a phone without any change.
 
+### "… allows no more requests without an access token for now …"
+
+**Cause:** on a phone or tablet the request went out without your token (see the entry above), and the forge limits how many requests it answers without one. GitHub allows 60 per hour and address, shared by everyone on the same network.
+
+**Fix:** try again later, or use a desktop, where the token is sent. You can also allow the token on this device for a limited time, as described above.
+
 ### "Could not detect a supported source (GitHub, GitLab, Forgejo/Gitea, or a raw file URL) from this address."
 
 **Cause:** the address is not the front page of a repository, or the forge could not be recognised. Links to a release, a tag or a single file do not work; neither does an address with a typo in the host.
@@ -63,6 +69,18 @@ summary: "If none of this matches, open an issue at and include the exact messag
 **Cause:** the release has no `checksums.sha256`. Nothing is wrong with the download; the plugin just has nothing to compare it against.
 
 **Fix:** decide whether you trust the source. If you do, confirm; if not, cancel. What checksums prove and what they do not is in [the security model](../explanation/security-model.md).
+
+### The confirmation dialog says "This version asks for Obsidian … or newer"
+
+**Cause:** the plugin's `manifest.json` names a minimum Obsidian version above the one you are running.
+
+**Fix:** update Obsidian first, or cancel. You can install the plugin anyway, but it may not load until you have updated.
+
+### The confirmation dialog says "This plugin is marked as desktop only"
+
+**Cause:** you are on a phone or tablet, and the plugin's `manifest.json` says it needs the desktop app.
+
+**Fix:** install it on a desktop. Installing it here does no harm, but it may not load.
 
 ### The confirmation dialog warns that a plugin "has changed since you installed it"
 
