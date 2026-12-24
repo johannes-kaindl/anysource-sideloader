@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+
+
 ### Changed
 
 - On phones and tablets no access token is sent any more (GitHub, Forgejo, Gitea, GitLab and private catalogs; public sources keep working), unless you allow it per host for 1 hour, 24 hours or 7 days under Settings → Connection by typing “Yes”.
