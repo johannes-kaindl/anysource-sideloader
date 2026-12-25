@@ -17,7 +17,7 @@
         "num",
         "sha256",
         "i18n",
-        "safe-markdown",
+        { "name": "safe-markdown", "ref": "0.148.1" },
         "secrets",
         "is-record",
         "error-message",

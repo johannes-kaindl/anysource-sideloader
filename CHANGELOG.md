@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+
+- Release notes are cleaned more thoroughly before they are shown.
+
+### Known limits
+
+- Some indented lines and double colons (`a::b`) in the shown release notes carry an invisible character (U+2060). It is copied along with the text, so remove it before you run a command copied from there.
+
 ## [0.17.0] — 2026-12-25
 
 ### Added
