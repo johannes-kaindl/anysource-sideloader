@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.3, src/apps/anysource-sideloader/obsidian/http.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.168.0, src/apps/anysource-sideloader/obsidian/http.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** `HttpPort` des Kerns über das Kit: `requestWithTimeout` statt rohem `requestUrl`, damit ein stockender Download nicht ewig hängt und Fehlertexte ohne Token ankommen. Ein Status außerhalb 2xx ist eine Antwort (der Kern liest den Status), Netzfehler und Frist werfen. */
 import { Platform } from "obsidian";
 import { createSafeRedirectRequest, hasCredentials } from "../../../kit-obsidian/safe-redirect-request";
@@ -27,6 +27,13 @@ function translated(res: RequestFailure): Error {
   }
 }
 
+/** Eine Anmelde- oder Fehlerseite statt der erwarteten Datei: was hier geladen wird (JSON, Skript, CSS, Prüfsummen), beginnt nie mit `<`. */
+const isWebPage = (text: string): boolean => /^\s*</.test(text);
+
+/** GitHub meldet die Ratenbegrenzung mit 403 und `x-ratelimit-remaining: 0`, andere mit 429. Die Schreibweise der Kopfzeile hängt vom System ab. */
+const isRateLimited = (status: number, headers: Record<string, string>): boolean =>
+  status === 429 || (status === 403 && Object.entries(headers).some(([name, value]) => name.toLowerCase() === "x-ratelimit-remaining" && value.trim() === "0"));
+
 export function obsidianHttp({ insecureHosts, mobileConsent, ...opts }: Pick<RequestWithTimeoutOptions, "request" | "timers"> & {
   /** Hosts (`host:port`), an die der Nutzer den Token auch über unverschlüsseltes http schicken lässt. */
   insecureHosts?: () => readonly string[];
@@ -54,8 +61,11 @@ export function obsidianHttp({ insecureHosts, mobileConsent, ...opts }: Pick<Req
       } else if (!mayCarryCredentials(req.url, allowsInsecureHttp(req.url, insecureHosts?.() ?? []))) throw appError("errors.insecureToken", host);
     }
     const res = await requestWithTimeout({ url: req.url, method: req.method ?? "GET", headers }, { ...opts, request, timeoutMs: HTTP_TIMEOUT_MS });
-    // So lehnt eine Forge ab, was ohne Token nicht zu sehen ist.
-    if (withheld !== null && !res.ok && res.kind === "http" && [401, 403, 404].includes(res.status)) throw appError("errors.tokenMobile", withheld);
+    if (withheld !== null && (res.ok || res.kind === "http")) {
+      if (isRateLimited(res.status, res.headers)) throw appError("errors.rateLimited", withheld);
+      // So lehnt eine Forge ab, was ohne Token nicht zu sehen ist; manche schickt statt eines Fehlers ihre Anmeldeseite mit 200.
+      if (res.ok ? isWebPage(res.text) : [401, 403, 404].includes(res.status)) throw appError("errors.tokenMobile", withheld);
+    }
     if (res.ok) return { status: res.status, text: res.text, arrayBuffer: res.arrayBuffer };
     if (res.kind === "http") return { status: res.status, text: res.text, arrayBuffer: new ArrayBuffer(0) };
     throw translated(res);

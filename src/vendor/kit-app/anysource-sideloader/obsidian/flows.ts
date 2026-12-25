@@ -1,8 +1,8 @@
-// vendored from obsidian-kit@0.164.3, src/apps/anysource-sideloader/obsidian/flows.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.168.0, src/apps/anysource-sideloader/obsidian/flows.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Anwendungsfaelle (Task-13-Brief): View und Commands rufen ausschliesslich diese
 // Funktionen auf. Kein View-/Panel-DOM-Code hier — nur Confirm-Dialoge (Kit) und Notice
 // duerfen UI anfassen, alles andere ist reine Ablauflogik ueber core/*.
-import { Notice, type App } from "obsidian";
+import { apiVersion, Notice, Platform, type App } from "obsidian";
 import { confirmAction } from "../../../kit-obsidian/confirm";
 import { promptText } from "../../../kit-obsidian/prompt-text";
 import { detectForge, fetchLatestRelease, fetchPluginFiles, fetchReleasesSince, type FetchedPlugin } from "../core/source";
@@ -93,22 +93,26 @@ function sourceLine(ref: RepoRef): string {
   return t("confirm.sourceLine", sourceUrl(ref));
 }
 
+/** Warum das Plugin hier vielleicht nicht lädt, laut seinem Manifest. Nur ein Hinweis: installieren darf man trotzdem, etwa vor dem eigenen Obsidian-Update. */
+function compatibilityLines(manifest: FetchedPlugin["manifest"]): string[] {
+  const lines: string[] = [];
+  const min = manifest.minAppVersion ?? "";
+  // Fremder Text: nur eine echte Versionsnummer wird verglichen und genannt.
+  if (/^\d+(\.\d+){0,3}$/.test(min) && compareVersions(min, apiVersion) > 0) lines.push(t("confirm.needsNewerApp", min, apiVersion));
+  if (manifest.isDesktopOnly === true && !Platform.isDesktopApp) lines.push(t("confirm.desktopOnly"));
+  return lines;
+}
+
 async function confirmChecksumAwareInstall(
   ctx: FlowContext,
-  opts: {
-    title: string;
-    confirmLabel: string;
-    id: string;
-    ref: RepoRef;
-    version: string;
-    notes: string;
-    checksums: FetchedPlugin["checksums"];
-  },
+  opts: { title: string; confirmLabel: string; ref: RepoRef; fetched: FetchedPlugin },
 ): Promise<boolean> {
-  const message = [sourceLine(opts.ref), t("confirm.idLine", opts.id), t("confirm.versionLine", opts.version)];
-  const notes = excerpt(opts.notes);
+  const { manifest, release, checksums } = opts.fetched;
+  const message = [sourceLine(opts.ref), t("confirm.idLine", manifest.id), t("confirm.versionLine", manifest.version)];
+  const notes = excerpt(release.notes);
   if (notes) message.push(notes);
-  if (opts.checksums === "absent") message.push(t("confirm.checksumAbsent"));
+  message.push(...compatibilityLines(manifest));
+  if (checksums === "absent") message.push(t("confirm.checksumAbsent"));
   return confirmAction(ctx.app, {
     title: opts.title,
     message,
@@ -280,11 +284,8 @@ export async function installFromUrl(ctx: FlowContext, url: string, expectedId?:
   const confirmed = await confirmChecksumAwareInstall(ctx, {
     title: t("confirm.installTitle", fetched.manifest.name),
     confirmLabel: t("confirm.install"),
-    id: fetched.manifest.id,
     ref,
-    version: fetched.manifest.version,
-    notes: fetched.release.notes,
-    checksums: fetched.checksums,
+    fetched,
   });
   if (!confirmed) return;
 
@@ -446,11 +447,8 @@ export async function applyUpdate(ctx: FlowContext, id: string): Promise<void> {
   const confirmed = await confirmChecksumAwareInstall(ctx, {
     title: t("confirm.updateTitle", fetched.manifest.name, plugin.installedVersion, fetched.manifest.version),
     confirmLabel: t("confirm.update"),
-    id: fetched.manifest.id,
     ref: plugin.ref,
-    version: fetched.manifest.version,
-    notes: fetched.release.notes,
-    checksums: fetched.checksums,
+    fetched,
   });
   if (!confirmed) return;
 

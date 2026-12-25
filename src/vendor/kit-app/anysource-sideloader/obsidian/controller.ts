@@ -1,9 +1,10 @@
-// vendored from obsidian-kit@0.164.3, src/apps/anysource-sideloader/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.168.0, src/apps/anysource-sideloader/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Zustand und Verdrahtung der App: Einstellungen, Schlüsselbund, HTTP-Port, Befehle, Einstellungs-Tab und Startprüfung. Aus anysource-sideloader@0.7.0 `src/main.ts` gehoben (Welle 41). */
 import { Notice, type Plugin } from "obsidian";
 import { openPluginSettings } from "../../../kit-obsidian/plugin-settings";
 import { obsidianSecretStore, secretStorageAvailable } from "../../../kit-obsidian/secrets";
-import { adoptLinkedSecret, ensureVaultSalt, secretIdForHost } from "../../../kit-obsidian/secret-link";
+import { settingsFile, settingsUnread } from "../../../kit-obsidian/external-settings";
+import { adoptLinkedSecret, ensureVaultSalt, secretIdForHost, vaultSaltMemory } from "../../../kit-obsidian/secret-link";
 import type { CliRegistration } from "../../../kit-obsidian/cli-actions";
 import { installUpdateOnShow } from "../../../kit-obsidian/settings_walker";
 import { MemorySecretStore, type SecretStore } from "../../../code-kit/secrets";
@@ -41,10 +42,10 @@ export class SideloaderController implements SettingsHost {
     this.keychain = secretStorageAvailable(plugin.app) ? obsidianSecretStore(plugin.app) : null;
     this.secretStore = this.keychain ?? new MemorySecretStore();
     // Vault-Salz vor der ersten Kennung, gespeichert BEVOR eine daraus entsteht (sonst wäre der Eintrag beim nächsten Start verwaist).
-    const salt = ensureVaultSalt(this.settings.vaultSalt);
+    const salt = ensureVaultSalt(this.settings.vaultSalt, vaultSaltMemory(plugin.app, HOST_SECRET_PREFIX, settingsFile(plugin)));
     this.settings.vaultSalt = salt.salt;
     if (salt.changed) await this.saveSettings();
-    await this.adoptHostSecrets();
+    await this.adoptHostSecrets(salt.restored);
     this.settingsTab = new SideloaderSettingTab(plugin.app, this);
     plugin.addSettingTab(this.settingsTab);
     // Der Tab zeigt den Stand der Platte (installierte Plugins). Beim erneuten Zeigen liest Obsidian die Zeilenliste nicht von
@@ -69,7 +70,9 @@ export class SideloaderController implements SettingsHost {
   async reloadSettings(data: Record<string, unknown>): Promise<void> {
     const next = loadSettings(data);
     // Das Salz bleibt, wenn die fremde Datei keins trägt: daran hängen die Kennungen im Schlüsselbund.
-    next.vaultSalt = ensureVaultSalt(next.vaultSalt || this.settings.vaultSalt).salt;
+    const without = next.vaultSalt === "";
+    const salt = ensureVaultSalt(next.vaultSalt || this.settings.vaultSalt, vaultSaltMemory(this.plugin.app, HOST_SECRET_PREFIX, settingsFile(this.plugin)));
+    next.vaultSalt = salt.salt;
     // Bringt die fremde Datei ein anderes Salz mit, liegt der Wert dieses Geräts noch unter der bisherigen Kennung: als `previous` mitgeben.
     if (next.vaultSalt !== this.settings.vaultSalt) {
       for (const [host, id] of Object.entries(this.settings.hostSecrets)) {
@@ -80,7 +83,7 @@ export class SideloaderController implements SettingsHost {
     const consent = tokenConsent(this.plugin.app);
     for (const host of Object.keys(this.settings.hostSecrets)) if (next.hostSecrets[host] === undefined) consent.revoke(host);
     Object.assign(this.settings, next);
-    await this.adoptHostSecrets();
+    await this.adoptHostSecrets(without || salt.restored);
     this.redrawSettings();
   }
 
@@ -91,14 +94,14 @@ export class SideloaderController implements SettingsHost {
 
   /** Legt den Wert eines früher ausgewählten Schlüsselbund-Eintrags unter die feste Kennung je Host. Gelöscht wird nichts; liegt dort ein
    *  anderer Wert, bleibt die Verknüpfung und ein Hinweis erscheint, je Host einmal. */
-  private async adoptHostSecrets(): Promise<void> {
+  private async adoptHostSecrets(restored: boolean): Promise<void> {
     const ids = { ...this.settings.hostSecrets };
     const before = { ...this.settings.hostSecretsBefore };
     const notified = new Set(this.settings.secretConflictsNotified);
     let changed = false;
     for (const [host, linked] of Object.entries(ids)) {
       if (host.trim() === "") continue;
-      const r = adoptLinkedSecret(this.keychain, { linked, fixed: secretIdForHost(HOST_SECRET_PREFIX, host, this.settings.vaultSalt), previous: before[host] ?? "" });
+      const r = adoptLinkedSecret(this.keychain, { linked, fixed: secretIdForHost(HOST_SECRET_PREFIX, host, this.settings.vaultSalt), previous: before[host] ?? "", restored });
       if (r.state === "conflict" && !notified.has(host)) {
         new Notice(t("notices.secretConflict", host), 10000);
         notified.add(host);
@@ -176,6 +179,8 @@ export class SideloaderController implements SettingsHost {
   }
 
   private async runStartupCheck(): Promise<void> {
+    // data.json war nicht lesbar: hier ist keine Quelle bekannt, und das Ergebnis würde sie überschreiben.
+    if (settingsUnread(this.plugin)) return;
     const { results, errors } = await checkAllUpdates(this.flowContext());
     this.settingsTab?.aktualisieren();
     // n === 0: bewusst still, keine Notice bei jedem Start.

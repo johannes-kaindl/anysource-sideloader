@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.3, src/apps/anysource-sideloader/obsidian/consent.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.168.0, src/apps/anysource-sideloader/obsidian/consent.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Mobil folgt `requestUrl` Weiterleitungen selbst und kann den Zugriffstoken an einen fremden Host mitnehmen. Ohne Einwilligung geht dort
  * kein Token hinaus. Der Nutzer kann sie je Host befristet erteilen: Dauer wählen, „Yes“ oder „Ja“ tippen. Die Einwilligung liegt je Gerät

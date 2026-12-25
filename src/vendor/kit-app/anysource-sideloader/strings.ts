@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.3, src/apps/anysource-sideloader/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.168.0, src/apps/anysource-sideloader/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { defineStrings, t as kitT } from "../../code-kit/i18n";
 
 /**
@@ -35,6 +35,7 @@ export const ANYSOURCE_SIDELOADER_STRINGS_EN = {
   "settings.insecureHttpDesc": "Warning: the token then travels unencrypted over http, and anyone on the network can read it. Only for a server in your own home network. Addresses on this computer work without it.",
   "errors.insecureToken": "The token for {0} was not sent over unencrypted http. If this is a server in your own home network, turn on “Allow unencrypted on the home network” for this host under Settings → AnySource Sideloader → Connection.",
   "errors.tokenMobile": "The access token for {0} was not sent: on mobile, the system follows redirects itself and could hand it to another host, and without it the server refused the request. Use the desktop app, or allow it for a limited time on this device under Settings → AnySource Sideloader → Connection.",
+  "errors.rateLimited": "{0} allows no more requests without an access token for now. Try again later. The token was not sent because on mobile the system follows redirects itself; you can allow it for a limited time on this device under Settings → AnySource Sideloader → Connection.",
   "errors.noSafeTransport": "The request carries an access token and this app cannot protect it on a redirect, so it was not sent",
   "errors.redirectDowngrade": "The server redirected from https to unencrypted http, so the request was stopped",
   "errors.redirectLoop": "The server redirected more than {0} times, so the request was stopped",
@@ -100,7 +101,7 @@ export const ANYSOURCE_SIDELOADER_STRINGS_EN = {
   "notices.installed": "Installed {0} {1}.",
   "notices.updated": "Updated {0} to {1}.",
   "notices.checksumMismatch": "Checksum mismatch — installation aborted.",
-  "notices.secretConflict": "AnySource Sideloader: enter the access token for {0} again in the settings. The keychain already holds a different value under the plugin's own entry, so the entry you picked earlier stays in use.",
+  "notices.secretConflict": "AnySource Sideloader: two different access tokens for {0} are stored in the keychain. Nothing was overwritten; enter the token again in the settings.",
   "notices.invalidSource": "Could not detect a supported source (GitHub, GitLab, Forgejo/Gitea, or a raw file URL) from this address.",
   "notices.checkFailed": "Update check for \"{0}\" failed: {1}",
   "notices.checkFailedMany": "{0} update checks failed (first: \"{1}\" — {2})",
@@ -114,6 +115,8 @@ export const ANYSOURCE_SIDELOADER_STRINGS_EN = {
   "confirm.installTitle": "Install {0}?",
   "confirm.updateTitle": "Update {0} {1} → {2}?",
   "confirm.checksumAbsent": "This release carries no checksum file; the download cannot be verified.",
+  "confirm.needsNewerApp": "This version asks for Obsidian {0} or newer. You are running {1}, so it may not load.",
+  "confirm.desktopOnly": "This plugin is marked as desktop only, so it may not load on this device.",
   "confirm.httpSource": "This source uses plain HTTP; the download is not encrypted in transit.",
   "confirm.idChanged": "The source now serves a plugin with id \"{1}\" instead of \"{0}\". This would overwrite a different plugin — aborted.",
   "confirm.install": "Install",
@@ -191,6 +194,7 @@ export const ANYSOURCE_SIDELOADER_STRINGS_DE: Record<StringKey, string> = {
   "settings.insecureHttpDesc": "Warnung: Der Token geht dann unverschlüsselt über http, jeder im selben Netz kann ihn mitlesen. Nur für einen Server im eigenen Heimnetz. Adressen auf diesem Rechner gehen auch ohne.",
   "errors.insecureToken": "Der Token für {0} wurde nicht unverschlüsselt über http geschickt. Ist das ein Server im eigenen Heimnetz, schalte unter Einstellungen → AnySource Sideloader → Verbindung bei diesem Host „Unverschlüsselt im Heimnetz erlauben“ ein.",
   "errors.tokenMobile": "Der Token für {0} wurde nicht geschickt: Mobil folgt das System Weiterleitungen selbst und könnte ihn an einen anderen Host mitgeben, und ohne ihn hat der Server die Anfrage abgelehnt. Nimm die Desktop-App, oder erlaube es befristet auf diesem Gerät unter Einstellungen → AnySource Sideloader → Verbindung.",
+  "errors.rateLimited": "{0} lässt vorerst keine weiteren Anfragen ohne Token zu. Versuch es später noch einmal. Der Token wurde nicht geschickt, weil mobil das System Weiterleitungen selbst folgt; du kannst ihn befristet auf diesem Gerät erlauben unter Einstellungen → AnySource Sideloader → Verbindung.",
   "errors.noSafeTransport": "Die Anfrage trägt einen Token, und diese App kann ihn bei einer Weiterleitung nicht schützen, deshalb ging sie nicht hinaus",
   "errors.redirectDowngrade": "Der Server leitete von https auf unverschlüsseltes http weiter, deshalb wurde die Anfrage abgebrochen",
   "errors.redirectLoop": "Der Server leitete mehr als {0}-mal weiter, deshalb wurde die Anfrage abgebrochen",
@@ -256,7 +260,7 @@ export const ANYSOURCE_SIDELOADER_STRINGS_DE: Record<StringKey, string> = {
   "notices.installed": "{0} {1} installiert.",
   "notices.updated": "{0} auf {1} aktualisiert.",
   "notices.checksumMismatch": "Prüfsumme stimmt nicht überein — Installation abgebrochen.",
-  "notices.secretConflict": "AnySource Sideloader: Gib den Zugriffstoken für {0} in den Einstellungen neu ein. Im Schlüsselbund steht unter dem eigenen Eintrag des Plugins schon ein anderer Wert, deshalb gilt weiter der früher ausgewählte.",
+  "notices.secretConflict": "AnySource Sideloader: Für {0} liegen im Schlüsselbund zwei verschiedene Zugriffstoken. Nichts wurde überschrieben; gib den Token in den Einstellungen neu ein.",
   "notices.invalidSource": "Aus dieser Adresse ließ sich keine unterstützte Quelle erkennen (GitHub, GitLab, Forgejo/Gitea oder eine rohe Datei-URL).",
   "notices.checkFailed": "Update-Prüfung für „{0}“ fehlgeschlagen: {1}",
   "notices.checkFailedMany": "{0} Update-Prüfungen fehlgeschlagen (erste: „{1}“ — {2})",
@@ -270,6 +274,8 @@ export const ANYSOURCE_SIDELOADER_STRINGS_DE: Record<StringKey, string> = {
   "confirm.installTitle": "{0} installieren?",
   "confirm.updateTitle": "{0} {1} → {2} aktualisieren?",
   "confirm.checksumAbsent": "Dieses Release enthält keine Prüfsummen-Datei; der Download lässt sich nicht verifizieren.",
+  "confirm.needsNewerApp": "Diese Version verlangt Obsidian {0} oder neuer. Bei dir läuft {1}, sie lädt deshalb vielleicht nicht.",
+  "confirm.desktopOnly": "Dieses Plugin ist nur für den Desktop gedacht und lädt auf diesem Gerät vielleicht nicht.",
   "confirm.httpSource": "Diese Quelle nutzt unverschlüsseltes HTTP; der Download ist unterwegs nicht verschlüsselt.",
   "confirm.idChanged": "Die Quelle liefert jetzt ein Plugin mit der ID „{1}“ statt „{0}“. Das würde ein anderes Plugin überschreiben — abgebrochen.",
   "confirm.install": "Installieren",
