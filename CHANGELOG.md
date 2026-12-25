@@ -10,7 +10,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- If `data.json` is there but cannot be read when Obsidian starts (damaged or half synced), the plugin no longer overwrites it with default settings on its own, and the check on startup is skipped.
+- If a synced settings file arrives while the plugin is saving a change you just made, that change is no longer lost.
+- If a settings file from a version before 0.12.0 arrives from another device while Obsidian is open, a host keeps using the access token of this device. Before, it switched to the keychain entry named in the file, which could hold an old token or none. If the two tokens differ, a notice asks you to enter the token again.
 - On a phone or tablet, a used-up request limit has its own message instead of the one about the withheld token, and a sign-in page in place of an answer now leads to the message about the withheld token.
+
+### Known limits
+
+- If another device still runs a version of the plugin before 0.12.0, this device can end up with an older access token after a start, without a notice, or with an empty token field. Enter the token again, and update the plugin on all devices that share the settings file.
 
 ## [0.16.0] — 2026-12-24
 
