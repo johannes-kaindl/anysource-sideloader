@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.17.0] — 2026-12-25
+
 ### Added
 
 - The install and update dialogs say so when the plugin asks for a newer Obsidian than yours, or is marked as desktop only and you are on a phone or tablet.
