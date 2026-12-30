@@ -20,7 +20,7 @@ Practical consequence: treat adding a source the way you would treat running som
 
 ## What checksum verification proves
 
-When a release carries `checksums.sha256`, every downloaded asset is hashed and compared before anything is written to your vault. A mismatch blocks the install.
+When a release carries `checksums.sha256`, every downloaded asset is hashed and compared before anything is written to your vault. A mismatch blocks the install. A file that the checksum file does not list cannot be checked; the confirmation dialog names it.
 
 This proves **transport integrity**: the bytes you got are the bytes the release says it has. It catches corruption, a truncated download and a mixed-up asset.
 

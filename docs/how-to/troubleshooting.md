@@ -70,6 +70,12 @@ summary: "If none of this matches, open an issue at and include the exact messag
 
 **Fix:** decide whether you trust the source. If you do, confirm; if not, cancel. What checksums prove and what they do not is in [the security model](../explanation/security-model.md).
 
+### The confirmation dialog says "The checksum file of this release does not list these files, so they cannot be verified: …"
+
+**Cause:** the release has a `checksums.sha256`, but it has no line for the files named in the message. The files it does list were checked and match.
+
+**Fix:** if you do not expect this, ask the maintainer of the plugin to add the missing lines. Until then the same decision applies as without a checksum file: confirm only if you trust the source.
+
 ### The confirmation dialog says "This version asks for Obsidian … or newer"
 
 **Cause:** the plugin's `manifest.json` names a minimum Obsidian version above the one you are running.
