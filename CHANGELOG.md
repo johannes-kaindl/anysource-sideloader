@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.17.2] — 2026-12-30
+
 ### Changed
 
 - Each device decides for itself which keychain entry holds the access token of a host. A token stays in use when a settings file from another device or from an earlier version replaces the one here.
