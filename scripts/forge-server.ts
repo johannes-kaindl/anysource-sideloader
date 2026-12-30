@@ -81,6 +81,8 @@ export const REPOS = {
   sumlost: "sumlost",
   /** W48: Prüfsummen in Großbuchstaben (gültiger Hex). */
   sumupper: "sumupper",
+  /** `checksums.sha256` nennt `main.js` und `manifest.json`, `styles.css` nicht. */
+  sumpartial: "sumpartial",
 } as const;
 
 export const OWNER = "smoke";
@@ -138,9 +140,10 @@ function filesFor(version: string): Record<string, string> {
   };
 }
 
-function checksumsFor(version: string, broken: boolean, upper = false): string {
+function checksumsFor(version: string, broken: boolean, upper = false, ohne = ""): string {
   const files = filesFor(version);
   return Object.entries(files)
+    .filter(([name]) => name !== ohne)
     .map(([name, body]) => {
       const hash = broken ? "0".repeat(64) : upper ? sha256(body).toUpperCase() : sha256(body);
       return `${hash}  ${name}`;
@@ -261,7 +264,7 @@ export async function startForge(): Promise<RunningForge> {
   const fileBody = (repo: string, name: string): string | null => {
     if (name === "checksums.sha256") {
       if (repo === REPOS.nosums || repo === REPOS.sumlost) return null;
-      return checksumsFor(version, repo === REPOS.badsum, repo === REPOS.sumupper);
+      return checksumsFor(version, repo === REPOS.badsum, repo === REPOS.sumupper, repo === REPOS.sumpartial ? "styles.css" : "");
     }
     const files = filesFor(version);
     return files[name] ?? null;

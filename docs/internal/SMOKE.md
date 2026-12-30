@@ -30,9 +30,9 @@ Vertrauensdialog und Restricted Mode des frischen Profils bestätigt der Treiber
 
 `STAGING_VAULTS_DIR` muss gesetzt sein (Dach-`AGENTS.md` § Staging-Vaults). Der Smoke bricht ab, wenn er in einem anderen Vault landet als seinem Staging-Vault: gegen einen Arbeitsvault gemessen wäre das Ergebnis unbelegt (dort liegt der Store-Build statt des Repo-Stands).
 
-Weitere Schalter: `--section <key>` (Teillauf: die Soll-Liste schrumpft auf die Sektion, der Abschluss nennt den Teillauf), `--keep` (Testartefakte stehen lassen), `--ohne-netz` (Abschnitt `L` bewusst abwählen).
+Weitere Schalter: `--section <key>` (Teillauf: die Soll-Liste schrumpft auf die Sektion, der Abschluss nennt den Teillauf), `--keep` (Testartefakte stehen lassen), `--ohne-netz` (Abschnitt `L` bewusst abwählen), `--ohne-cli` (W5 bewusst abwählen), `--alt <ordner>` (Build der veröffentlichten Fassung mit `main.js`, `manifest.json`, `styles.css`, für Z3).
 
-Die Bilanz hat vier Zustände (CORE-TEST-19): grün, rot, übersprungen, nichts gemessen. Nenner ist die Soll-Liste `PUNKTE_JE_SEKTION` im Treiber (44 Punkte). Exit 1 bei rot oder nichts gemessen, Exit 2 bei Abbruch.
+Die Bilanz hat vier Zustände (CORE-TEST-19): grün, rot, übersprungen, nichts gemessen. Nenner ist die Soll-Liste `PUNKTE_JE_SEKTION` im Treiber (57 Punkte). Exit 1 bei rot oder nichts gemessen, Exit 2 bei Abbruch.
 
 ## Die Gegenstelle ist lokal — und warum
 
@@ -193,6 +193,20 @@ F2 ist eine **Messung, kein Soll/Ist**: beide Ausgänge sind zulässige Antworte
 Beide Redirect-Codes werden **einzeln** gemessen, und das ist kein Übereifer: 303 schreibt die Methode auf GET um, 302 nicht — aus dem einen folgt für den anderen nichts. Forgejo schickt auf dem Raw-Pfad 303, GitHub auf Release-Assets 302, und die offene Frage aus `forge/github.ts::assetRequest` hängt am **302**. Aus einer 303-Messung darauf zu schließen hieße, den Nachbarzweig zu belegen statt den Fall.
 
 **Gemessen 2026-09-01 (Obsidian 1.13.7): beide Codes reichen den Header weiter** — 4/4 Zugriffe auf den fremden Host trugen `Authorization`. Referenzwert zum Vergleich: node-`fetch` reicht ihn gegen dieselbe Gegenstelle **nicht** weiter (0 von 4). Das Weiterreichen ist also eine Eigenschaft von `requestUrl`, nicht des Testaufbaus.
+
+### Z — Host entfernen, Prüfsummen-Datei, Übernahme (`--section zugang`)
+
+| | Was gemessen wird |
+|---|---|
+| Z1 | „Host entfernen“: die Rückfrage nennt das Löschen des gespeicherten Tokens, danach ist der Schlüsselbund-Eintrag leer und kein Eintrag trägt mehr den Wert |
+| Z2 | Die Prüfsummen-Datei des Release nennt `styles.css` nicht: der Install-Dialog nennt die Datei |
+| Z3 | Übernahme: Token je Host mit der veröffentlichten Fassung eingegeben, dann der neue Build im selben Profil und Vault, ein Abruf sendet je Host seinen Token ohne neue Eingabe |
+
+Z1 und Z3 schreiben erfundene Werte in den Schlüsselbund des Wegwerf-Profils und räumen sie danach weg.
+
+Z3 braucht `--alt <ordner>`, sonst ist er übersprungen. Den Ordner stellt ein Build der veröffentlichten Fassung außerhalb der Repos her (`git archive <tag>` in ein leeres Verzeichnis, `node_modules` kopieren, `npm run build`). Der Treiber tauscht die drei Dateien im Staging-Vault, lädt das Plugin neu und legt den neuen Build auch nach einem Abbruch zurück. Z3 misst gegen eine eigene zweite Gegenstelle, damit die Hosts für den neuen Build unbekannt sind.
+
+Gegenprobe: dieselben Punkte gegen den Build der veröffentlichten Fassung (Treiber mit diesem Ordner als Arbeitsverzeichnis, ohne `--alt`) müssen bei Z1 und Z2 rot sein.
 
 ### L — echte Forge (netzabhängig, darf fehlen)
 

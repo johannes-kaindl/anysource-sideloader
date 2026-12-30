@@ -30,6 +30,13 @@
  * Weitere Läufe (als `SMOKE_ARGS`):
  *   --section transport --keep
  *   --ohne-netz   # Abschnitt L bewusst abwählen
+ *   --ohne-cli    # W5 (CLI-Handler) bewusst abwählen
+ *   --alt <ordner>  # Ordner mit dem Build der veröffentlichten Fassung (main.js, manifest.json, styles.css), für Z3
+ *
+ * Abschnitt `Z` (`--section zugang`): Z1 entfernt einen Host über den Papierkorb und liest danach den Schlüsselbund des
+ * Profils; Z2 liest den Install-Dialog eines Release, dessen Prüfsummen-Datei eine Datei nicht nennt; Z3 ist die Übernahme:
+ * veröffentlichte Fassung in denselben Vault, je Host ein erfundener Token über die Einstellungszeile, dann der neue Build
+ * zurück und ein Abruf ohne neue Eingabe. Ohne `--alt` ist Z3 übersprungen.
  *
  * Besonderheiten dieses Treibers (aus dem früheren Rezept übernommen):
  *   Setup (`--setup`): Staging-Vault aus fixtures/vault/
@@ -47,7 +54,7 @@
  * DOM der Ansicht leer und man debuggt ein Phantom (CORE-TEST-02).
  */
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 // Die CDP-Brücke liegt seit 2026-08-16 zentral im Dach (tools/obsidian-cdp/) und wird
@@ -162,6 +169,11 @@ const PUNKTE_JE_SEKTION = {
     "W4 Prüfsummen in Großbuchstaben werden angenommen",
     "W6 zweite Quelle mit bekannter id warnt vor dem Quellentausch; Abbrechen ändert nichts",
     "W5 CLI outdated, release-notes, preview-update laufen gegen die Dummy-Forge",
+  ],
+  zugang: [
+    "Z1 „Host entfernen“: die Rückfrage nennt das Löschen des gespeicherten Tokens, danach ist der Schlüsselbund-Eintrag leer",
+    "Z2 Prüfsummen-Datei ohne Zeile für eine Datei: der Install-Dialog nennt die Datei",
+    "Z3 Token je Host aus der veröffentlichten Fassung: die neue Fassung sendet ihn ohne neue Eingabe",
   ],
   live: [
     "L1 Gitea-API der echten Forge antwortet in erwarteter Form",
@@ -491,6 +503,10 @@ interface Verbindung {
   vault: string;
   /** `--ohne-netz`: Abschnitt L bewusst abgewählt (dann „übersprungen“); ohne Flag und ohne Netz ist er „nichts gemessen“. */
   ohneNetz: boolean;
+  /** `--ohne-cli`: W5 bewusst abgewählt. */
+  ohneCli: boolean;
+  /** `--alt`: Build-Ordner der veröffentlichten Fassung für Z3. */
+  alt: string | undefined;
 }
 
 /**
@@ -2140,7 +2156,7 @@ const SECTIONS: Section[] = [
   {
     key: "w48",
     title: "W — W48 b-klein: Token-Weiterleitung, Aktivieren nach Erstinstallation, Prüfsummen, CLI",
-    run: async (cdp, forge, cfg) => {
+    run: async (cdp, forge, cfg, verbindung) => {
       const installViaUrl = async (repo: string, bis: "confirm" | "fertig"): Promise<void> => {
         await closeModals(cdp);
         await clearNotices(cdp);
@@ -2229,39 +2245,43 @@ const SECTIONS: Section[] = [
         `Dialog: ${enableModal ? enableModal.buttons.join("/") : "keiner"} · vor dem Klick geladen: ${vorher} · danach geladen: ${aktiv} · in enabledPlugins: ${inListe}`,
       );
 
-      // W5: CLI gegen die Dummy-Forge (Plugin ist jetzt verfolgt, Forge meldet 1.0.0)
-      // Die Handler nimmt das Plugin beim Laden an (`registerCliHandler`); deshalb wird die Methode der Klasse für ein Neuladen mitgeschnitten.
-      await cdp.evaluate(`
-        const id = ${JSON.stringify(PLUGIN_ID)};
-        const proto = Object.getPrototypeOf(Object.getPrototypeOf(app.plugins.plugins[id]));
-        const orig = proto.registerCliHandler;
-        window.__w48cli = {};
-        proto.registerCliHandler = function (command, description, flags, handler) { window.__w48cli[command] = handler; return orig.call(this, command, description, flags, handler); };
-        try { await app.plugins.disablePlugin(id); await app.plugins.enablePlugin(id); } finally { proto.registerCliHandler = orig; }
-        await new Promise((r) => setTimeout(r, 800));
-        return true;
-      `);
-      const ausKeys = await cdp.evaluate<string>(`return Object.keys(window.__w48cli ?? {}).join(",");`);
-      const cli = async (name: string, params: Record<string, string>): Promise<string> =>
-        cdp.evaluate<string>(`
-          const reg = window.__w48cli ?? {};
-          const key = Object.keys(reg).find((k) => k === ${JSON.stringify(name)} || k.endsWith(":" + ${JSON.stringify(name)}) || k.endsWith("-" + ${JSON.stringify(name)}));
-          if (!key) return "KEIN HANDLER: " + Object.keys(reg).join(",");
-          return String(await reg[key](${JSON.stringify(params)}));
+      if (verbindung.ohneCli) {
+        bilanz.skipped("W5 CLI outdated, release-notes, preview-update laufen gegen die Dummy-Forge", "mit --ohne-cli abgewählt");
+      } else {
+        // W5: CLI gegen die Dummy-Forge (Plugin ist jetzt verfolgt, Forge meldet 1.0.0)
+        // Die Handler nimmt das Plugin beim Laden an (`registerCliHandler`); deshalb wird die Methode der Klasse für ein Neuladen mitgeschnitten.
+        await cdp.evaluate(`
+          const id = ${JSON.stringify(PLUGIN_ID)};
+          const proto = Object.getPrototypeOf(Object.getPrototypeOf(app.plugins.plugins[id]));
+          const orig = proto.registerCliHandler;
+          window.__w48cli = {};
+          proto.registerCliHandler = function (command, description, flags, handler) { window.__w48cli[command] = handler; return orig.call(this, command, description, flags, handler); };
+          try { await app.plugins.disablePlugin(id); await app.plugins.enablePlugin(id); } finally { proto.registerCliHandler = orig; }
+          await new Promise((r) => setTimeout(r, 800));
+          return true;
         `);
-      const tracked = await cdp.evaluate<string>(`return JSON.stringify(app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].controller.settings.plugins.map((p) => p.id));`);
-      const aktuell = await cli("outdated", {});
-      forge.setVersion("1.1.0");
-      const veraltet = await cli("outdated", {});
-      const notes = await cli("release-notes", { id: TARGET_PLUGIN_ID });
-      const vorschau = await cli("preview-update", { id: TARGET_PLUGIN_ID });
-      forge.setVersion("1.0.0");
-      const w5ok = veraltet.includes("1.1.0") && !aktuell.includes("1.1.0") && /1\.1\.0/.test(notes) && /1\.1\.0/.test(vorschau) && !veraltet.startsWith("KEIN HANDLER");
-      check(
-        "W5 CLI outdated, release-notes, preview-update laufen gegen die Dummy-Forge",
-        w5ok,
-        `Handler: ${ausKeys} · verfolgt: ${tracked} · outdated(1.0.0): ${aktuell.replace(/\s+/g, " ").slice(0, 120)} · outdated(1.1.0): ${veraltet.replace(/\s+/g, " ").slice(0, 160)} · notes: ${notes.replace(/\s+/g, " ").slice(0, 120)} · preview: ${vorschau.replace(/\s+/g, " ").slice(0, 160)}`,
-      );
+        const ausKeys = await cdp.evaluate<string>(`return Object.keys(window.__w48cli ?? {}).join(",");`);
+        const cli = async (name: string, params: Record<string, string>): Promise<string> =>
+          cdp.evaluate<string>(`
+            const reg = window.__w48cli ?? {};
+            const key = Object.keys(reg).find((k) => k === ${JSON.stringify(name)} || k.endsWith(":" + ${JSON.stringify(name)}) || k.endsWith("-" + ${JSON.stringify(name)}));
+            if (!key) return "KEIN HANDLER: " + Object.keys(reg).join(",");
+            return String(await reg[key](${JSON.stringify(params)}));
+          `);
+        const tracked = await cdp.evaluate<string>(`return JSON.stringify(app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].controller.settings.plugins.map((p) => p.id));`);
+        const aktuell = await cli("outdated", {});
+        forge.setVersion("1.1.0");
+        const veraltet = await cli("outdated", {});
+        const notes = await cli("release-notes", { id: TARGET_PLUGIN_ID });
+        const vorschau = await cli("preview-update", { id: TARGET_PLUGIN_ID });
+        forge.setVersion("1.0.0");
+        const w5ok = veraltet.includes("1.1.0") && !aktuell.includes("1.1.0") && /1\.1\.0/.test(notes) && /1\.1\.0/.test(vorschau) && !veraltet.startsWith("KEIN HANDLER");
+        check(
+          "W5 CLI outdated, release-notes, preview-update laufen gegen die Dummy-Forge",
+          w5ok,
+          `Handler: ${ausKeys} · verfolgt: ${tracked} · outdated(1.0.0): ${aktuell.replace(/\s+/g, " ").slice(0, 120)} · outdated(1.1.0): ${veraltet.replace(/\s+/g, " ").slice(0, 160)} · notes: ${notes.replace(/\s+/g, " ").slice(0, 120)} · preview: ${vorschau.replace(/\s+/g, " ").slice(0, 160)}`,
+        );
+      }
       await removeTargetPlugin(cdp, cfg);
       await writeSettings(cdp, { plugins: [] });
 
@@ -2322,6 +2342,212 @@ const SECTIONS: Section[] = [
     },
   },
 
+  {
+    key: "zugang",
+    title: "Z — Host entfernen, Prüfsummen-Datei mit Lücke, Übernahme aus der veröffentlichten Fassung",
+    run: async (cdp, forge, cfg, verbindung) => {
+      /** Adresse über den Befehl eingeben, bis zum Install-Dialog gehen, dort abbrechen. Liefert den Dialog. */
+      const abrufViaUrl = async (url: string): Promise<ModalInfo | null> => {
+        await closeModals(cdp);
+        await clearNotices(cdp);
+        await cdp.evaluate(`
+          app.commands.executeCommandById(${JSON.stringify(`${PLUGIN_ID}:install-from-url`)});
+          await new Promise((r) => setTimeout(r, 400));
+          const input = [...document.querySelectorAll(".modal-container")].pop()?.querySelector(".modal input");
+          input.value = ${JSON.stringify(url)};
+          input.dispatchEvent(new Event("input", { bubbles: true }));
+          await new Promise((r) => setTimeout(r, 150));
+          return true;
+        `);
+        await clickModalButton(cdp, "Install");
+        let dialog: ModalInfo | null = null;
+        // Vor dem Install-Dialog fragt das Plugin bei http nach; erst der Dialog nennt die Plugin-id.
+        for (let i = 0; i < 4 && dialog === null; i++) {
+          const m = await waitForModal(cdp, "Install", 8_000);
+          if (!m) break;
+          if (m.text.includes(TARGET_PLUGIN_ID)) dialog = m;
+          else await clickModalButton(cdp, "Install");
+        }
+        if (dialog) await clickModalButton(cdp, "Cancel");
+        await closeModals(cdp);
+        return dialog;
+      };
+
+      /** Host und Token über die Einstellungen eingeben, wie von Hand: „Add host“, dann das Feld der Geheimnis-Zeile. */
+      const tokenEingeben = async (stelle: SettingsStelle, host: string, token: string): Promise<boolean> => {
+        const zeile = `[...root.querySelectorAll(".asl-secret-row")].find((z) => z.querySelector(".setting-item-name")?.textContent?.trim() === ${JSON.stringify(host)})`;
+        await stelle.cdp.evaluate(stelle.inRoot(`
+          if (${zeile}) return true;
+          const r = [...root.querySelectorAll(".anysource-sideloader-list-row")]
+            .find((x) => [...x.querySelectorAll("button")].some((b) => b.textContent.trim() === "Add host"));
+          const input = r?.querySelector("input");
+          if (!input) return false;
+          input.value = ${JSON.stringify(host)};
+          input.dispatchEvent(new Event("input", { bubbles: true }));
+          [...r.querySelectorAll("button")].find((b) => b.textContent.trim() === "Add host").click();
+          return true;
+        `));
+        const da = await pollUntil<boolean>(stelle.cdp, stelle.inRoot(`return ${zeile} ? true : null;`), 8_000, 200);
+        if (da !== true) return false;
+        await new Promise((r) => setTimeout(r, 500));
+        await stelle.cdp.evaluate(stelle.inRoot(`
+          const input = ${zeile}?.querySelector("input");
+          if (!input) return false;
+          input.value = ${JSON.stringify(token)};
+          input.dispatchEvent(new Event("input", { bubbles: true }));
+          input.dispatchEvent(new Event("change", { bubbles: true }));
+          return true;
+        `));
+        const gespeichert = await pollUntil<boolean>(cdp, `
+          const id = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].controller.settings.hostSecrets[${JSON.stringify(host)}];
+          return id && app.secretStorage.getSecret(id) === ${JSON.stringify(token)} ? true : null;
+        `, 8_000, 200);
+        return gespeichert === true;
+      };
+
+      /** Beschriftung des Papierkorbs der Token-Zeile: sie unterscheidet die beiden Fassungen am laufenden Code. */
+      const papierkorbText = async (): Promise<string> =>
+        (await mitSettings(cdp, verbindung, (stelle) =>
+          stelle.cdp.evaluate<string>(stelle.inRoot(`
+            return [...root.querySelectorAll(".asl-secret-row [aria-label]")].map((e) => e.getAttribute("aria-label")).find((l) => l.startsWith("Remove this host")) ?? "";
+          `)),
+        )) ?? "";
+
+      /** Jeden Schlüsselbund-Eintrag des Profils mit einem dieser Werte entfernen (die Werte sind erfunden). */
+      const raeumeSchluesselbund = async (werte: string[]): Promise<void> => {
+        await cdp.evaluate(`
+          const werte = ${JSON.stringify(werte)};
+          for (const id of app.secretStorage.listSecrets?.() ?? []) {
+            if (!werte.includes(app.secretStorage.getSecret(id))) continue;
+            if (typeof app.secretStorage.deleteSecret === "function") await app.secretStorage.deleteSecret(id);
+            else await app.secretStorage.setSecret(id, "");
+          }
+          return true;
+        `);
+      };
+
+      await removeTargetPlugin(cdp, cfg);
+      forge.setVersion("1.0.0");
+
+      // ── Z3: Übernahme ────────────────────────────────────────────────────
+      // Zuerst und gegen eine eigene Gegenstelle: neue Ports, also Hosts, die der neue Build in diesem Profil nie gesehen hat.
+      const z3 = "Z3 Token je Host aus der veröffentlichten Fassung: die neue Fassung sendet ihn ohne neue Eingabe";
+      if (verbindung.alt === undefined) {
+        bilanz.skipped(z3, "ohne --alt <Build der veröffentlichten Fassung>");
+      } else {
+        const DATEIEN = ["main.js", "manifest.json", "styles.css"];
+        const basis = await cdp.evaluate<string>(`return app.vault.adapter.basePath;`);
+        const pluginDir = join(basis, cfg, "plugins", PLUGIN_ID);
+        const neu = DATEIEN.map((n) => readFileSync(join(pluginDir, n)));
+        const alt = DATEIEN.map((n) => readFileSync(join(verbindung.alt as string, n)));
+        const tausche = async (inhalte: Buffer[]): Promise<void> => {
+          await cdp.evaluate(`await app.plugins.disablePlugin(${JSON.stringify(PLUGIN_ID)}); return true;`);
+          DATEIEN.forEach((n, i) => { writeFileSync(join(pluginDir, n), inhalte[i] as Buffer); });
+          await cdp.evaluate(`
+            await app.plugins.enablePlugin(${JSON.stringify(PLUGIN_ID)});
+            await new Promise((r) => setTimeout(r, 1500));
+            return true;
+          `);
+        };
+        const zweite = await startForge();
+        const ziele = [
+          { base: zweite.giteaBaseUrl, host: new URL(zweite.giteaBaseUrl).host, token: "zt-erfunden-gitea-4711" },
+          { base: zweite.rawBaseUrl, host: new URL(zweite.rawBaseUrl).host, token: "zt-erfunden-raw-4712" },
+        ];
+        /** Je Host ein Abruf; gemessen wird, welche Köpfe an der Gegenstelle ankamen. */
+        const abrufe = async (): Promise<{ ok: boolean; spur: string }> => {
+          let ok = true;
+          const spur: string[] = [];
+          for (const ziel of ziele) {
+            zweite.clearLog();
+            const dialog = await abrufViaUrl(`${ziel.base}/${OWNER}/${REPOS.target}`);
+            const koepfe = zweite.log().map((e) => e.authorization);
+            const mitToken = koepfe.filter((k) => k !== null && k.endsWith(` ${ziel.token}`)).length;
+            const fremd = koepfe.filter((k) => k !== null && !k.endsWith(` ${ziel.token}`)).length;
+            ok = ok && dialog !== null && mitToken > 0 && fremd === 0;
+            spur.push(`${ziel.host}: Dialog ${dialog !== null}, ${koepfe.length} Anfragen, ${mitToken} mit dem Token dieses Hosts, ${fremd} mit einem anderen`);
+          }
+          return { ok, spur: spur.join("; ") };
+        };
+        try {
+          await writeSettings(cdp, { catalogs: [], plugins: [], hostSecrets: {}, insecureHttpHosts: [] });
+          await tausche(alt);
+          const eingegeben = await mitSettings(cdp, verbindung, async (stelle) => {
+            let ok = true;
+            for (const ziel of ziele) ok = (await tokenEingeben(stelle, ziel.host, ziel.token)) && ok;
+            return ok;
+          });
+          const textAlt = await papierkorbText();
+          const vorher = await abrufe();
+          await tausche(neu);
+          const textNeu = await papierkorbText();
+          const nachher = await abrufe();
+          check(
+            z3,
+            eingegeben === true && textAlt !== "" && textNeu !== "" && textAlt !== textNeu && vorher.ok && nachher.ok,
+            `eingegeben: ${eingegeben} · Papierkorb alt „${textAlt}“ / neu „${textNeu}“ · alt: ${vorher.spur} · neu: ${nachher.spur}`,
+          );
+        } finally {
+          // Der neue Build gehört zurück, auch nach einem Abbruch: sonst misst alles Weitere die alte Fassung.
+          await tausche(neu);
+          await writeSettings(cdp, { hostSecrets: {}, hostSecretsBefore: {}, plugins: [] });
+          await raeumeSchluesselbund(ziele.map((z) => z.token));
+          await zweite.stop();
+        }
+      }
+
+      // ── Z1: Host entfernen ───────────────────────────────────────────────
+      const host = "entfernen.example.test";
+      const token = "zt-erfunden-entfernen-4713";
+      await writeSettings(cdp, { catalogs: [], plugins: [], hostSecrets: {}, insecureHttpHosts: [] });
+      await mitSettings(cdp, verbindung, async (stelle) => {
+        const eingegeben = await tokenEingeben(stelle, host, token);
+        const id = await cdp.evaluate<string>(`return app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].controller.settings.hostSecrets[${JSON.stringify(host)}] ?? "";`);
+        await new Promise((r) => setTimeout(r, 500));
+        const geklickt = await clickReal(
+          stelle.cdp,
+          stelle.el(`[...root.querySelectorAll(".asl-secret-row")]
+            .find((z) => z.querySelector(".setting-item-name")?.textContent?.trim() === ${JSON.stringify(host)})
+            ?.querySelector('[aria-label^="Remove this host"]')`),
+          150,
+        );
+        const rueckfrage = await waitForModal(stelle.cdp, "Remove", 8_000);
+        if (rueckfrage) await clickModalButton(stelle.cdp, "Remove");
+        await pollUntil<boolean>(cdp, `
+          return ${JSON.stringify(host)} in app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].controller.settings.hostSecrets ? null : true;
+        `, 8_000, 200);
+        await new Promise((r) => setTimeout(r, 500));
+        const danach = await cdp.evaluate<{ hostWeg: boolean; eintragLeer: boolean; halter: number }>(`
+          const id = ${JSON.stringify(id)};
+          return {
+            hostWeg: !(${JSON.stringify(host)} in app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].controller.settings.hostSecrets),
+            eintragLeer: id !== "" && !app.secretStorage.getSecret(id),
+            halter: (app.secretStorage.listSecrets?.() ?? []).filter((e) => app.secretStorage.getSecret(e) === ${JSON.stringify(token)}).length,
+          };
+        `);
+        const nennt = /token this plugin stored on this device is deleted/i.test(rueckfrage?.text ?? "");
+        check(
+          "Z1 „Host entfernen“: die Rückfrage nennt das Löschen des gespeicherten Tokens, danach ist der Schlüsselbund-Eintrag leer",
+          eingegeben && geklickt && rueckfrage !== null && nennt && danach.hostWeg && danach.eintragLeer && danach.halter === 0,
+          `eingegeben: ${eingegeben} · Klick: ${geklickt} · Rückfrage: „${rueckfrage?.text.slice(0, 320) ?? "keine"}“ · Host weg: ${danach.hostWeg} · Eintrag ${id} leer: ${danach.eintragLeer} · Einträge mit dem Wert: ${danach.halter}`,
+        );
+        return true;
+      });
+      await raeumeSchluesselbund([token]);
+
+      // ── Z2: Prüfsummen-Datei nennt eine Datei nicht ──────────────────────
+      await writeSettings(cdp, { catalogs: [], plugins: [], hostSecrets: {} });
+      const dialog = await abrufViaUrl(forge.repoUrl(REPOS.sumpartial));
+      const geschrieben = await fileExists(cdp, `${targetDir(cfg)}/main.js`);
+      check(
+        "Z2 Prüfsummen-Datei ohne Zeile für eine Datei: der Install-Dialog nennt die Datei",
+        dialog !== null && /checksum file of this release does not list/i.test(dialog.text) && dialog.text.includes("styles.css") && !geschrieben,
+        `Dialog: „${dialog?.text.slice(0, 400) ?? "keiner"}“ · main.js geschrieben: ${geschrieben}`,
+      );
+      await removeTargetPlugin(cdp, cfg);
+    },
+  },
+
 ];
 
 // --- Vault-Aufbau ------------------------------------------------------------
@@ -2361,6 +2587,8 @@ async function main(): Promise<void> {
   const vault = args.value("vault") ?? REPO_NAME;
   const keep = args.has("keep");
   const ohneNetz = args.has("ohne-netz");
+  const ohneCli = args.has("ohne-cli");
+  const alt = args.value("alt");
   const sectionArg = args.value("section");
 
   const sections = sectionArg ? SECTIONS.filter((s) => s.key === sectionArg) : SECTIONS;
@@ -2546,7 +2774,7 @@ async function main(): Promise<void> {
 
     for (const section of sections) {
       console.log(`── ${section.title}`);
-      await section.run(cdp, forge, configDir, { port, vault, ohneNetz });
+      await section.run(cdp, forge, configDir, { port, vault, ohneNetz, ohneCli, alt });
       console.log("");
     }
   } finally {
