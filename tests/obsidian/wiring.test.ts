@@ -8,10 +8,24 @@ import { SETTING_BODY_HOST_CSS } from "../../src/vendor/kit-obsidian/setting-bod
 import { DEFAULT_CATALOG_URL } from "../../src/vendor/kit-app/anysource-sideloader/core/settings";
 import { validateCliEnvelope, validateCliStatus } from "../../src/vendor/code-kit/cli-contract";
 
+// Ein Vault ohne Einstellungsdatei: der Start-Schutz des Kits fragt den Ordner, ehe er mit Vorgaben startet.
+const leereApp = () => ({
+  workspace: { onLayoutReady: () => undefined },
+  secretStorage: undefined,
+  vault: {
+    configDir: ".obsidian",
+    adapter: {
+      list: async () => ({ files: [] as string[], folders: [] as string[] }),
+      stat: async () => null,
+      read: async () => { throw new Error("ENOENT"); },
+    },
+  },
+});
+
 // Die Fachtests laufen im Kit (`tests/apps/anysource-sideloader/`). Hier steht nur, was das Plugin selbst verdrahtet und zusagt.
 describe("Verdrahtung", () => {
   it("onload hängt die App ein: drei Befehle mit unveränderten Ids, ein Einstellungs-Tab", async () => {
-    const app = { workspace: { onLayoutReady: () => undefined }, secretStorage: undefined, vault: { configDir: ".obsidian" } };
+    const app = leereApp();
     const plugin = new AnySourceSideloaderPlugin(app as never, { id: "anysource-sideloader" } as never);
     await plugin.onload();
     const p = plugin as unknown as Plugin & { commands: { id: string }[]; settingTabs: unknown[] };
@@ -21,7 +35,7 @@ describe("Verdrahtung", () => {
   });
 
   it("onload meldet die Befehle am Obsidian-CLI ohne Mangel an, jede Aktion antwortet im Vertrag", async () => {
-    const app = { workspace: { onLayoutReady: () => undefined }, secretStorage: undefined, vault: { configDir: ".obsidian" } };
+    const app = leereApp();
     const plugin = new AnySourceSideloaderPlugin(app as never, { id: "anysource-sideloader", version: "0.0.0" } as never);
     await plugin.onload();
     expect(plugin.controller?.cli.defects).toEqual([]);

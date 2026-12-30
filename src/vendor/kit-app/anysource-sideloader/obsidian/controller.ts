@@ -1,10 +1,11 @@
-// vendored from obsidian-kit@0.168.0, src/apps/anysource-sideloader/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.172.0, src/apps/anysource-sideloader/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Zustand und Verdrahtung der App: Einstellungen, Schlüsselbund, HTTP-Port, Befehle, Einstellungs-Tab und Startprüfung. Aus anysource-sideloader@0.7.0 `src/main.ts` gehoben (Welle 41). */
 import { Notice, type Plugin } from "obsidian";
 import { openPluginSettings } from "../../../kit-obsidian/plugin-settings";
 import { obsidianSecretStore, secretStorageAvailable } from "../../../kit-obsidian/secrets";
-import { settingsFile, settingsUnread } from "../../../kit-obsidian/external-settings";
-import { adoptLinkedSecret, ensureVaultSalt, secretIdForHost, vaultSaltMemory } from "../../../kit-obsidian/secret-link";
+import { settingsFile } from "../../../kit-obsidian/external-settings";
+import { secretIdForHost } from "../../../kit-obsidian/secret-link";
+import { createDeviceSecrets, type DeviceSecrets, type SecretUse } from "../../../kit-obsidian/device-secrets";
 import type { CliRegistration } from "../../../kit-obsidian/cli-actions";
 import { installUpdateOnShow } from "../../../kit-obsidian/settings_walker";
 import { MemorySecretStore, type SecretStore } from "../../../code-kit/secrets";
@@ -27,25 +28,30 @@ export class SideloaderController implements SettingsHost {
   secretStore: SecretStore = new MemorySecretStore();
   /** Der echte Schlüsselbund, sonst `null`: die Geheimnis-Zeile schreibt nie in den Ersatzspeicher. */
   keychain: SecretStore | null = null;
+  /** Welcher Schlüsselbund-Eintrag auf diesem Gerät je Host gilt. */
+  private readonly deviceSecrets: DeviceSecrets;
   private http: HttpPort = obsidianHttp({ insecureHosts: () => this.settings.insecureHttpHosts, mobileConsent: (host) => tokenConsent(this.plugin.app).until(host) !== null });
   /** Referenz, um den Tab nach Ablaeufen ausserhalb der UI neu zeichnen zu lassen. */
   private settingsTab: SideloaderSettingTab | null = null;
   /** Ergebnis der Anmeldung am Obsidian-CLI; unter 1.12.2 `available: false`. */
   cli!: CliRegistration;
 
-  constructor(readonly plugin: Plugin) {}
+  constructor(readonly plugin: Plugin) {
+    // Form pruefen statt Existenz annehmen:
+    const keychain = secretStorageAvailable(plugin.app) ? obsidianSecretStore(plugin.app) : null;
+    this.deviceSecrets = createDeviceSecrets(plugin.app, HOST_SECRET_PREFIX, keychain);
+    this.keychain = keychain === null ? null : this.deviceSecrets.store;
+  }
 
   async load(): Promise<void> {
     const { plugin } = this;
     this.settings = loadSettings(await plugin.loadData());
-    // Form pruefen statt Existenz annehmen:
-    this.keychain = secretStorageAvailable(plugin.app) ? obsidianSecretStore(plugin.app) : null;
     this.secretStore = this.keychain ?? new MemorySecretStore();
     // Vault-Salz vor der ersten Kennung, gespeichert BEVOR eine daraus entsteht (sonst wäre der Eintrag beim nächsten Start verwaist).
-    const salt = ensureVaultSalt(this.settings.vaultSalt, vaultSaltMemory(plugin.app, HOST_SECRET_PREFIX, settingsFile(plugin)));
+    const salt = this.deviceSecrets.vaultSalt(this.settings.vaultSalt, settingsFile(plugin));
     this.settings.vaultSalt = salt.salt;
     if (salt.changed) await this.saveSettings();
-    await this.adoptHostSecrets(salt.restored);
+    await this.adoptHostSecrets();
     this.settingsTab = new SideloaderSettingTab(plugin.app, this);
     plugin.addSettingTab(this.settingsTab);
     // Der Tab zeigt den Stand der Platte (installierte Plugins). Beim erneuten Zeigen liest Obsidian die Zeilenliste nicht von
@@ -70,55 +76,47 @@ export class SideloaderController implements SettingsHost {
   async reloadSettings(data: Record<string, unknown>): Promise<void> {
     const next = loadSettings(data);
     // Das Salz bleibt, wenn die fremde Datei keins trägt: daran hängen die Kennungen im Schlüsselbund.
-    const without = next.vaultSalt === "";
-    const salt = ensureVaultSalt(next.vaultSalt || this.settings.vaultSalt, vaultSaltMemory(this.plugin.app, HOST_SECRET_PREFIX, settingsFile(this.plugin)));
-    next.vaultSalt = salt.salt;
-    // Bringt die fremde Datei ein anderes Salz mit, liegt der Wert dieses Geräts noch unter der bisherigen Kennung: als `previous` mitgeben.
-    if (next.vaultSalt !== this.settings.vaultSalt) {
-      for (const [host, id] of Object.entries(this.settings.hostSecrets)) {
-        if (next.hostSecrets[host] !== undefined && next.hostSecrets[host] !== id && (this.keychain?.get(id) ?? "") !== "") next.hostSecretsBefore[host] = id;
-      }
-    }
+    next.vaultSalt = this.deviceSecrets.vaultSalt(next.vaultSalt, settingsFile(this.plugin), this.settings.vaultSalt).salt;
     // Ein per Sync entfernter Host verliert die Einwilligung dieses Geräts, sonst gälte sie nach dem Wiederanlegen weiter.
     const consent = tokenConsent(this.plugin.app);
     for (const host of Object.keys(this.settings.hostSecrets)) if (next.hostSecrets[host] === undefined) consent.revoke(host);
     Object.assign(this.settings, next);
-    await this.adoptHostSecrets(without || salt.restored);
+    await this.adoptHostSecrets();
     this.redrawSettings();
   }
 
-  async saveSettings(): Promise<void> { await this.plugin.saveData(this.settings); }
+  async saveSettings(): Promise<void> {
+    this.deviceSecrets.follow(Object.keys(this.settings.hostSecrets).filter((host) => host.trim() !== "").map((host) => this.hostUse(host)));
+    await this.plugin.saveData(this.settings);
+  }
+
+  /** Ein Token gehört dem Host, unter dem es steht: Konto und Ziel sind dasselbe. */
+  private hostUse(host: string): SecretUse {
+    const name = host.trim().toLowerCase();
+    return { account: name, target: name, fixed: secretIdForHost(HOST_SECRET_PREFIX, host, this.settings.vaultSalt) };
+  }
 
   /** Zeichnet einen offenen Einstellungs-Tab neu, wenn sich der Stand ausserhalb der Oberfläche geändert hat (CLI). */
   redrawSettings(): void { this.settingsTab?.aktualisieren(); }
 
-  /** Legt den Wert eines früher ausgewählten Schlüsselbund-Eintrags unter die feste Kennung je Host. Gelöscht wird nichts; liegt dort ein
-   *  anderer Wert, bleibt die Verknüpfung und ein Hinweis erscheint, je Host einmal. */
-  private async adoptHostSecrets(restored: boolean): Promise<void> {
+  /** Stellt je Host fest, welcher Schlüsselbund-Eintrag auf diesem Gerät gilt (Kit `device-secrets`), und legt den Wert eines früher ausgewählten unter die feste Kennung. Gelöscht wird nichts; liegen zwei verschiedene
+   *  Werte da, gilt der zuletzt hier benutzte, und ein Hinweis erscheint einmal. */
+  private async adoptHostSecrets(): Promise<void> {
     const ids = { ...this.settings.hostSecrets };
     const before = { ...this.settings.hostSecretsBefore };
-    const notified = new Set(this.settings.secretConflictsNotified);
     let changed = false;
     for (const [host, linked] of Object.entries(ids)) {
       if (host.trim() === "") continue;
-      const r = adoptLinkedSecret(this.keychain, { linked, fixed: secretIdForHost(HOST_SECRET_PREFIX, host, this.settings.vaultSalt), previous: before[host] ?? "", restored });
-      if (r.state === "conflict" && !notified.has(host)) {
-        new Notice(t("notices.secretConflict", host), 10000);
-        notified.add(host);
-        changed = true;
-      }
-      if (!r.changed) continue;
+      const r = this.deviceSecrets.resolve({ ...this.hostUse(host), linked, previous: before[host] ?? "" });
+      if (r.notice === "conflict") new Notice(t("notices.secretConflict", host), 10000);
+      if (r.changed) changed = true;
       ids[host] = r.id;
-      notified.delete(host);
       if (r.previous === "") delete before[host];
       else before[host] = r.previous;
-      changed = true;
     }
-    if (!changed) return;
     this.settings.hostSecrets = ids;
     this.settings.hostSecretsBefore = before;
-    this.settings.secretConflictsNotified = [...notified];
-    await this.saveSettings().catch(reportFlowError);
+    if (changed) await this.saveSettings().catch(reportFlowError);
   }
 
   /** Oeffentlich, weil auch der Settings-Tab Ablaeufe ausloest (Update-Pruefung) —
@@ -179,8 +177,6 @@ export class SideloaderController implements SettingsHost {
   }
 
   private async runStartupCheck(): Promise<void> {
-    // data.json war nicht lesbar: hier ist keine Quelle bekannt, und das Ergebnis würde sie überschreiben.
-    if (settingsUnread(this.plugin)) return;
     const { results, errors } = await checkAllUpdates(this.flowContext());
     this.settingsTab?.aktualisieren();
     // n === 0: bewusst still, keine Notice bei jedem Start.

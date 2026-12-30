@@ -1,7 +1,7 @@
 {
   "source": "obsidian-kit",
-  "version": "0.168.0",
-  "sha": "80a98d1",
-  "vendored": "plugin-id.ts, plugin-manifest.ts, output-target.ts, shared-settings.ts, vault-path.ts, insecure-hosts.ts, same-source.ts",
+  "version": "0.172.0",
+  "sha": "7567eb9",
+  "vendored": "plugin-id.ts, plugin-manifest.ts, output-target.ts, shared-settings.ts, vault-path.ts, insecure-hosts.ts, same-source.ts, endpoint-origin.ts",
   "license": "AGPL-3.0-or-later"
 }

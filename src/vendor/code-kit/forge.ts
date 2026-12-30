@@ -1,4 +1,4 @@
-// vendored from code-kit@0.145.0, src/ts/pure/forge.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.152.0, src/ts/pure/forge.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Reading the releases of a code forge (GitHub, Gitea/Forgejo, GitLab, or bare raw files): take a repository address apart, tell the
  *  forge apart, fetch the latest release or those newer than a version, and load the files of a release with their checksum
  *  verdict. All traffic goes through the injected {@link HttpPort}; this module opens no connection and writes nothing.
@@ -30,6 +30,7 @@ import { parseChecksums, verifyChecksum, type ChecksumVerdict } from "./checksum
 import { CodedError, type CodedErrorArg } from "./coded-error";
 import { isRecord } from "./is-record";
 import { mayCarryCredentials } from "./loopback";
+import { stringOr, tryParseJson } from "./read-value";
 import { redactUrlCredentials } from "./redact";
 import { compareVersions, isNewer, normalizeVersion } from "./version-compare";
 
@@ -299,13 +300,8 @@ export interface DetectOptions {
 const GITLAB_MAX_SUBPATH = 3;
 
 function jsonField(text: string, key: string): string | null {
-  try {
-    const body = JSON.parse(text) as unknown;
-    const value = isRecord(body) ? body[key] : undefined;
-    return typeof value === "string" ? value : null;
-  } catch {
-    return null;
-  }
+  const body = tryParseJson(text);
+  return isRecord(body) ? stringOr(body[key], null) : null;
 }
 
 /** What the GitLab project API says to a caller it does not show the project to (Forgejo answers in plain text). */
@@ -348,12 +344,8 @@ export async function detectForge(http: HttpPort, url: string, options: DetectOp
   }
   const probe = await http({ url: `${parsed.baseUrl}/api/v1/version` });
   if (probe.status === 200) {
-    try {
-      const body = JSON.parse(probe.text) as unknown;
-      if (isRecord(body) && body.version !== undefined) return { kind: "gitea", ...parsed };
-    } catch {
-      // no JSON: no Gitea API
-    }
+    const body = tryParseJson(probe.text); // no JSON: no Gitea API
+    if (isRecord(body) && body.version !== undefined) return { kind: "gitea", ...parsed };
   }
   return (await detectSelfManagedGitlab(http, url, options)) ?? { kind: "raw", ...parsed };
 }
@@ -481,6 +473,9 @@ export interface ReleaseFiles {
   files: Array<{ name: string; data: ArrayBuffer }>;
   /** Worst verdict over all loaded `files` (mismatch > absent > ok). */
   checksums: ChecksumVerdict;
+  /** Loaded files the checksum file of the release has no readable line for. Empty when the release lists no checksum file: with `checksums: "absent"` that
+   *  tells "no checksum file" from "the file does not name them". */
+  unlisted: string[];
 }
 
 const VERDICT_RANK: Record<ChecksumVerdict, number> = { ok: 0, absent: 1, mismatch: 2 };
@@ -507,9 +502,11 @@ export async function fetchReleaseFiles(
   }
 
   const files: ReleaseFiles["files"] = [];
+  const unlisted: string[] = [];
   let checksums: ChecksumVerdict = "ok";
   const keep = (name: string, data: ArrayBuffer): void => {
     files.push({ name, data });
+    if (sums !== null && !sums.has(name)) unlisted.push(name);
     const verdict = verifyChecksum(sums, name, new Uint8Array(data));
     if (VERDICT_RANK[verdict] > VERDICT_RANK[checksums]) checksums = verdict;
   };
@@ -528,5 +525,5 @@ export async function fetchReleaseFiles(
     if (res.status === 200) keep(name, res.arrayBuffer);
     else if (res.status !== 404) throw new ForgeError("asset-failed", name, res.status);
   }
-  return { files, checksums };
+  return { files, checksums, unlisted };
 }

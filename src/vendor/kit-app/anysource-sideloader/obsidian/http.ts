@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.168.0, src/apps/anysource-sideloader/obsidian/http.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.172.0, src/apps/anysource-sideloader/obsidian/http.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** `HttpPort` des Kerns über das Kit: `requestWithTimeout` statt rohem `requestUrl`, damit ein stockender Download nicht ewig hängt und Fehlertexte ohne Token ankommen. Ein Status außerhalb 2xx ist eine Antwort (der Kern liest den Status), Netzfehler und Frist werfen. */
 import { Platform } from "obsidian";
 import { createSafeRedirectRequest, hasCredentials } from "../../../kit-obsidian/safe-redirect-request";
@@ -17,6 +17,7 @@ function translated(res: RequestFailure): Error {
   const [first, second] = res.args ?? [];
   if (res.kind === "timeout") return appError("errors.timeout", HTTP_TIMEOUT_MS);
   switch (res.code) {
+    case "bad-address": return appError("errors.badAddress");
     case "desktop-required": return appError("errors.noSafeTransport");
     case "redirect-limit": return appError("errors.redirectLoop", Number(first));
     case "redirect-downgrade": return appError("errors.redirectDowngrade");
@@ -48,6 +49,8 @@ export function obsidianHttp({ insecureHosts, mobileConsent, ...opts }: Pick<Req
     // Die eine Stelle, durch die jede Anfrage geht: hier endet ein Token, der sonst im Klartext ins Netz ginge.
     let headers = req.headers;
     let withheld: string | null = null;
+    // Zuerst die Lesbarkeit, sonst redet die Meldung bei einem `@` im Pfad von einem Token, das es nicht gibt.
+    if (!URL.canParse(req.url)) throw appError("errors.badAddress");
     if (hasCredentials({ url: req.url, headers: req.headers })) {
       const parsed = URL.canParse(req.url) ? new URL(req.url) : null;
       const host = parsed?.host ?? "";

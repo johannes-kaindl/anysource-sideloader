@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.168.0, src/apps/anysource-sideloader/core/source.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.172.0, src/apps/anysource-sideloader/core/source.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import {
   ForgeError,
   detectForge as kitDetectForge,
@@ -75,15 +75,17 @@ export interface FetchedPlugin {
   /** Schlechtestes Prüfsummen-Urteil über alle geladenen `files` (mismatch > absent > ok). Bei "mismatch" MUSS der Aufrufer vor jedem
    *  Schreiben abbrechen; diese Funktion schreibt nichts und erzwingt es nicht. */
   checksums: ChecksumVerdict;
+  /** Geladene Dateien, die die Prüfsummen-Datei des Release nicht nennt. Leer bei `checksums: "absent"` heißt: das Release hat keine Prüfsummen-Datei. */
+  unlisted: string[];
   release: ReleaseInfo;
 }
 
 export async function fetchPluginFiles(http: HttpPort, ref: RepoRef, release: ReleaseInfo, token: string | null): Promise<FetchedPlugin> {
-  const { files, checksums } = await guarded(() =>
+  const { files, checksums, unlisted } = await guarded(() =>
     fetchReleaseFiles(http, open(ref), release, token, { required: ["main.js", "manifest.json"], optional: ["styles.css"] }),
   );
   const manifestFile = files.find((f) => f.name === "manifest.json");
   if (!manifestFile) throw appError("errors.manifestNotLoaded");
   const manifest = parsePluginManifest(new TextDecoder().decode(manifestFile.data), installError);
-  return { manifest, files, checksums, release };
+  return { manifest, files, checksums, unlisted, release };
 }

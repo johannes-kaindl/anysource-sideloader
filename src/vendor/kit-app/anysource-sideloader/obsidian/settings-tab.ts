@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.168.0, src/apps/anysource-sideloader/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.172.0, src/apps/anysource-sideloader/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Einstellungs-Tab: `getSettingDefinitions()` ist die einzige Struktur, der Host zeichnet daraus (Floor 1.15.1, kein `display()`).
 import {
   App,
@@ -799,7 +799,6 @@ export class SideloaderSettingTab extends PluginSettingTab {
         if (!(host in settings.hostSecrets)) return;
         settings.hostSecrets[host] = fixed;
         delete settings.hostSecretsBefore[host];
-        settings.secretConflictsNotified = settings.secretConflictsNotified.filter((h) => h !== host);
         await this.host.saveSettings();
       },
     });
@@ -818,7 +817,6 @@ export class SideloaderSettingTab extends PluginSettingTab {
             delete settings.hostSecretsBefore[host];
             tokenConsent(this.app).revoke(host);
             settings.insecureHttpHosts = settings.insecureHttpHosts.filter((h) => h !== host);
-            settings.secretConflictsNotified = settings.secretConflictsNotified.filter((h) => h !== host);
             this.forgetSecret(fixed);
             void this.host.saveSettings();
             this.refresh();

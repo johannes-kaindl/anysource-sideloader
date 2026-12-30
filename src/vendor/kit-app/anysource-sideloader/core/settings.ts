@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.168.0, src/apps/anysource-sideloader/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.172.0, src/apps/anysource-sideloader/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { RepoRef } from "../../../code-kit/forge";
 import { parseInsecureHosts } from "../../../kit/insecure-hosts";
 import { isValidPluginId } from "./install";
@@ -34,8 +34,6 @@ export interface SideloaderSettings {
   hostSecrets: Record<string, string>; // host ("git.jkaindl.de") -> secretId im Schluesselbund
   /** host -> fruehere Kennung (vom Nutzer gewaehlter Eintrag), damit ein weiteres Geraet den Wert nachziehen kann. Kein Geheimnis. */
   hostSecretsBefore: Record<string, string>;
-  /** Hosts, deren Konflikt zwischen alter Verknüpfung und eigenem Eintrag schon gemeldet ist; der Hinweis kommt einmal. */
-  secretConflictsNotified: string[];
   checkOnStartup: boolean; // Default true
   /** Hosts, an die der Token auch über unverschlüsseltes http gehen darf (Heimnetz); Vorgabe: keiner. */
   insecureHttpHosts: string[];
@@ -54,7 +52,6 @@ export const DEFAULT_SETTINGS: SideloaderSettings = {
   catalogs: [DEFAULT_CATALOG_URL],
   hostSecrets: {},
   hostSecretsBefore: {},
-  secretConflictsNotified: [],
   checkOnStartup: true,
   insecureHttpHosts: [],
   vaultSalt: "",
@@ -101,7 +98,6 @@ export function loadSettings(raw: unknown): SideloaderSettings {
     catalogs: arrayOf<string>((c) => typeof c === "string"),
     hostSecrets: stringMap,
     hostSecretsBefore: stringMap,
-    secretConflictsNotified: arrayOf<string>((h) => typeof h === "string"),
     insecureHttpHosts: parseInsecureHosts,
     vaultSalt: (value, fallback) => typeof value === "string" ? value : fallback,
   });

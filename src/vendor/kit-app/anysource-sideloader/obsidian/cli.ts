@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.168.0, src/apps/anysource-sideloader/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.172.0, src/apps/anysource-sideloader/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die Befehle der App am Obsidian-CLI (Vertrag: code-kit `cli-contract`, Anmeldung: obsidian-kit `cli-actions`). Jede Aktion übersetzt nur:
  *  gefragt und geprüft wird mit denselben Funktionen wie in der Oberfläche (`lookUpLatest`, `planUpdates`, `fetchReleaseNotesFor`,
  *  `inspectUpdate`, `inspectInstall`, `fetchCatalogs`, `readDiskState`). Geschrieben wird nur von `check-updates`, und nur das Prüfergebnis
@@ -16,6 +16,7 @@ import { redactKeys, redactKeysInValue, redactUrlCredentials } from "../../../co
 import { planUpdates, recordLatest, releaseBaseline } from "../core/plan";
 import { filterCatalogEntries, catalogEntryState, entryRepository, type CatalogEntryState } from "../core/catalog-match";
 import type { CatalogEntry } from "../core/catalog";
+import type { FetchedPlugin } from "../core/source";
 import { parseRepoUrl, repositoryUrl, type ReleaseInfo } from "../../../code-kit/forge";
 import type { ManagedPlugin, SideloaderSettings } from "../core/settings";
 import { compareVersions, isNewer } from "../../../code-kit/version-compare";
@@ -269,6 +270,13 @@ async function releaseNotes(host: SideloaderController, call: CliCall): Promise<
   });
 }
 
+/** Das Prüfsummen-Urteil als Satzteil; eine fehlende Datei und eine fehlende Zeile sind zwei Fälle. */
+function checksumText({ checksums, unlisted }: FetchedPlugin): string {
+  if (checksums === "ok") return "checksums match";
+  if (checksums === "mismatch") return "checksum mismatch";
+  return unlisted.length > 0 ? `the checksum file does not list ${unlisted.join(", ")}` : "the release has no checksum file";
+}
+
 async function previewUpdate(host: SideloaderController, call: CliCall): Promise<CliOutcome> {
   const plugin = tracked(host, call.values.id ?? "");
   return asking(host, sourcesOf([plugin]), async (ctx, keys) => {
@@ -292,7 +300,6 @@ async function previewUpdate(host: SideloaderController, call: CliCall): Promise
           : newer
             ? `${plugin.id}: release ${named} is newer than the recorded ${have}; updating stays in the app.`
             : `${plugin.id}: the latest release ${named} is not newer than the recorded ${have}.`;
-    const checksums = fetched.checksums === "absent" ? "no checksum for at least one file" : fetched.checksums === "ok" ? "checksums match" : "checksum mismatch";
     const notes = excerpt(redactKeys(fetched.release.notes, keys));
     const repository = repositoryUrl(plugin.ref);
     return {
@@ -300,7 +307,7 @@ async function previewUpdate(host: SideloaderController, call: CliCall): Promise
       effect: "none",
       details: [
         `source: ${repository ?? "no valid address"}`,
-        `recorded ${have}, on disk ${disk.version ?? disk.state}, release ${named}; ${checksums}`,
+        `recorded ${have}, on disk ${disk.version ?? disk.state}, release ${named}; ${checksumText(fetched)}`,
         `files: ${fetched.files.map((f) => f.name).join(", ")}`,
         ...(notes === "" ? [] : [`notes: ${notes}`]),
       ],
@@ -316,6 +323,7 @@ async function previewUpdate(host: SideloaderController, call: CliCall): Promise
         newer,
         files: fetched.files.map((f) => f.name),
         checksums: fetched.checksums,
+        checksums_unlisted: fetched.unlisted,
         release_replaced: replaced,
         would_refuse: refusal,
         app_asks: asks,
@@ -373,7 +381,7 @@ async function previewInstall(host: SideloaderController, call: CliCall): Promis
       details: [
         `name: ${oneLine(fetched.manifest.name, keys)}`,
         `release ${tag}, on disk ${disk.version ?? disk.state}, ${known ? "tracked" : "not tracked"}`,
-        `files: ${fetched.files.map((f) => f.name).join(", ")}; checksums: ${fetched.checksums}`,
+        `files: ${fetched.files.map((f) => f.name).join(", ")}; ${checksumText(fetched)}`,
         ...(asks.length === 0 ? [] : [`the app asks: ${asks.join(", ")}`]),
         ...(notes === "" ? [] : [`notes: ${notes}`]),
       ],
@@ -386,6 +394,7 @@ async function previewInstall(host: SideloaderController, call: CliCall): Promis
         release_tag: tag,
         files: fetched.files.map((f) => f.name),
         checksums: fetched.checksums,
+        checksums_unlisted: fetched.unlisted,
         already_tracked: known !== undefined,
         tracked_from: known ? repositoryUrl(known.ref) : null,
         on_disk: disk.state,

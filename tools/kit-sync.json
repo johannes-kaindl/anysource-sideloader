@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.168.0"
+      "ref": "0.172.0"
     },
     "code-kit": {
-      "ref": "0.145.0"
+      "ref": "0.152.0"
     }
   },
   "targets": [
@@ -17,7 +17,7 @@
         "num",
         "sha256",
         "i18n",
-        { "name": "safe-markdown", "ref": "0.148.1" },
+        "safe-markdown",
         "secrets",
         "is-record",
         "error-message",
@@ -45,7 +45,9 @@
         "checksum-file",
         "coded-error",
         "forge",
-        "version-compare"
+        "version-compare",
+        "quiet-text",
+        "read-value"
       ]
     },
     {
@@ -71,7 +73,8 @@
       "modules": [
         "obsidian-mock",
         "linear-probe",
-        "kit-css"
+        "kit-css",
+        "window-timers"
       ]
     },
     {
@@ -107,7 +110,10 @@
         "safe-redirect-request",
         "external-settings",
         "choice-modal",
-        "device-store"
+        "device-store",
+        "device-secrets",
+        "plugin-dir",
+        "settings-file-notices"
       ],
       "rewrite": [
         [
@@ -135,7 +141,8 @@
         "shared-settings",
         "vault-path",
         "insecure-hosts",
-        "same-source"
+        "same-source",
+        "endpoint-origin"
       ],
       "rewrite": [
         [

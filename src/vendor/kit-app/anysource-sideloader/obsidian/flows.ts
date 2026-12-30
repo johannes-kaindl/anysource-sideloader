@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.168.0, src/apps/anysource-sideloader/obsidian/flows.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.172.0, src/apps/anysource-sideloader/obsidian/flows.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Anwendungsfaelle (Task-13-Brief): View und Commands rufen ausschliesslich diese
 // Funktionen auf. Kein View-/Panel-DOM-Code hier — nur Confirm-Dialoge (Kit) und Notice
 // duerfen UI anfassen, alles andere ist reine Ablauflogik ueber core/*.
@@ -107,12 +107,12 @@ async function confirmChecksumAwareInstall(
   ctx: FlowContext,
   opts: { title: string; confirmLabel: string; ref: RepoRef; fetched: FetchedPlugin },
 ): Promise<boolean> {
-  const { manifest, release, checksums } = opts.fetched;
+  const { manifest, release, checksums, unlisted } = opts.fetched;
   const message = [sourceLine(opts.ref), t("confirm.idLine", manifest.id), t("confirm.versionLine", manifest.version)];
   const notes = excerpt(release.notes);
   if (notes) message.push(notes);
   message.push(...compatibilityLines(manifest));
-  if (checksums === "absent") message.push(t("confirm.checksumAbsent"));
+  if (checksums === "absent") message.push(unlisted.length > 0 ? t("confirm.checksumUnlisted", unlisted.join(", ")) : t("confirm.checksumAbsent"));
   return confirmAction(ctx.app, {
     title: opts.title,
     message,

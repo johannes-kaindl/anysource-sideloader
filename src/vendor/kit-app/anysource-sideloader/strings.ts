@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.168.0, src/apps/anysource-sideloader/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.172.0, src/apps/anysource-sideloader/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { defineStrings, t as kitT } from "../../code-kit/i18n";
 
 /**
@@ -30,7 +30,7 @@ export const ANYSOURCE_SIDELOADER_STRINGS_EN = {
   "settings.tokens.desc": "One token per forge host, stored in the Obsidian keychain (not synced with the vault). Needed for private repositories and private catalogs.",
   "settings.tokenHost": "Host, e.g. git.example.com",
   "settings.tokenAdd": "Add host",
-  "settings.tokenRemove": "Remove this host (the keychain entry itself is kept by Obsidian)",
+  "settings.tokenRemove": "Remove this host and its token on this device",
   "settings.insecureHttp": "Allow unencrypted on the home network ({0})",
   "settings.insecureHttpDesc": "Warning: the token then travels unencrypted over http, and anyone on the network can read it. Only for a server in your own home network. Addresses on this computer work without it.",
   "errors.insecureToken": "The token for {0} was not sent over unencrypted http. If this is a server in your own home network, turn on “Allow unencrypted on the home network” for this host under Settings → AnySource Sideloader → Connection.",
@@ -39,6 +39,7 @@ export const ANYSOURCE_SIDELOADER_STRINGS_EN = {
   "errors.noSafeTransport": "The request carries an access token and this app cannot protect it on a redirect, so it was not sent",
   "errors.redirectDowngrade": "The server redirected from https to unencrypted http, so the request was stopped",
   "errors.redirectLoop": "The server redirected more than {0} times, so the request was stopped",
+  "errors.badAddress": "Invalid URL: this address cannot be read, so nothing was sent",
   "errors.redirectUnusable": "The server redirected to an unusable address, so the request was stopped",
   "errors.certificate": "The certificate of {0} is not trusted ({1}); the request carries a token and was not sent another way",
   "errors.timeout": "No answer within {0} ms",
@@ -115,6 +116,7 @@ export const ANYSOURCE_SIDELOADER_STRINGS_EN = {
   "confirm.installTitle": "Install {0}?",
   "confirm.updateTitle": "Update {0} {1} → {2}?",
   "confirm.checksumAbsent": "This release carries no checksum file; the download cannot be verified.",
+  "confirm.checksumUnlisted": "The checksum file of this release does not list these files, so they cannot be verified: {0}",
   "confirm.needsNewerApp": "This version asks for Obsidian {0} or newer. You are running {1}, so it may not load.",
   "confirm.desktopOnly": "This plugin is marked as desktop only, so it may not load on this device.",
   "confirm.httpSource": "This source uses plain HTTP; the download is not encrypted in transit.",
@@ -133,7 +135,7 @@ export const ANYSOURCE_SIDELOADER_STRINGS_EN = {
   "confirm.removeCatalogTitle": "Remove this catalog?",
   "confirm.removeCatalogMessage": "{0}\nThe plugins of this catalog no longer appear under \"Browse catalogs\". Plugins you already installed stay installed.",
   "confirm.removeHostTitle": "Remove the token entry for \"{0}\"?",
-  "confirm.removeHostMessage": "Requests to this host go out without a token from now on, which fails for private repositories. The keychain entry itself is kept by Obsidian.",
+  "confirm.removeHostMessage": "Requests to this host go out without a token from now on, which fails for private repositories. The token this plugin stored on this device is deleted from the keychain; an older keychain entry you picked yourself stays. Other devices keep theirs.",
   "confirm.removeTitle": "Remove \"{0}\"?",
   "confirm.removeMessage": "This turns the plugin off and deletes its files from this vault. Its stored data (data.json) is kept.",
   "confirm.remove": "Remove",
@@ -189,7 +191,7 @@ export const ANYSOURCE_SIDELOADER_STRINGS_DE: Record<StringKey, string> = {
   "settings.tokens.desc": "Ein Token pro Forge-Host, abgelegt im Schlüsselbund von Obsidian (wird nicht mit dem Vault synchronisiert). Nötig für private Repositories und private Kataloge.",
   "settings.tokenHost": "Host, z. B. git.example.com",
   "settings.tokenAdd": "Host hinzufügen",
-  "settings.tokenRemove": "Diesen Host entfernen (den Schlüsselbund-Eintrag selbst behält Obsidian)",
+  "settings.tokenRemove": "Diesen Host und seinen Token auf diesem Gerät entfernen",
   "settings.insecureHttp": "Unverschlüsselt im Heimnetz erlauben ({0})",
   "settings.insecureHttpDesc": "Warnung: Der Token geht dann unverschlüsselt über http, jeder im selben Netz kann ihn mitlesen. Nur für einen Server im eigenen Heimnetz. Adressen auf diesem Rechner gehen auch ohne.",
   "errors.insecureToken": "Der Token für {0} wurde nicht unverschlüsselt über http geschickt. Ist das ein Server im eigenen Heimnetz, schalte unter Einstellungen → AnySource Sideloader → Verbindung bei diesem Host „Unverschlüsselt im Heimnetz erlauben“ ein.",
@@ -198,6 +200,7 @@ export const ANYSOURCE_SIDELOADER_STRINGS_DE: Record<StringKey, string> = {
   "errors.noSafeTransport": "Die Anfrage trägt einen Token, und diese App kann ihn bei einer Weiterleitung nicht schützen, deshalb ging sie nicht hinaus",
   "errors.redirectDowngrade": "Der Server leitete von https auf unverschlüsseltes http weiter, deshalb wurde die Anfrage abgebrochen",
   "errors.redirectLoop": "Der Server leitete mehr als {0}-mal weiter, deshalb wurde die Anfrage abgebrochen",
+  "errors.badAddress": "Diese Adresse ist nicht lesbar, deshalb wurde nichts gesendet",
   "errors.redirectUnusable": "Der Server leitete an eine unbrauchbare Adresse weiter, deshalb wurde die Anfrage abgebrochen",
   "errors.certificate": "Dem Zertifikat von {0} wird nicht vertraut ({1}); die Anfrage trägt einen Token und ging auf keinem anderen Weg hinaus",
   "errors.timeout": "Keine Antwort innerhalb von {0} ms",
@@ -274,6 +277,7 @@ export const ANYSOURCE_SIDELOADER_STRINGS_DE: Record<StringKey, string> = {
   "confirm.installTitle": "{0} installieren?",
   "confirm.updateTitle": "{0} {1} → {2} aktualisieren?",
   "confirm.checksumAbsent": "Dieses Release enthält keine Prüfsummen-Datei; der Download lässt sich nicht verifizieren.",
+  "confirm.checksumUnlisted": "Die Prüfsummen-Datei dieses Release nennt diese Dateien nicht, sie lassen sich deshalb nicht verifizieren: {0}",
   "confirm.needsNewerApp": "Diese Version verlangt Obsidian {0} oder neuer. Bei dir läuft {1}, sie lädt deshalb vielleicht nicht.",
   "confirm.desktopOnly": "Dieses Plugin ist nur für den Desktop gedacht und lädt auf diesem Gerät vielleicht nicht.",
   "confirm.httpSource": "Diese Quelle nutzt unverschlüsseltes HTTP; der Download ist unterwegs nicht verschlüsselt.",
@@ -292,7 +296,7 @@ export const ANYSOURCE_SIDELOADER_STRINGS_DE: Record<StringKey, string> = {
   "confirm.removeCatalogTitle": "Diesen Katalog entfernen?",
   "confirm.removeCatalogMessage": "{0}\nDie Plugins dieses Katalogs erscheinen dann nicht mehr unter „Kataloge durchsuchen“. Bereits installierte Plugins bleiben installiert.",
   "confirm.removeHostTitle": "Den Token-Eintrag für „{0}“ entfernen?",
-  "confirm.removeHostMessage": "Anfragen an diesen Host gehen künftig ohne Token hinaus; für private Repositories schlägt das fehl. Den Schlüsselbund-Eintrag selbst behält Obsidian.",
+  "confirm.removeHostMessage": "Anfragen an diesen Host gehen künftig ohne Token hinaus; für private Repositories schlägt das fehl. Der Token, den dieses Plugin auf diesem Gerät gespeichert hat, wird aus dem Schlüsselbund gelöscht; ein früher selbst ausgewählter Eintrag bleibt. Andere Geräte behalten ihren.",
   "confirm.removeTitle": "„{0}“ entfernen?",
   "confirm.removeMessage": "Das schaltet das Plugin ab und löscht seine Dateien aus diesem Vault. Seine gespeicherten Daten (data.json) bleiben erhalten.",
   "confirm.remove": "Entfernen",
@@ -356,3 +360,9 @@ export function appError(key: StringKey, ...args: (string | number | { key: Stri
 export function t(key: StringKey, ...args: (string | number)[]): string {
   return kitT(key, ...args);
 }
+
+/** Was ein Neubeginn mit Standardwerten kostet (Kit `external-settings`, `startOver`). */
+export const START_OVER = {
+  en: "Your list of plugins, catalogs and tokens is empty after that. Installed plugins stay, but get no updates until you add them again.",
+  de: "Deine Liste der Plugins, Kataloge und Tokens ist danach leer. Installierte Plugins bleiben, bekommen aber keine Updates, bis du sie neu einträgst.",
+};
