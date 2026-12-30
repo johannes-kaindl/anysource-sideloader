@@ -4,15 +4,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
-**Update all devices that share a vault.** A device with an earlier version handles access tokens the old way.
-
 ### Changed
 
-- Each device keeps its own access token per host. A token that is stored already keeps working after the update.
-- Removing a host also deletes the token the plugin stored for it on this device; an older keychain entry you picked yourself stays, and other devices keep theirs. The question before removing says so.
+- Each device decides for itself which keychain entry holds the access token of a host. A token stays in use when a settings file from another device or from an earlier version replaces the one here.
 
 ### Fixed
 
+- The question before removing a host says what happens: the token the plugin stored on this device is deleted, an older keychain entry you picked yourself stays, and other devices keep theirs. Until now it said that the keychain entry was kept.
 - If the checksum file of a release exists but does not list a file, the install and update dialogs name that file. Until now they said the release carried no checksum file. `preview-update` and `preview-install` tell the two cases apart as well and return the files as `checksums_unlisted`.
 - An address that cannot be read has its own message and nothing is sent. Error messages name the server.
 - A damaged or half-synced `data.json`: the notice says what starting over with default settings costs, and several rare cases in which a setting could be lost are closed.
