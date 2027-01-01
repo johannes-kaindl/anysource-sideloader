@@ -1,7 +1,7 @@
 {
   "source": "obsidian-kit",
-  "version": "0.172.0",
-  "sha": "7567eb9",
+  "version": "0.178.0",
+  "sha": "3de5bc3",
   "modules": "obsidian-mock.ts",
   "note": "Verbatim snapshot. Never hand-edit. Re-vendor via tools/sync-kit.sh.",
   "vendored": "obsidian-mock.ts, linear-probe.ts, kit-css.ts, window-timers.ts",

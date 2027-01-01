@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.172.0, src/apps/anysource-sideloader/core/install.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.178.0, src/apps/anysource-sideloader/core/install.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { PluginFileErrorCode } from "../../../kit/plugin-manifest";
 import { type SideloaderError, appError } from "../strings";
 
