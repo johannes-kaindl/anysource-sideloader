@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- The record of saved access tokens on each device is now kept up to date per entry. In some cases you are asked to enter one again.
+
 ## [0.17.2] — 2026-12-30
 
 ### Changed
